@@ -1,5 +1,5 @@
-const V='neft-v1.1';
-const CORE=['./','index.html','intro.js','game.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'];
+const V='neft-v1.2';
+const CORE=['./','index.html','intro.js','game.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 // Cache first, refresh in the background so the next launch gets updates.
