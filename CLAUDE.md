@@ -35,8 +35,15 @@ npm run format    # Prettier
 ## Yol xəritəsi (razılaşdırılıb)
 
 1. **Təməl** — bitib: HTML/CSS/JS ayrıldı, Prettier, Git, Vite, ESLint, lokal şriftlər, ASCII yol.
-2. `src/game.js`-i ES modullarına bölmək (hər addımdan sonra yoxla və commit et).
-3. Oyunun təkmilləşdirilməsi (istifadəçi nə edəcəyimizi deyəcək).
+2. `src/game.js`-i ES modullarına bölmək (hər addımdan sonra yoxla və commit et). Eyni zamanda: seeded RNG
+   (`Math.random` simulyasiyadan çıxır), məkan şəbəkəsi (spatial hash) ilə `ents` dövrlərinin azaldılması.
+3. Oyunu peşəkar səviyyəyə qaldırmaq (C&C / Red Alert 2 tipli RTS), bu ardıcıllıqla:
+   1. **İzometrik çəkmə**: simulyasiya kvadrat xanalarda qalır, yalnız render və klik (ekran↔dünya) izometrikdir.
+   2. **Asset sistemi**: yükləyici + progress, sprite atlasları, komanda rəngi maskası, səs menecerı (fayllarla).
+   3. **Qrafika**: CC0 3D modellər (Kenney, Quaternius) → Blender skripti ilə izometrik sprite-lar (16–32 istiqamət).
+   4. **Xəritələr**: böyük xəritələr, relyef keçidləri (autotile), qaya/körpü/yüksəklik, JSON format, yeni redaktor.
+   5. **Oynanış**: qruplar (Ctrl+1..9), marşrut (Shift), düzülüş, güclü AI (tikinti planı, kəşfiyyat), yaddaş.
+   6. **Səs**: effektlər CC0 kitabxanalardan; Azərbaycan dilində komanda səsləri ElevenLabs (v3, audio taglar) ilə.
 4. Capacitor ilə Android: tam ekran, landscape, geri düyməsi, səs.
 5. Server: hesablar, bulud yaddaşı, reytinq. Real pul alışı olarsa iqtisadiyyat (qızıl, sandıqlar) **serverdə** hesablanmalıdır — indi hamısı `localStorage`-dadır.
 6. Play Store: imzalı AAB, məxfilik siyasəti, Data safety, yaş reytinqi; yeni şəxsi hesablarda bağlı test (12 tester, 14 gün).
@@ -46,6 +53,10 @@ npm run format    # Prettier
 
 - React və ya oyun mühərrikinə (Phaser və s.) **keçmirik**: oyun canvas üzərindədir, vanilla JS + Vite qalır. TypeScript sonra tədricən.
 - Layihə `C:\dev\neft-ve-kulek`-dədir: yolda `&`, boşluq və ya ə/ş/İ olanda npm .cmd faylları və Android Gradle xəta verir.
+- Görünüş **izometrikdir** (Red Alert 2 kimi); qrafika **3D modeldən render olunmuş sprite**-lardır (Blender 5.2 qurulub).
+- Bütün assetlər kommersiya üçün icazəli olmalıdır (CC0 və ya alınmış lisenziya); mənbə və lisenziya `assets/CREDITS.md`-də qeyd olunur.
+- ElevenLabs açarı yalnız `.env.local`-da (`ELEVENLABS_API_KEY`, `VITE_` prefiksi **olmadan**, yəni brauzerə düşmür).
+  Səslər build vaxtı skriptlə yaradılıb fayl kimi saxlanılır; oyun API-yə müraciət etmir. Kommersiya üçün ElevenLabs-in pullu planı lazımdır.
 - Orijinal telefon versiyası toxunulmaz şəkildə `C:\Users\Elşen İ\Desktop\N&K\neft-ve-kulek-backup-orijinal`-dadır.
 
 ## Məlum problemlər
