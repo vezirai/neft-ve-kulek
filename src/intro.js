@@ -206,7 +206,6 @@ window.Intro = (() => {
   }
 
   function landmarks(night, war, t, sil, hor) {
-    OFF = OFF;
     ctx.fillStyle = rgb(sil);
     // TV tower
     ctx.beginPath();

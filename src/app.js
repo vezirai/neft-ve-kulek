@@ -692,7 +692,3 @@
     toMenu();
   };
 }
-
-/* Oflayn işləmək üçün service worker */
-if ('serviceWorker' in navigator)
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

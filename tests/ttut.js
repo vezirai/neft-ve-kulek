@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const errs=[];const p=await b.newPage({viewport:{width:844,height:390},deviceScaleFactor:1,isMobile:true,hasTouch:true});p.on('pageerror',e=>errs.push(e.message));
-await p.goto('file://'+require('path').resolve(__dirname,'../index.html'));await p.waitForTimeout(900);await p.tap('#tapStart');await p.waitForTimeout(500);await p.screenshot({path:'shots/t_ask.png'});
+await p.goto((process.env.GAME_URL||'http://localhost:5173/'));await p.waitForTimeout(900);await p.tap('#tapStart');await p.waitForTimeout(500);await p.screenshot({path:'shots/t_ask.png'});
 await p.tap('#taGo');await p.waitForTimeout(1200);await p.screenshot({path:'shots/t_0.png'});
 const step=()=>p.evaluate(()=>document.getElementById('coachStep').textContent);
 const ff=s=>p.evaluate(s=>{const G=Game._dbg;for(let i=0;i<60*s;i++)G.update(1/60)},s);

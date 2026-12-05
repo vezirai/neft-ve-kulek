@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const errs=[];
 for(const [w,h,m] of [[1366,768,false],[844,390,true]]){const p=await b.newPage({viewport:{width:w,height:h},isMobile:m,hasTouch:m});p.on('pageerror',e=>errs.push(e.message));p.on('console',e=>{if(e.type()==='error')errs.push(e.text())});
-await p.goto('file://'+require('path').resolve(__dirname,'../index.html'));await p.evaluate(()=>{localStorage.setItem('neft-tut','1');localStorage.removeItem('neft-meta')});await p.reload();await p.waitForTimeout(900);
+await p.goto((process.env.GAME_URL||'http://localhost:5173/'));await p.evaluate(()=>{localStorage.setItem('neft-tut','1');localStorage.removeItem('neft-meta')});await p.reload();await p.waitForTimeout(900);
 await p.click('#tapStart');await p.waitForTimeout(800);await p.screenshot({path:`shots/h_menu_${w}.png`});
 await p.evaluate(()=>Meta.openChest('gold'));await p.waitForTimeout(1300);await p.screenshot({path:`shots/h_ch0_${w}.png`});
 for(let i=0;i<4;i++){await p.mouse.click(w/2,h/2);await p.waitForTimeout(250)}await p.waitForTimeout(500);await p.screenshot({path:`shots/h_ch1_${w}.png`});
