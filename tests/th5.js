@@ -1,0 +1,11 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const errs=[];
+const p=await b.newPage({viewport:{width:1366,height:768}});p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+require('path').resolve(__dirname,'../index.html'));await p.evaluate(()=>{localStorage.setItem('neft-tut','1')});await p.reload();await p.waitForTimeout(700);
+await p.evaluate(()=>{Game.start(1,0,'abseron')});await p.waitForTimeout(300);
+await p.evaluate(()=>{const G=Game._dbg;G.reveal(true);const hq=G.ents.find(e=>e.team===0&&e.type==='hq');const mx=hq.x-420,my=hq.y-260;
+ for(let i=0;i<3;i++)G.addU(0,'sniper',mx-40+i*20,my+60);G.addU(0,'arty',mx+40,my+90);G.addU(0,'arty',mx+90,my+70);G.addU(0,'tank',mx+10,my+20);
+ for(let i=0;i<5;i++)G.addU(1,'rifle',mx-60+i*25,my-170);G.addU(1,'tank',mx+60,my-200);
+ G.center(mx,my-50);for(let i=0;i<60*2.2;i++)G.update(1/60)});await p.waitForTimeout(500);
+await p.screenshot({path:'shots/h5_fight.png'});
+console.log('errors',errs);await b.close()})();

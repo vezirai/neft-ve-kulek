@@ -1,0 +1,12 @@
+node_modules/
+dist/
+tests/shots/
+*.log
+.env
+.env.*
+
+# Android (Capacitor) build outputs and signing keys
+android/app/build/
+android/.gradle/
+*.keystore
+*.jks

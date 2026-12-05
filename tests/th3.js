@@ -1,0 +1,14 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const errs=[];
+const [w,h]=[844,390];const p=await b.newPage({viewport:{width:w,height:h},isMobile:true,hasTouch:true});p.on('pageerror',e=>errs.push(e.message));p.on('console',e=>{if(e.type()==='error')errs.push(e.text())});
+await p.goto('file://'+require('path').resolve(__dirname,'../index.html'));await p.evaluate(()=>{localStorage.setItem('neft-tut','1');const s={v:1,name:'Elşən',gold:900,kub:240,cards:{rifle:{lv:2,n:12},rocket:{lv:1,n:4},scout:{lv:1,n:2},gunboat:{lv:1,n:0},tank:{lv:3,n:5},sniper:{lv:1,n:3}},deck:['rifle','rocket','sniper','tank','gunboat'],chests:[{t:'wood',st:Date.now()-200000},{t:'silver',st:Date.now()-60000},{t:'gold',st:null},null],free:0,day:'',bought:[],feat:'sniper',fac:1,wins:9,games:12};localStorage.setItem('neft-meta',JSON.stringify(s))});await p.reload();await p.waitForTimeout(900);
+await p.click('#tapStart');await p.waitForTimeout(900);await p.screenshot({path:`shots/h3_menu.png`});
+await p.click('.slot[data-i="0"]');await p.waitForTimeout(1200);for(let i=0;i<5;i++){await p.mouse.click(w/2,h/2);await p.waitForTimeout(250)}await p.screenshot({path:`shots/h3_open.png`});
+for(let i=0;i<3;i++){await p.mouse.click(w/2,h/2);await p.waitForTimeout(150)}await p.evaluate(()=>document.querySelectorAll('.mdlg,#chOpen').forEach(e=>e.remove()));
+await p.click('.slot[data-i="1"]');await p.waitForTimeout(300);await p.screenshot({path:`shots/h3_now.png`});await p.click('.mdlg [data-x="close"]');
+await p.click('#bTroops');await p.waitForTimeout(300);await p.evaluate(()=>document.querySelector('#trGrid').scrollIntoView());await p.waitForTimeout(200);await p.screenshot({path:`shots/h3_troops.png`});
+await p.evaluate(()=>{document.getElementById('trScr').scrollTop=9999});await p.waitForTimeout(200);await p.screenshot({path:`shots/h3_troops2.png`});await p.click('#trBack');
+await p.click('#bSk');await p.waitForTimeout(300);await p.click('.mcard[data-m="kur"]');await p.click('#bStart');await p.waitForTimeout(800);
+const r=await p.evaluate(()=>{const G=Game._dbg;for(let i=0;i<60*5;i++)G.update(1/60);G.ents.filter(e=>e.team===1).forEach(e=>G.kill(e));for(let i=0;i<60*3;i++)G.update(1/60);return [...document.querySelectorAll('#bb .bbtn')].map(x=>x.querySelector('.nm').textContent).join(',')});console.log(r);
+await p.waitForTimeout(2600);await p.screenshot({path:`shots/h3_end.png`});console.log(await p.evaluate(()=>JSON.stringify(Meta._s())));
+console.log('errors',errs);await b.close()})();
