@@ -1,0 +1,60 @@
+# Neft və Külək — layihə qeydləri
+
+Bakı və Xəzər sahilində keçən real vaxt strategiya oyunu (HTML5 canvas, Azərbaycan dilində interfeys).
+Oyun əvvəl telefonda Claude ilə yazılıb, 2026-12-06-da VS Code-a köçürülüb və yenidən qurulub.
+
+## İstifadəçi ilə ünsiyyət
+
+- İstifadəçi ilə **Azərbaycan dilində** danış. Oyundakı bütün mətnlər də Azərbaycan dilindədir.
+- Məqsəd: oyunu təkmilləşdirmək, server yazmaq və **Google Play Store**-da öz hesabında dərc etmək.
+  "Ən doğru yol" seçilməlidir — keyfiyyət və uzunmüddətli dəstək qısa yoldan önəmlidir.
+
+## Əmrlər
+
+```sh
+npm run dev       # http://localhost:5173 (--host: telefondan da açılır)
+npm run build     # dist/
+npm run preview   # dist/ yoxlaması
+npm run lint      # ESLint (0 xəta olmalıdır)
+npm run format    # Prettier
+```
+
+## Quruluş
+
+- `index.html` — bütün ekranların HTML-i; `src/main.js` — giriş nöqtəsi (şriftlər, CSS, modullar sırası).
+- `src/game.js` (~7600 sətir) — oyun mühərriki, bir IIFE: `window.Game`. Daxili bölmələr şərhlərlə ayrılıb:
+  map, named maps, strategic points, tutorial, entities, pathfinding, combat, unit logic, production, AI,
+  vision, drawing, UI, input, audio, loop.
+- `src/intro.js` (`window.Intro`), `src/meta.js` (`window.Meta`: anqar, kartlar, sandıqlar, mağaza, `localStorage` açarı `neft-meta`),
+  `src/app.js` (menyular, kampaniya xəritəsi, parametrlər, xəritə redaktoru).
+- Modullar hələ `window.*` qlobalları ilə əlaqələnir; `main.js`-dəki import sırası vacibdir.
+- `Game._dbg` — test üçün daxili API (update, ents, P, kill və s.).
+- `public/sw.js` — köhnə PWA keşini silən və özünü söndürən service worker (qəsdən).
+- Şriftlər `@fontsource` ilə oyunun içindədir (latin + latin-ext, ə/ş/ğ/ı üçün).
+
+## Yol xəritəsi (razılaşdırılıb)
+
+1. **Təməl** — bitib: HTML/CSS/JS ayrıldı, Prettier, Git, Vite, ESLint, lokal şriftlər, ASCII yol.
+2. `src/game.js`-i ES modullarına bölmək (hər addımdan sonra yoxla və commit et).
+3. Oyunun təkmilləşdirilməsi (istifadəçi nə edəcəyimizi deyəcək).
+4. Capacitor ilə Android: tam ekran, landscape, geri düyməsi, səs.
+5. Server: hesablar, bulud yaddaşı, reytinq. Real pul alışı olarsa iqtisadiyyat (qızıl, sandıqlar) **serverdə** hesablanmalıdır — indi hamısı `localStorage`-dadır.
+6. Play Store: imzalı AAB, məxfilik siyasəti, Data safety, yaş reytinqi; yeni şəxsi hesablarda bağlı test (12 tester, 14 gün).
+7. Onlayn PvP — ən sonda (deterministik simulyasiya tələb edir; kodda `Math.random` çoxdur).
+
+## Qərarlar
+
+- React və ya oyun mühərrikinə (Phaser və s.) **keçmirik**: oyun canvas üzərindədir, vanilla JS + Vite qalır. TypeScript sonra tədricən.
+- Layihə `C:\dev\neft-ve-kulek`-dədir: yolda `&`, boşluq və ya ə/ş/İ olanda npm .cmd faylları və Android Gradle xəta verir.
+- Orijinal telefon versiyası toxunulmaz şəkildə `C:\Users\Elşen İ\Desktop\N&K\neft-ve-kulek-backup-orijinal`-dadır.
+
+## Məlum problemlər
+
+- `.mcard` sinfi iki yerdə işlənir: Sərbəst döyüşdəki xəritə kartları (`style.css`) və pəncərə kartı (`meta.css`) → xəritə kartları böyük görünür.
+- `app.js`-dəki `TIPS` (7 məsləhət) heç yerdə göstərilmir.
+- ESLint-in qalan 6 xəbərdarlığı (istifadə olunmayan dəyişənlər).
+
+## Yoxlama
+
+Dəyişiklikdən sonra: `npm run lint`, `npm run build`, sonra oyunu brauzerdə aç (menyu → Döyüş → xəritə → döyüş; kampaniya missiyası).
+`tests/*.js` Playwright ssenariləridir (`GAME_URL`, standart `http://localhost:5173/`); Playwright hələ quraşdırılmayıb.
