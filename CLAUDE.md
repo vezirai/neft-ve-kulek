@@ -54,9 +54,15 @@ npm run format    # Prettier
 - React və ya oyun mühərrikinə (Phaser və s.) **keçmirik**: oyun canvas üzərindədir, vanilla JS + Vite qalır. TypeScript sonra tədricən.
 - Layihə `C:\dev\neft-ve-kulek`-dədir: yolda `&`, boşluq və ya ə/ş/İ olanda npm .cmd faylları və Android Gradle xəta verir.
 - Görünüş **izometrikdir** (Red Alert 2 kimi); qrafika **3D modeldən render olunmuş sprite**-lardır (Blender 5.2 qurulub).
-- Bütün assetlər kommersiya üçün icazəli olmalıdır (CC0 və ya alınmış lisenziya); mənbə və lisenziya `assets/CREDITS.md`-də qeyd olunur.
+- Bütün assetlər kommersiya üçün icazəli olmalıdır (CC0 və ya alınmış lisenziya); mənbə və lisenziya `CREDITS.md`-də qeyd olunur.
 - ElevenLabs açarı yalnız `.env.local`-da (`ELEVENLABS_API_KEY`, `VITE_` prefiksi **olmadan**, yəni brauzerə düşmür).
   Səslər build vaxtı skriptlə yaradılıb fayl kimi saxlanılır; oyun API-yə müraciət etmir. Kommersiya üçün ElevenLabs-in pullu planı lazımdır.
+- **Səsləndirmə**: hələlik yalnız ingilis dilində (`public/audio/voice/en`). Baza kompüteri qadın səsidir (Lily), əsgərlər
+  kişi (Hale). Azərbaycan dilində TTS (ElevenLabs, bütün səslər sınandı) keyfiyyətsiz çıxdı → dayandırıldı; sonra
+  insan ifası (öz səs + radio effekti, və ya aktyor) ilə ediləcək. Sətirlər `tools/voice/lines.json`-da (`az` mətni də var),
+  oyunda `src/game/voice.js` (növbə, prioritet, cooldown; seçilmiş dildə fayl yoxdursa `en`).
+  Yeni sətir: `lines.json`-a əlavə et → `node --env-file=.env.local tools/voice/generate.mjs` (mövcudları ötürür).
+- Oyun **iki dilli** olacaq (Azərbaycan + ingilis): UI mətnləri tərcümə cədvəlinə çıxarılmalıdır.
 - Orijinal telefon versiyası toxunulmaz şəkildə `C:\Users\Elşen İ\Desktop\N&K\neft-ve-kulek-backup-orijinal`-dadır.
 
 ## Məlum problemlər

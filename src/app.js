@@ -137,16 +137,24 @@
     if (map && map.t) Game.startCustom(map, diff, faction);
     else Game.start(diff, faction, mapSel);
   };
-  let SET = { mus: 70, sfx: 100, fxq: 1, hints: 1 };
+  let SET = { mus: 70, sfx: 100, vo: 100, fxq: 1, hints: 1 };
   try {
     Object.assign(SET, JSON.parse(localStorage.getItem('neft-set') || '{}'));
   } catch (e) {}
   function applySet() {
-    Game.setOpts({ mus: SET.mus / 100, sfx: SET.sfx / 100, fxq: SET.fxq, hints: SET.hints });
+    Game.setOpts({
+      mus: SET.mus / 100,
+      sfx: SET.sfx / 100,
+      vo: SET.vo / 100,
+      fxq: SET.fxq,
+      hints: SET.hints
+    });
     $('vMus').value = SET.mus;
     $('oMus').textContent = SET.mus;
     $('vSfx').value = SET.sfx;
     $('oSfx').textContent = SET.sfx;
+    $('vVo').value = SET.vo;
+    $('oVo').textContent = SET.vo;
     document.querySelectorAll('#fxQ button').forEach(b => b.classList.toggle('on', +b.dataset.v === SET.fxq));
     document
       .querySelectorAll('#hintQ button')
@@ -161,6 +169,10 @@
   };
   $('vSfx').oninput = e => {
     SET.sfx = +e.target.value;
+    applySet();
+  };
+  $('vVo').oninput = e => {
+    SET.vo = +e.target.value;
     applySet();
   };
   document.querySelectorAll('#fxQ button').forEach(

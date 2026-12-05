@@ -16,6 +16,7 @@ import {
 } from './game/data/rules.js';
 import { MISSIONS, IRON } from './game/data/campaign.js';
 import { PALS } from './game/data/palettes.js';
+import * as Voice from './game/voice.js';
 
 window.Game = (() => {
   const T = 32,
@@ -1244,9 +1245,11 @@ window.Game = (() => {
       if (p.own !== pv) {
         if (p.own === 0) {
           toast(p.n + ' ' + p.L + ' ələ keçirildi: +' + p.inc + '/san');
+          Voice.say('derrick_captured');
           sfx('ready');
         } else if (pv === 0) {
           toast(p.n + ' ' + p.L + ' itirildi!', 'bad');
+          Voice.say('derrick_lost');
           sfx('alarm');
           ping(p.x, p.y);
         } else if (p.own === 1) {
@@ -1447,6 +1450,7 @@ window.Game = (() => {
           pathTo(u, u.order.x, u.order.y);
         }
         toast('Düşmən gəmiləri sahilə hücum edir!', 'bad');
+        Voice.say('enemy_fleet');
         ping(best[0] * T, best[1] * T);
       }
     }
@@ -1678,6 +1682,12 @@ window.Game = (() => {
         if (v > 0) P[e.team].pow += v;
         else P[e.team].use -= v;
       }
+    const p0 = P[0];
+    if (p0) {
+      const low = p0.use > p0.pow;
+      if (low && !p0.lowPow && running) Voice.say('low_power');
+      p0.lowPow = low;
+    }
   }
   function addB(team, type, tx, ty, anim) {
     const d = B[type],
@@ -1731,6 +1741,7 @@ window.Game = (() => {
     if (type === 'super') {
       P[team].sup = 0;
       if (team === 1 && running) toast('Düşmən super silah tikdi! Onu dağıtmağa çalış.', 'bad');
+      if (team === 1 && running) Voice.say('enemy_superweapon');
     }
     return e;
   }
@@ -2271,11 +2282,13 @@ window.Game = (() => {
       if (tg.cat === 'b' && time - alertT > 12) {
         alertT = time;
         toast('Bazamız hücum altındadır!', 'bad');
+        Voice.say('base_under_attack');
         ping(tg.x, tg.y);
         sfx('alarm');
       } else if (tg.type === 'harv' && time - harvAlertT > 15) {
         harvAlertT = time;
         toast('Toplayıcımız hücum altındadır!', 'bad');
+        Voice.say('harvester_under_attack');
         ping(tg.x, tg.y);
       }
     }
@@ -2340,6 +2353,7 @@ window.Game = (() => {
         if (src.team === 0 && time - vetT > 4) {
           vetT = time;
           toast(U[src.type].n + ' rütbə qazandı: ' + (nr === 2 ? 'elit' : 'veteran'));
+          Voice.say('unit_promoted');
         }
       }
     }
@@ -2369,8 +2383,11 @@ window.Game = (() => {
         sfx('cash');
       }
     }
-    if (e.team === 0) stats.lost++;
-    else stats.killed++;
+    if (e.team === 0) {
+      stats.lost++;
+      if (running && !over && e.type !== 'mine')
+        Voice.say(e.type === 'hq' ? 'hq_destroyed' : e.cat === 'b' ? 'structure_lost' : 'unit_lost');
+    } else stats.killed++;
     if (scorch.length > 80) scorch.shift();
   }
   function ping(x, y) {
@@ -2718,6 +2735,7 @@ window.Game = (() => {
         pl.bq.done = true;
         if (pl.team === 0) {
           toast(nameOf(pl.bq.type, 0) + ' hazırdır. Yerləşdirmək üçün düyməyə bas.');
+          Voice.say('construction_complete');
           sfx('ready');
         }
       }
@@ -2755,6 +2773,7 @@ window.Game = (() => {
         if (time - readyT > 1.5) {
           readyT = time;
           toast(U[type].n + ' hazırdır');
+          Voice.say('unit_ready');
         }
         sfx('ready');
       }
@@ -2794,6 +2813,7 @@ window.Game = (() => {
       if (time - readyT > 1.5) {
         readyT = time;
         toast(U[type].n + ' hazırdır');
+        Voice.say('unit_ready');
       }
       sfx('ready');
     }
@@ -2996,6 +3016,7 @@ window.Game = (() => {
             pathTo(u, tg.x, tg.y);
           }
           toast('Düşmən ordusu hücuma keçdi!', 'bad');
+          Voice.say('enemy_approaching');
           sfx('alarm');
           AI.wave += 2;
           AI.next = time + D.gap;
@@ -3067,6 +3088,7 @@ window.Game = (() => {
           }
         }
         toast(MAPID ? 'Düşmən donanması dənizə çıxdı!' : 'Düşmən donanması şimal-şərqdən yaxınlaşır!', 'bad');
+        Voice.say('enemy_fleet');
         ping(sp[0] * T, sp[1] * T);
         sfx('alarm');
       }
@@ -3104,6 +3126,7 @@ window.Game = (() => {
     MUS.int = 1;
     if (team === 1) {
       toast(fac[1] === 'green' ? 'Düşmən tornado buraxdı!' : 'Düşmən raketi gəlir!', 'bad');
+      Voice.say(fac[1] === 'green' ? 'tornado_detected' : 'missile_launch');
       ping(x, y);
       sfx('alarm');
     } else sfx('ack');
@@ -3189,6 +3212,7 @@ window.Game = (() => {
     addB(u.team, 'hq', tx, ty, true);
     if (u.team === 0) {
       toast('Qərargah yenidən quruldu!');
+      Voice.say('hq_online');
       sfx('place');
     }
     return true;
@@ -4737,6 +4761,7 @@ window.Game = (() => {
       }
       if (pl.credits < B[k].cost) {
         toast('Vəsait çatışmır');
+        Voice.say('insufficient_funds');
         sfx('err');
         return;
       }
@@ -4772,6 +4797,7 @@ window.Game = (() => {
     }
     if (pl.credits < U[k].cost) {
       toast('Vəsait çatışmır');
+      Voice.say('insufficient_funds');
       sfx('err');
       return;
     }
@@ -4787,6 +4813,7 @@ window.Game = (() => {
         pl.bq = null;
         if (placing === k) placing = null;
         toast('Tikinti ləğv edildi');
+        Voice.say('cancelled');
       }
       return;
     }
@@ -4796,6 +4823,7 @@ window.Game = (() => {
         q.splice(i, 1);
         pl.credits += U[k].cost;
         toast(U[k].n + ' ləğv edildi');
+        Voice.say('cancelled');
         return;
       }
   }
@@ -5002,6 +5030,7 @@ window.Game = (() => {
     if (a === 'deploy' && b && b.type === 'mcv' && !b.dead) {
       if (!deployMCV(b)) {
         toast('Bura yerləşmək olmaz: boş, düz sahə lazımdır (neft yox).');
+        Voice.say('cannot_deploy');
         sfx('err');
       }
       refreshUI();
@@ -5014,16 +5043,19 @@ window.Game = (() => {
         p.credits += p.tup.c;
         p.tup = null;
         toast('Yüksəltmə ləğv edildi');
+        Voice.say('cancelled');
       } else if (p.tier < 3) {
         const c = TUPC[p.tier];
         if (p.credits < c) {
           toast('Vəsait çatışmır: ₼' + c);
+          Voice.say('insufficient_funds');
           sfx('err');
         } else {
           p.credits -= c;
           p.tup = { p: 0, c };
           sfx('click');
           toast('Qərargah yüksəlir: ' + TUPT[p.tier] + ' saniyə');
+          Voice.say('upgrade_started');
         }
       }
       $('selCard').dataset.k = '';
@@ -5052,6 +5084,7 @@ window.Game = (() => {
       targeting = !targeting;
       placing = null;
       if (targeting) toast('Hədəfi seç: xəritəyə toxun.');
+      Voice.say('select_target');
       sfx('click');
     } else {
       toast('Super silah hələ hazır deyil');
@@ -5133,6 +5166,7 @@ window.Game = (() => {
         sfx('place');
       } else {
         toast('Bura tikmək olmaz. Öz binalarına yaxın, boş yer seç.');
+        Voice.say('cannot_deploy');
         sfx('err');
       }
       return;
@@ -5157,6 +5191,7 @@ window.Game = (() => {
       } else sel = [e];
       lastClick = { t: now, type: e.type };
       sfx('click');
+      if (e.cat === 'u') Voice.ack('select', sel, armOf);
       return;
     }
     if (units.length) {
@@ -5169,6 +5204,7 @@ window.Game = (() => {
           }
         fx.push({ k: 'mk', x: e.x, y: e.y, l: 0.5, m: 0.5, c: '#ff6a4a' });
         sfx('ack');
+        Voice.ack('attack', units, armOf);
         return;
       }
       const ti = I(Math.max(0, Math.min(MW - 1, (wx / T) | 0)), Math.max(0, Math.min(MH - 1, (wy / T) | 0))),
@@ -5196,6 +5232,7 @@ window.Game = (() => {
       );
       fx.push({ k: 'mk', x: wx, y: wy, l: 0.5, m: 0.5, c: amode ? '#ffb347' : '#7dffc0' });
       sfx('ack');
+      Voice.ack(amode ? 'attack' : 'move', units, armOf);
       return;
     }
     const sb = sel.length === 1 && sel[0].cat === 'b' && !sel[0].dead ? sel[0] : null;
@@ -5215,7 +5252,10 @@ window.Game = (() => {
     );
     if (got.some(e => e.type !== 'harv')) got = got.filter(e => e.type !== 'harv');
     sel = shift ? [...new Set([...sel, ...got])] : got;
-    if (got.length) sfx('click');
+    if (got.length) {
+      sfx('click');
+      Voice.ack('select', got, armOf);
+    }
   }
   const ptrs = new Map();
   let g = null;
@@ -5389,7 +5429,8 @@ window.Game = (() => {
   });
 
   /* ---------- audio ---------- */
-  let OPT = { mus: 0.7, sfx: 1, fxq: 1, hints: 1 };
+  let OPT = { mus: 0.7, sfx: 1, vo: 1, fxq: 1, hints: 1 };
+  let voG = null;
   let ac = null,
     nb = null,
     sfxG = null,
@@ -5422,6 +5463,10 @@ window.Game = (() => {
       musG = ac.createGain();
       musG.gain.value = 0.42 * OPT.mus;
       musG.connect(bus);
+      voG = ac.createGain();
+      voG.gain.value = 0.9 * OPT.vo;
+      voG.connect(bus);
+      Voice.init(ac, voG);
       rev = ac.createConvolver();
       const L = (ac.sampleRate * 1.8) | 0,
         ir = ac.createBuffer(2, L, ac.sampleRate);
@@ -5656,11 +5701,13 @@ window.Game = (() => {
         if (pl.team === 0 && pl.sup >= SUPT && !pl.ann) {
           pl.ann = true;
           toast(nameOf('super', 0) + ' hazırdır! Yuxarıdakı düyməyə bas.');
+          Voice.say('superweapon_ready');
           sfx('ready');
         }
         if (pl.team === 1 && pl.sup >= SUPT - 30 && !pl.warn) {
           pl.warn = true;
           toast('Düşmənin super silahı 30 saniyəyə hazır olacaq!', 'bad');
+          Voice.say('enemy_launch_30');
           sfx('alarm');
           ping(sb.x, sb.y);
         }
@@ -5767,6 +5814,7 @@ window.Game = (() => {
             p.tup = null;
             p.tier++;
             sfx('ready');
+            Voice.say('upgrade_complete');
             toast(
               'Qərargah ' +
                 ROM[p.tier] +
@@ -5848,6 +5896,7 @@ window.Game = (() => {
     wasTut = !!TUT || (wasTut && false);
     if (TUT) tutEnd(false);
     over = true;
+    Voice.say(win ? 'mission_accomplished' : 'mission_failed');
     let rwH = '';
     if (SKM && !wasTut && api.onResult) {
       try {
@@ -5950,6 +5999,7 @@ window.Game = (() => {
         o.done = true;
         sfx('ready');
         toast('Tapşırıq yerinə yetirildi: ' + o.txt);
+        Voice.say('objective_complete');
         const nx = MS.objs.find(q => !q.done && q.t !== 'protect'),
           ref = MS;
         if (nx && nx.hint && OPT.hints)
@@ -5972,6 +6022,7 @@ window.Game = (() => {
           for (let k = 0; k < n; k++)
             spawnNear(0, t, sp[0] + (Math.random() - 0.5) * 4, sp[1] - Math.random() * 2);
         toast('Əlavə qüvvələr gəldi!');
+        Voice.say('reinforcements');
         ping(sp[0] * T, sp[1] * T);
         sfx('ready');
       }
@@ -6064,6 +6115,7 @@ window.Game = (() => {
       }
     }
     toast('Düşmən dalğası yaxınlaşır! (' + (n + 1) + ')', 'bad');
+    Voice.say('enemy_approaching');
     ping(from[0] * T, from[1] * T);
     sfx('alarm');
   }
@@ -6101,7 +6153,10 @@ window.Game = (() => {
     }, 400);
     renderObjs();
     const o = MS && MS.objs.find(q => !q.done && q.t !== 'protect');
-    if (o) toast('Tapşırıq: ' + o.txt);
+    if (o) {
+      toast('Tapşırıq: ' + o.txt);
+      Voice.say('new_objective');
+    }
     const ref = MS;
     if (o && o.hint && OPT.hints)
       setTimeout(() => {
@@ -6478,6 +6533,7 @@ window.Game = (() => {
       : 'Rəqib: ' + FAC[fac[1]].n + ' · ' + (['Asan', 'Normal', 'Çətin'][di] || '');
   }
   function begin(M, custom, mapId) {
+    Voice.reset();
     setPanels();
     $('toasts').innerHTML = '';
     $('game').hidden = false;
@@ -6591,6 +6647,7 @@ window.Game = (() => {
     if (ac) {
       sfxG.gain.value = OPT.sfx;
       musG.gain.value = 0.42 * OPT.mus;
+      voG.gain.value = 0.9 * OPT.vo;
     }
     musOn = OPT.mus > 0;
     sfxOn = OPT.sfx > 0;
@@ -6689,7 +6746,8 @@ window.Game = (() => {
         REVEAL = v;
         computeVis();
       },
-      sellB
+      sellB,
+      voice: Voice.played
     }
   };
   return api;

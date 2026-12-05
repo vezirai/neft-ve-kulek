@@ -1,0 +1,332 @@
+{
+  "voices": {
+    "announcer": {
+      "en": { "voice": "pFZP5JQG7iQjIQuC4Bku", "name": "Lily (female, British)", "model": "eleven_v3" }
+    },
+    "infantry": {
+      "en": { "voice": "wWWn96OtTHu1sn8SRGEr", "name": "Hale (expressive)", "model": "eleven_v3" }
+    },
+    "vehicle": {
+      "en": { "voice": "dXtC3XhB9GtPusIpNtQx", "name": "Hale (commercials)", "model": "eleven_v3" }
+    }
+  },
+  "lines": [
+    {
+      "id": "construction_complete",
+      "role": "announcer",
+      "when": "Bina tikilib qurtaranda",
+      "en": "[calm] Construction complete.",
+      "az": "Tikinti tamamlandı."
+    },
+    {
+      "id": "unit_ready",
+      "role": "announcer",
+      "when": "Bölmə hazır olanda",
+      "en": "[calm] Unit ready.",
+      "az": "Bölmə hazırdır."
+    },
+    {
+      "id": "insufficient_funds",
+      "role": "announcer",
+      "when": "Pul çatmayanda",
+      "en": "[flatly] Insufficient funds.",
+      "az": "Vəsait çatışmır."
+    },
+    {
+      "id": "cannot_deploy",
+      "role": "announcer",
+      "when": "Bura tikmək olmayanda",
+      "en": "[flatly] Cannot deploy here.",
+      "az": "Bura yerləşdirmək olmaz."
+    },
+    {
+      "id": "select_target",
+      "role": "announcer",
+      "when": "Super silah hədəfi seçiləndə",
+      "en": "[serious] Select target.",
+      "az": "Hədəfi seçin."
+    },
+    {
+      "id": "cancelled",
+      "role": "announcer",
+      "when": "Tikinti/hazırlıq ləğv olunanda",
+      "en": "[calm] Cancelled.",
+      "az": "Ləğv edildi."
+    },
+    {
+      "id": "base_under_attack",
+      "role": "announcer",
+      "when": "Bazaya hücum olanda",
+      "en": "[urgent] Our base is under attack!",
+      "az": "Bazamız hücum altındadır!"
+    },
+    {
+      "id": "harvester_under_attack",
+      "role": "announcer",
+      "when": "Toplayıcıya hücum olanda",
+      "en": "[urgent] Harvester under attack!",
+      "az": "Toplayıcımız hücum altındadır!"
+    },
+    {
+      "id": "unit_lost",
+      "role": "announcer",
+      "when": "Öz bölməmiz öləndə (seyrək)",
+      "en": "[serious] Unit lost.",
+      "az": "Bölmə itirildi."
+    },
+    {
+      "id": "structure_lost",
+      "role": "announcer",
+      "when": "Öz binamız dağılanda",
+      "en": "[serious] Structure lost.",
+      "az": "Bina itirildi."
+    },
+    {
+      "id": "low_power",
+      "role": "announcer",
+      "when": "Enerji çatmayanda",
+      "en": "[serious] Low power.",
+      "az": "Enerji azdır."
+    },
+    {
+      "id": "hq_destroyed",
+      "role": "announcer",
+      "when": "Qərargah dağılanda",
+      "en": "[alarmed] Headquarters destroyed!",
+      "az": "Qərargah dağıldı!"
+    },
+    {
+      "id": "hq_online",
+      "role": "announcer",
+      "when": "Qərargah yenidən qurulanda",
+      "en": "[relieved] Headquarters online.",
+      "az": "Qərargah yenidən işləyir."
+    },
+    {
+      "id": "upgrade_started",
+      "role": "announcer",
+      "when": "Qərargah yüksəlişi başlayanda",
+      "en": "[calm] Upgrading headquarters.",
+      "az": "Qərargah yüksəlir."
+    },
+    {
+      "id": "upgrade_complete",
+      "role": "announcer",
+      "when": "Yüksəliş bitəndə",
+      "en": "[calm] Upgrade complete.",
+      "az": "Yüksəltmə tamamlandı."
+    },
+    {
+      "id": "unit_promoted",
+      "role": "announcer",
+      "when": "Bölmə rütbə qazananda",
+      "en": "[pleased] Unit promoted.",
+      "az": "Bölmə rütbə qazandı."
+    },
+    {
+      "id": "reinforcements",
+      "role": "announcer",
+      "when": "Əlavə qüvvələr gələndə",
+      "en": "[confident] Reinforcements have arrived.",
+      "az": "Əlavə qüvvələr gəldi."
+    },
+    {
+      "id": "derrick_captured",
+      "role": "announcer",
+      "when": "Neft buruğunu tutanda",
+      "en": "[confident] Oil derrick captured.",
+      "az": "Neft buruğu ələ keçirildi."
+    },
+    {
+      "id": "derrick_lost",
+      "role": "announcer",
+      "when": "Neft buruğunu itirəndə",
+      "en": "[serious] Oil derrick lost.",
+      "az": "Neft buruğu itirildi."
+    },
+    {
+      "id": "enemy_approaching",
+      "role": "announcer",
+      "when": "Düşmən dalğası/hücumu gələndə",
+      "en": "[urgent] Enemy forces approaching.",
+      "az": "Düşmən qüvvələri yaxınlaşır."
+    },
+    {
+      "id": "enemy_fleet",
+      "role": "announcer",
+      "when": "Düşmən donanması görünəndə",
+      "en": "[urgent] Enemy fleet sighted.",
+      "az": "Düşmən donanması göründü."
+    },
+    {
+      "id": "superweapon_ready",
+      "role": "announcer",
+      "when": "Öz super silahımız hazır olanda",
+      "en": "[serious] Superweapon ready.",
+      "az": "Super silah hazırdır."
+    },
+    {
+      "id": "enemy_superweapon",
+      "role": "announcer",
+      "when": "Düşmən super silah tikəndə",
+      "en": "[serious] Warning. Enemy superweapon detected.",
+      "az": "Diqqət. Düşmənin super silahı aşkarlandı."
+    },
+    {
+      "id": "enemy_launch_30",
+      "role": "announcer",
+      "when": "Düşmən super silahına 30 saniyə qalanda",
+      "en": "[urgent] Warning! Enemy superweapon launch in thirty seconds!",
+      "az": "Diqqət! Düşmənin super silahı otuz saniyəyə atəş açacaq!"
+    },
+    {
+      "id": "missile_launch",
+      "role": "announcer",
+      "when": "Düşmən raketi buraxılanda",
+      "en": "[alarmed] Missile launch detected!",
+      "az": "Raket buraxılışı aşkarlandı!"
+    },
+    {
+      "id": "tornado_detected",
+      "role": "announcer",
+      "when": "Düşmən tornado buraxanda",
+      "en": "[alarmed] Tornado detected!",
+      "az": "Tornado aşkarlandı!"
+    },
+    {
+      "id": "new_objective",
+      "role": "announcer",
+      "when": "Yeni tapşırıq verəndə",
+      "en": "[serious] New objective.",
+      "az": "Yeni tapşırıq."
+    },
+    {
+      "id": "objective_complete",
+      "role": "announcer",
+      "when": "Tapşırıq yerinə yetiriləndə",
+      "en": "[confident] Objective complete.",
+      "az": "Tapşırıq yerinə yetirildi."
+    },
+    {
+      "id": "mission_accomplished",
+      "role": "announcer",
+      "when": "Qələbə",
+      "en": "[proud] Mission accomplished.",
+      "az": "Missiya uğurla başa çatdı."
+    },
+    {
+      "id": "mission_failed",
+      "role": "announcer",
+      "when": "Məğlubiyyət",
+      "en": "[grave] Mission failed.",
+      "az": "Missiya uğursuz oldu."
+    },
+
+    {
+      "id": "inf_select_1",
+      "role": "infantry",
+      "when": "Piyada seçiləndə",
+      "en": "[alert] Ready, sir.",
+      "az": "Hazıram, komandir."
+    },
+    {
+      "id": "inf_select_2",
+      "role": "infantry",
+      "when": "Piyada seçiləndə",
+      "en": "[firm] Awaiting orders.",
+      "az": "Əmr gözləyirəm."
+    },
+    {
+      "id": "inf_select_3",
+      "role": "infantry",
+      "when": "Piyada seçiləndə",
+      "en": "[alert] Squad reporting.",
+      "az": "Dəstə hazırdır."
+    },
+    {
+      "id": "inf_move_1",
+      "role": "infantry",
+      "when": "Piyadaya yer göstəriləndə",
+      "en": "[firm] Moving out.",
+      "az": "Yola düşürük."
+    },
+    {
+      "id": "inf_move_2",
+      "role": "infantry",
+      "when": "Piyadaya yer göstəriləndə",
+      "en": "[firm] On my way.",
+      "az": "Yoldayam."
+    },
+    {
+      "id": "inf_move_3",
+      "role": "infantry",
+      "when": "Piyadaya yer göstəriləndə",
+      "en": "[firm] Acknowledged.",
+      "az": "Qəbul olundu."
+    },
+    {
+      "id": "inf_attack_1",
+      "role": "infantry",
+      "when": "Piyadaya hədəf göstəriləndə",
+      "en": "[shouting] Engaging!",
+      "az": "Hücuma!"
+    },
+    {
+      "id": "inf_attack_2",
+      "role": "infantry",
+      "when": "Piyadaya hədəf göstəriləndə",
+      "en": "[aggressive] Open fire!",
+      "az": "Atəş!"
+    },
+    {
+      "id": "inf_attack_3",
+      "role": "infantry",
+      "when": "Piyadaya hədəf göstəriləndə",
+      "en": "[determined] Target in sight!",
+      "az": "Hədəf göründü!"
+    },
+
+    {
+      "id": "veh_select_1",
+      "role": "vehicle",
+      "when": "Texnika seçiləndə",
+      "en": "[calm] Vehicle ready.",
+      "az": "Texnika hazırdır."
+    },
+    {
+      "id": "veh_select_2",
+      "role": "vehicle",
+      "when": "Texnika seçiləndə",
+      "en": "[firm] Standing by.",
+      "az": "Gözləyirəm."
+    },
+    {
+      "id": "veh_move_1",
+      "role": "vehicle",
+      "when": "Texnikaya yer göstəriləndə",
+      "en": "[firm] Rolling out.",
+      "az": "Hərəkətə keçirəm."
+    },
+    {
+      "id": "veh_move_2",
+      "role": "vehicle",
+      "when": "Texnikaya yer göstəriləndə",
+      "en": "[firm] Affirmative.",
+      "az": "Təsdiq edirəm."
+    },
+    {
+      "id": "veh_attack_1",
+      "role": "vehicle",
+      "when": "Texnikaya hədəf göstəriləndə",
+      "en": "[determined] Target locked.",
+      "az": "Hədəf tutuldu."
+    },
+    {
+      "id": "veh_attack_2",
+      "role": "vehicle",
+      "when": "Texnikaya hədəf göstəriləndə",
+      "en": "[aggressive] Firing!",
+      "az": "Atəş açıram!"
+    }
+  ]
+}
