@@ -29,5 +29,6 @@ tests/              Playwright ssenariləri (GAME_URL, standart: http://localhos
 
 ## Qeydlər
 
-- Qovluq yolunda `&` olduğuna görə npm skriptləri `node node_modules/...` ilə işə salınır.
+- Layihəni yolunda boşluq, `&` və ya ə/ş/İ kimi hərflər olmayan qovluqda saxla (məs. `C:\dev`):
+  npm skriptləri və Android build alətləri belə yollarda xəta verir.
 - `public/sw.js` köhnə PWA keşini təmizləyir və özünü söndürür.
