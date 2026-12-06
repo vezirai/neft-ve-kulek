@@ -45,7 +45,7 @@ PROPS['deposit_dry'] = prop(lambda fac: codex.deposit(fac, True, scale=codex.MET
 UNITS['tank'] = {**UNITS['tank'], 'build': codex.tank_for}
 UNITS['drone'] = {**UNITS['drone'], 'build': codex.drone}
 
-# Codex-in üçüncü dəsti (genişlənmə): yeni texnika və binalar. Komanda materialı olmayanlarda boya fraksiya rənginə çəkilir.
+# Codex-in üçüncü dəsti (genişlənmə): yeni texnika və binalar (gövdə boyası fraksiya rəngində: codex.team_paint).
 G = codex.glb
 UNITS['aa'] = vehicle(lambda fac: G('sahin-aa.glb', fac), 192, turret=True)
 UNITS['mlrs'] = vehicle(lambda fac: G('simsek-mlrs.glb', fac), 224, turret=True)
@@ -53,20 +53,18 @@ UNITS['apc'] = vehicle(lambda fac: G('ceyran-8-apc.glb', fac, recolor=('team',))
 UNITS['repair'] = vehicle(lambda fac: G('repair-truck.glb', fac, turret=None, recolor=('team',)), 224)
 UNITS['mboat'] = vehicle(lambda fac: G('rocket-boat.glb', fac, scale=codex.METRE * 0.8, waterline=True), 256,
                          turret=True, shadow=False)
-UNITS['hover'] = vehicle(lambda fac: G('landing-hovercraft.glb', fac, scale=codex.METRE * 0.8, turret=None,
-                                       tint=('paint',)), 256)
+UNITS['hover'] = vehicle(lambda fac: G('landing-hovercraft.glb', fac, scale=codex.METRE * 0.8, turret=None), 256)
 # Helikopter: hündürlük modelə bişirilir (dron kimi), pərlər 4 kadrda fırlanır (4 pər → 22.5° addım).
 HELI = vehicle(lambda fac: G('qartal-helicopter.glb', fac, scale=codex.METRE * 0.85, turret=None, lift=0.55,
                              spins=[('Rotor', (0, 0, 1), 4), ('Rotor_Tail', (0, 1, 0), 4)]), 288)
 HELI['layers'][0].update(frames=4, fps=24, pose=codex.spin_parts)
 UNITS['heli'] = {**HELI, 'shift': 0.1}
-BUILDINGS['radar'] = building(lambda fac: G('radar-station.glb', fac, turret=None, building=True, tint=('paint',),
+BUILDINGS['radar'] = building(lambda fac: G('radar-station.glb', fac, turret=None, building=True,
                                             spins=[('Dish', (0, 0, 1), 1)]), 2, 2, 1.3, frames=12, fps=4,
                               pose=codex.spin_parts)
-BUILDINGS['sam'] = building(lambda fac: G('sam-emplacement.glb', fac, building=True, tint=('paint',)), 2, 2, 0.7,
+BUILDINGS['sam'] = building(lambda fac: G('sam-emplacement.glb', fac, building=True), 2, 2, 0.7,
                             turret=True)
 BUILDINGS['helipad'] = building(lambda fac: G('helipad.glb', fac, turret=None, building=True), 3, 3, 0.6)
-BUILDINGS['bunker'] = building(lambda fac: G('concrete-bunker.glb', fac, turret=None, building=True,
-                                             tint=('darkpaint',), tint_k=0.35), 1, 1, 0.5)
+BUILDINGS['bunker'] = building(lambda fac: G('concrete-bunker.glb', fac, turret=None, building=True), 1, 1, 0.5)
 
 MODELS = {**UNITS, **BUILDINGS, **PROPS}

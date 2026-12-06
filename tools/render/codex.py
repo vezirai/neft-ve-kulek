@@ -21,9 +21,44 @@ TEAM_COL = TEAM  # kit.py-dakı ortaq palitra
 FORWARD = Matrix.Rotation(math.pi / 2, 4, 'Z')  # Codex −Y → bizim +X
 
 
-def load(fname, fac, recolor=('team',)):
+# Gövdə boyası fraksiya rənginə çəkilir: komanda rəngi yalnız kiçik nişanlarda olanda iki tərəfin texnikası
+# uzaqdan eyni görünür (oyunçu düşməni öz maşını sanırdı). Kamuflyaj teksturası qalır, rəngi fraksiyanınkı olur.
+PAINT = {'tank-v1.glb': ('material_3',), 'tank-v2.glb': ('armor',), 'drone.glb': ('darkarmor',)}
+PAINT_DEFAULT = ('paint', 'darkpaint')
+PAINT_K = float(os.environ.get('PAINT_K', 0.5))  # sınaq üçün mühitdən dəyişmək olar
+PAINT_BLEND = os.environ.get('PAINT_BLEND', 'MIX')
+
+
+def team_paint(fac, names, k=None, blend=None):
+    """names materiallarının rəngini fraksiya rənginə çəkir. Tekstura varsa, arasına Mix qovşağı qoyulur:
+    MIX 0.5: kamuflyaj naxışı görünür, rəng uzaqdan aydın oxunur (COLOR rejimi tünd boyada zəif qalırdı)."""
+    k = PAINT_K if k is None else k
+    blend = blend or PAINT_BLEND
+    t = (*TEAM_COL[fac], 1)
+    for m in bpy.data.materials:
+        p = m.node_tree.nodes.get('Principled BSDF') if m.node_tree else None
+        if not p or m.name.split('.')[0].lower() not in names or m.get('team_paint'):
+            continue
+        m['team_paint'] = 1
+        inp = p.inputs['Base Color']
+        nt = m.node_tree
+        mix = nt.nodes.new('ShaderNodeMix')
+        mix.data_type = 'RGBA'
+        mix.blend_type = blend
+        mix.inputs['Factor'].default_value = k
+        mix.inputs['B'].default_value = t
+        if inp.links:
+            nt.links.new(inp.links[0].from_socket, mix.inputs['A'])
+        else:
+            mix.inputs['A'].default_value = inp.default_value[:]
+        nt.links.new(mix.outputs['Result'], inp)
+
+
+def load(fname, fac, recolor=('team',), paint=None):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.join(DIR, fname))
+    if fac in TEAM_COL and fac != 'neutral' and paint is not False:
+        team_paint(fac, paint or PAINT.get(fname, PAINT_DEFAULT))
     for m in bpy.data.materials:
         base = m.name.split('.')[0].lower()
         p = m.node_tree.nodes.get('Principled BSDF') if m.node_tree else None
@@ -142,7 +177,7 @@ def drone(fac, span=0.62, altitude=0.5):
 def building(node_name, fac, w, h, rot=0.0, margin=0.8, fill=0.96, height=None):
     """Codex bazasından bir binanı (və yaxınlığındakı V2 əlavələrini: panellər, kabellər, işıqlar) ayırır,
     w × h xanalıq yer planına sığdırır. Turbin pərləri ayrıca pivotlardadır (rig['rotors'])."""
-    objs = load('base.glb', fac)
+    objs = load('base.glb', fac, paint=False)
     root = node(objs, node_name)
     parts = meshes_of(root)
     mn, mx = bbox(parts)
@@ -209,10 +244,10 @@ PROP_SCALE = 0.125  # Codex metri → xana: 8 m = 1 xana (onun döyüş meydanı
 def scene_prop(name, fac='neutral', scale=PROP_SCALE):
     """scene-props.glb-dən (codex_extract.py çıxarır) bir bəzək obyekti."""
     if name == 'container':  # səhnədə material üzrə birləşməyib, bazada ayrıca qovşaqdır
-        objs = load('base.glb', fac)
+        objs = load('base.glb', fac, paint=False)
         ms = meshes_of(node(objs, 'Təchizat konteyneri'))
     else:
-        objs = load('scene-props.glb', fac)
+        objs = load('scene-props.glb', fac, paint=False)
         ms = [o for o in objs if o.type == 'MESH' and o.name.split('.')[0] == name]
     bake(ms)
     remove_except(objs, ms)
@@ -260,7 +295,7 @@ def vehicle_glb(fname, fac, turret='Turret_Yaw', scale=METRE, recolor=('team',))
 
 
 def deposit(fac='neutral', depleted=False, scale=METRE):
-    objs = load('neft-deposit-depleted.glb' if depleted else 'neft-deposit.glb', fac)
+    objs = load('neft-deposit-depleted.glb' if depleted else 'neft-deposit.glb', fac, paint=False)
     ms = [o for o in objs if o.type == 'MESH']
     bake(ms)
     remove_except(objs, ms)
@@ -276,16 +311,6 @@ def deposit(fac='neutral', depleted=False, scale=METRE):
 # Metrlə, irəli +X; binalarda xana 8 m. Fırlanan hissələr (pərlər, radar lövhəsi) öz pivotlarında qalır.
 
 
-def _tint(fac, names, k):
-    """Komanda materialı olmayan modellərdə boyanı fraksiya rənginə doğru çəkir (k: 0 — dəyişməz, 1 — tam)."""
-    t = TEAM_COL[fac]
-    for m in bpy.data.materials:
-        p = m.node_tree.nodes.get('Principled BSDF') if m.node_tree else None
-        if p and m.name.split('.')[0].lower() in names:
-            c = p.inputs['Base Color'].default_value
-            p.inputs['Base Color'].default_value = (*[c[i] * (1 - k) + t[i] * k for i in range(3)], 1)
-
-
 def _cut_below(meshes, z=0.0):
     """Su xəttindən aşağı qalan hissəni kəsir (katerin gövdəsi suda görünməsin)."""
     import bmesh
@@ -298,14 +323,12 @@ def _cut_below(meshes, z=0.0):
         bm.free()
 
 
-def glb(fname, fac, scale=METRE, turret='Turret_Yaw', spins=(), recolor=('team', 'mark'), tint=(), tint_k=0.45,
+def glb(fname, fac, scale=METRE, turret='Turret_Yaw', spins=(), recolor=('team', 'mark'),
         lift=0.0, waterline=False, building=False):
     """Ümumi yükləyici. spins: [(qovşaq, yerli ox, pər sayı)] — spin_rotors ilə kadr-kadr fırlanır.
     building: qrup 'base', mərkəz yer planının ortası; yoxsa 'body', mərkəz gövdənin ortası.
     waterline: z=0 su xəttidir (aşağısı kəsilir, model qaldırılmır). lift: hündürlük (xana; helikopter)."""
     objs = load(fname, fac, recolor)
-    if tint:
-        _tint(fac, tint, tint_k)
     root = next(o for o in objs if o.parent is None and o.type == 'EMPTY')
     all_m = meshes_of(root)
     tn = next((o for o in objs if o.name == turret), None) if turret else None
