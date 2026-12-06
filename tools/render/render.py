@@ -104,6 +104,7 @@ for name in names:
         'frame': spec['frame'],
         'anchor': list(anchor_px(spec['frame'], spec.get('shift', 0))),
         'factions': factions,
+        'skin': spec.get('skin'),
         'layers': [
             {
                 'name': L['name'],

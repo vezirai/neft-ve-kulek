@@ -67,4 +67,18 @@ BUILDINGS['sam'] = building(lambda fac: G('sam-emplacement.glb', fac, building=T
 BUILDINGS['helipad'] = building(lambda fac: G('helipad.glb', fac, turret=None, building=True), 3, 3, 0.6)
 BUILDINGS['bunker'] = building(lambda fac: G('concrete-bunker.glb', fac, turret=None, building=True), 1, 1, 0.5)
 
+# Görünüş kolleksiyaları (kosmetik, models/skins → tools/render/codex/skins): eyni bölmə, başqa model.
+# 'skin' = bölmənin açarı; oyun bu atlasları yalnız oyunçu görünüşü seçəndə yükləyir.
+SKINS = {}
+for col in ('qizil-neft', 'odlar-yurdu', 'xezer-firtinasi'):
+    for unit, part, frame in (('tank', 'tank', 192), ('heavy', 'qaya-04', 224)):
+        f = f'skins/{col}-{part}.glb'
+        SKINS[f'{col}-{part}'] = {**vehicle((lambda f: lambda fac: G(f, fac))(f), frame, turret=True), 'skin': unit}
+    f = f'skins/{col}-qartal.glb'
+    h = vehicle((lambda f: lambda fac: G(f, fac, scale=codex.METRE * 0.85, turret=None, lift=0.55,
+                                        spins=[('Rotor', (0, 0, 1), 4), ('Rotor_Tail', (0, 1, 0), 4)]))(f), 288)
+    h['layers'][0].update(frames=4, fps=24, pose=codex.spin_parts)
+    SKINS[f'{col}-qartal'] = {**h, 'shift': 0.1, 'skin': 'heli'}
+UNITS.update(SKINS)
+
 MODELS = {**UNITS, **BUILDINGS, **PROPS}

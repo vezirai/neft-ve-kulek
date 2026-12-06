@@ -99,6 +99,8 @@ for model in sorted(os.listdir(src)):
         'layers': layers,
         'cells': cells,
     }
+    if meta.get('skin'):  # görünüş (kosmetik): oyun onu yalnız lazım olanda yükləyir
+        manifest[model]['skin'] = meta['skin']
     print(f'{model}: {len(files)} kadr, {pages} səhifə, {len(factions)} fraksiya, {total // 1024} KB')
 
 with open(manifest_path, 'w', encoding='utf8') as fp:

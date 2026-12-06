@@ -103,9 +103,10 @@ export function fire(s, tg) {
       x2: tg.x + (frand() - 0.5) * 8,
       y2: tg.y + (frand() - 0.5) * 8,
       l: 0.07,
-      m: 0.07
+      m: 0.07,
+      c: s.fxc
     });
-    S.fx.push({ k: 'mz', x: mx, y: my, l: 0.05, m: 0.05, s: 3 });
+    S.fx.push({ k: 'mz', x: mx, y: my, l: 0.05, m: 0.05, s: 3, c: s.fxc });
     hurt(tg, dmg, s);
     sfx('shot', s.x, s.y);
   } else if (d.wpn === 'laser') {
@@ -151,9 +152,10 @@ export function fire(s, tg) {
       src: s.id,
       a,
       spl: s.type === 'arty' ? d.dmg * (s.lvm || 1) : 0,
-      tm: s.team
+      tm: s.team,
+      c: s.fxc
     });
-    S.fx.push({ k: 'mz', x: mx, y: my, l: 0.08, m: 0.08, s: d.wpn === 'shell' ? 6 : 4 });
+    S.fx.push({ k: 'mz', x: mx, y: my, l: 0.08, m: 0.08, s: d.wpn === 'shell' ? 6 : 4, c: s.fxc });
     sfx(d.wpn === 'shell' ? 'cannon' : 'rocket', s.x, s.y);
   }
 }

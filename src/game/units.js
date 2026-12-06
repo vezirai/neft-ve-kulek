@@ -393,6 +393,7 @@ export function updProj(dt) {
     if (d <= st) {
       p.dead = true;
       boom(p.tx, p.ty, p.k === 'shell' ? 0.55 : 0.45);
+      if (p.c) S.fx.push({ k: 'gl', x: p.tx, y: p.ty, l: 0.45, m: 0.45, s: 16, c: p.c }); // görünüşün partlayış rəngi
       if (tg && !tg.dead) {
         const hit =
           tg.cat === 'b'

@@ -79,19 +79,48 @@ export function loadSprites() {
       progress.manifest = true;
       progress.done++;
       const jobs = [];
-      for (const [model, d] of Object.entries(m))
-        for (const fac of d.factions) {
-          const pages = [];
-          for (let p = 0; p < d.pages; p++) pages.push(loadImage(`${BASE}${model}_${fac}_${p}.webp`));
-          jobs.push(
-            Promise.all(pages).then(imgs => {
-              if (imgs.every(Boolean)) atlases[model + '_' + fac] = imgs;
-            })
-          );
-        }
+      // Görünüşlər (d.skin) başlanğıcda yüklənmir: yalnız seçiləndə və ya mağazada baxılanda (wantSprite).
+      for (const [model, d] of Object.entries(m)) if (!d.skin) jobs.push(loadModel(model, loadImage));
       return Promise.all(jobs);
     });
   return loading;
+}
+function loadModel(model, load) {
+  const d = manifest[model],
+    jobs = [];
+  for (const fac of d.factions) {
+    const pages = [];
+    for (let p = 0; p < d.pages; p++) pages.push(load(`${BASE}${model}_${fac}_${p}.webp`));
+    jobs.push(
+      Promise.all(pages).then(imgs => {
+        if (imgs.every(Boolean)) atlases[model + '_' + fac] = imgs;
+      })
+    );
+  }
+  return Promise.all(jobs);
+}
+const wanted = new Map();
+/** Modelin atlaslarını (hər iki fraksiya) sonradan yükləyir; yükləmə ekranının irəliləyişinə düşmür. */
+export function wantSprite(model) {
+  if (!wanted.has(model))
+    wanted.set(
+      model,
+      (loading || loadSprites()).then(() =>
+        manifest[model]
+          ? loadModel(
+              model,
+              src =>
+                new Promise(res => {
+                  const img = new Image();
+                  img.onload = () => res(img);
+                  img.onerror = () => res(null);
+                  img.src = src;
+                })
+            )
+          : null
+      )
+    );
+  return wanted.get(model);
 }
 
 export const spriteStatus = () => ({
@@ -140,7 +169,10 @@ function screenSpace(c) {
  * @returns {boolean} çəkildisə true
  */
 export function drawUnitSprite(c, u) {
-  const at = atlasOf(u.type, u.team);
+  // Görünüş atlası hələ yüklənməyibsə, adi model çəkilir (yükləmə arxada başlayır).
+  let at = u.skin ? atlasOf(u.skin, u.team) : null;
+  if (u.skin && !at) wantSprite(u.skin);
+  at = at || atlasOf(u.type, u.team);
   if (!at) return false;
   const { m, imgs } = at;
   c.save();
@@ -294,6 +326,45 @@ function iconImage(type, team) {
   iconCache.set(key, out);
   return out;
 }
+
+/**
+ * Modeli istənilən kanvasa çəkir (mağazadakı baxış): a — bucaq, (x, y) — lövbər (yerə toxunma nöqtəsi),
+ * k — render pikselinə miqyas (oyunda m.scale), t — vaxt (pərlərin kadrı). Atlas hazır deyilsə false.
+ */
+export function drawModelView(c, model, team, a, x, y, k, t = 0) {
+  const at = atlasOf(model, team);
+  if (!at) return false;
+  const { m, imgs } = at,
+    ca = Math.cos(a),
+    sa = Math.sin(a);
+  for (const name of Object.keys(m.layers)) {
+    if (m.layers.idle && name !== 'idle') continue;
+    const L = m.layers[name],
+      ox = ((L.offset[0] * ca - L.offset[1] * sa) * T) / m.scale,
+      oy = ((L.offset[0] * sa + L.offset[1] * ca) * T) / m.scale,
+      fr = L.frames > 1 ? Math.floor(t * L.fps) % L.frames : 0,
+      cell = m.cells[L.start + fr * L.dirs + (L.dirs > 1 ? dirIndex(a, L.dirs) : 0)];
+    c.drawImage(
+      imgs[cell[0]],
+      cell[1],
+      cell[2],
+      cell[3],
+      cell[4],
+      x + (ox - oy + cell[5]) * k,
+      y + ((ox + oy) / 2 + cell[6]) * k,
+      cell[3] * k,
+      cell[4] * k
+    );
+  }
+  return true;
+}
+/** Modelin ikon görünüşünün ölçüsü (render pikseli): mağaza baxışında modeli kadra sığdırmaq üçün. */
+export function spriteSize(model, team) {
+  const img = iconImage(model, team);
+  return img ? [img.width, img.height] : null;
+}
+/** Atlasın render miqyası (oyunda 1 render pikseli = scale ekran pikseli). */
+export const spriteScale = model => (manifest && manifest[model] ? manifest[model].scale : 0.5);
 
 /**
  * Menyu/panel ikonu: model kvadrat kanvasa sığdırılıb ortalanır.

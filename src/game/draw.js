@@ -41,6 +41,13 @@ function tank3(c, x, y, r, tc) {
   c.arc(x, y, r * 0.35, 0, 7);
   c.fill();
 }
+/** '#rrggbb' + şəffaflıq → rgba() (görünüşlərin atəş rəngi üçün, nəticə keşlənir). */
+const rgbC = new Map();
+function rgba(h, a) {
+  let v = rgbC.get(h);
+  if (!v) rgbC.set(h, (v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',')));
+  return `rgba(${v},${a})`;
+}
 /** Sprite atlası yoxdursa yeni modellər oxşar köhnə prosedur rəsmlə çəkilir. */
 const FB = {
   aa: 'tank',
@@ -925,15 +932,28 @@ function drawFx(c, upright = false) {
         c.fill();
         break;
       case 'tr':
-        c.strokeStyle = `rgba(255,230,140,${k})`;
+        c.strokeStyle = f.c ? rgba(f.c, k) : `rgba(255,230,140,${k})`;
         c.lineWidth = 1.3;
         c.beginPath();
         c.moveTo(f.x, f.y);
         c.lineTo(f.x2, f.y2);
         c.stroke();
         break;
+      case 'gl': {
+        // Görünüşün partlayış parıltısı: genişlənib sönən rəngli işıq.
+        const r = f.s * (1.6 - k * 0.8),
+          gr = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
+        gr.addColorStop(0, rgba(f.c, 0.85 * k));
+        gr.addColorStop(0.45, rgba(f.c, 0.35 * k));
+        gr.addColorStop(1, rgba(f.c, 0));
+        c.fillStyle = gr;
+        c.beginPath();
+        c.arc(f.x, f.y, r, 0, 7);
+        c.fill();
+        break;
+      }
       case 'mz':
-        c.fillStyle = `rgba(255,240,180,${k})`;
+        c.fillStyle = f.c ? rgba(f.c, k) : `rgba(255,240,180,${k})`;
         c.beginPath();
         c.arc(f.x, f.y, f.s, 0, 7);
         c.fill();
@@ -1141,15 +1161,15 @@ export function render(t) {
   for (const p of S.proj) {
     if (p.dl > 0) continue;
     if (p.k === 'shell') {
-      ctx.strokeStyle = 'rgba(255,220,140,.6)';
+      ctx.strokeStyle = p.c ? rgba(p.c, 0.75) : 'rgba(255,220,140,.6)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
       ctx.lineTo(p.x - Math.cos(p.a) * 8, p.y - Math.sin(p.a) * 8);
       ctx.stroke();
-      ctx.fillStyle = '#fff3c0';
+      ctx.fillStyle = p.c || '#fff3c0';
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 2, 0, 7);
+      ctx.arc(p.x, p.y, p.c ? 2.6 : 2, 0, 7);
       ctx.fill();
     } else {
       ctx.save();
@@ -1157,7 +1177,7 @@ export function render(t) {
       ctx.rotate(p.a);
       ctx.fillStyle = '#ddd';
       ctx.fillRect(-5, -1.3, 8, 2.6);
-      ctx.fillStyle = 'rgba(255,170,60,.9)';
+      ctx.fillStyle = p.c ? rgba(p.c, 0.95) : 'rgba(255,170,60,.9)';
       ctx.beginPath();
       ctx.arc(-6, 0, 2.4, 0, 7);
       ctx.fill();

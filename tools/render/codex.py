@@ -25,6 +25,10 @@ FORWARD = Matrix.Rotation(math.pi / 2, 4, 'Z')  # Codex −Y → bizim +X
 # uzaqdan eyni görünür (oyunçu düşməni öz maşını sanırdı). Kamuflyaj teksturası qalır, rəngi fraksiyanınkı olur.
 PAINT = {'tank-v1.glb': ('material_3',), 'tank-v2.glb': ('armor',), 'drone.glb': ('darkarmor',)}
 PAINT_DEFAULT = ('paint', 'darkpaint')
+# Görünüş kolleksiyaları: əsas gövdə 'body'-dir (qızılı, alov, enerji hissələri ayrı materiallardadır və qalır).
+SKIN_PAINT_K = float(os.environ.get('SKIN_PAINT_K', 0.45))
+# Görünüşlərdə komanda nişanları parlaq fraksiya rəngindədir (FAC.m, sRGB → xətti).
+TEAM_BRIGHT = {'green': (0.028, 0.644, 0.323), 'iron': (0.776, 0.087, 0.028)}
 PAINT_K = float(os.environ.get('PAINT_K', 0.5))  # sınaq üçün mühitdən dəyişmək olar
 PAINT_BLEND = os.environ.get('PAINT_BLEND', 'MIX')
 
@@ -57,15 +61,19 @@ def team_paint(fac, names, k=None, blend=None):
 def load(fname, fac, recolor=('team',), paint=None):
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.join(DIR, fname))
+    skin = fname.startswith('skins/')
     if fac in TEAM_COL and fac != 'neutral' and paint is not False:
-        team_paint(fac, paint or PAINT.get(fname, PAINT_DEFAULT))
+        if skin:
+            team_paint(fac, ('body',), SKIN_PAINT_K)
+        else:
+            team_paint(fac, paint or PAINT.get(fname, PAINT_DEFAULT))
     for m in bpy.data.materials:
         base = m.name.split('.')[0].lower()
         p = m.node_tree.nodes.get('Principled BSDF') if m.node_tree else None
         if not p:
             continue
         if base in recolor:
-            p.inputs['Base Color'].default_value = (*TEAM_COL[fac], 1)
+            p.inputs['Base Color'].default_value = (*(TEAM_BRIGHT if skin else TEAM_COL)[fac], 1)
         elif '77cea9' in base:  # dronun yaşıl işığı
             p.inputs['Base Color'].default_value = (*TEAM_COL[fac], 1)
             p.inputs['Emission Color'].default_value = (*TEAM_COL[fac], 1)

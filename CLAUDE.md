@@ -98,6 +98,12 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
   çəkilməsi `tint`). Nəqliyyat: piyadanı seçib öz maşınına toxun → `order.t = 'board'`; sərnişin `S.ents`-dən çıxır
   (`tr.pass`), "Düşür" (`disembark`) geri qaytarır; maşın partlasa sərnişinlər yaralı çıxır (dənizdə ölür).
   AI yeni binaları və bölmələri yalnız Sərbəst döyüşdə işlədir (kampaniya balansı dəyişməsin).
+- **Görünüşlər (kosmetik, Almaz ilə)**: `src/game/data/skins.js` (kolleksiya → bölmə → model, `fx` atəş rəngi, qiymət).
+  Modellər Codex-indir (`models/skins/` → `tools/render/codex/skins/`, `models.py` → `SKINS`); manifestdə `skin` bayrağı
+  olan atlaslar başlanğıcda yüklənmir (`wantSprite`). Görünüş yalnız oyunçunun bölmələrinə düşür (`addU` → `e.skin`,
+  `e.fxc`), gücə toxunmur. Komanda rəngi: kolleksiyanın `body` materialı 45% fraksiya rənginə çəkilir, `team` parlaqdır
+  (əks halda düşmən öz maşını kimi görünürdü). Mağaza baxışı (`skinView`) oyunun öz kadrlarıdır: döndər, yaxınlaşdır,
+  rəng, döyüş ölçüsü. Qərar: güc pulla satılmır, yalnız görünüş.
 - Relyef Codex üslubundadır: qum/beton teksturası (Poly Haven, `overlay`), dərinliyə görə hamar dəniz, sahildə
   köpük (`S.coast`, `draw.js` → `drawSea`). Bəzəklərin yeri xana hash-i ilə seçilir — `r()` ardıcıllığı dəyişmir.
 - **UI üslubu** Codex-in `ui-preview`-indəndir: anqar `hangar.css` (skriptlə köçürülüb), qalan bütün ekranlar,

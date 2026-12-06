@@ -51,7 +51,16 @@ import { DESC, buildUI, drawIcon, onBtn, placeCtx, refreshUI, toast } from './ui
 import { center, clampCam, click, g } from './input.js';
 import { MUS, OPT, ac, audioInit, musG, nb, sfx, sfxG, voG } from './audio.js';
 
-import { loadSprites, spriteOpts, spriteStatus } from './sprites.js';
+import {
+  drawModelView,
+  loadSprites,
+  spriteOpts,
+  spriteScale,
+  spriteSize,
+  spriteStatus,
+  wantSprite
+} from './sprites.js';
+import { SKINS, SKIN_PRICE } from './data/skins.js';
 
 const HEAL_R = 7 * T, // Qərargahın sağaltma radiusu (px)
   HEAL_RATE = 0.05; // saniyədə canın 5%-i
@@ -1100,6 +1109,12 @@ export const api = {
   DESC,
   popOf,
   drawIcon,
+  SKINS,
+  SKIN_PRICE,
+  drawModelView,
+  spriteScale,
+  spriteSize,
+  wantSprite,
   drawUnitAt: (c, type, team, x, y, s, a, ta, t, mv) => {
     c.save();
     c.translate(x, y);

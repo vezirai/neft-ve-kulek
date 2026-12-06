@@ -1,5 +1,6 @@
 /* Bölmə və binaların yaradılması. */
 
+import { SKINS } from './data/skins.js';
 import { B, U, UT } from './data/rules.js';
 import * as Voice from './voice.js';
 import { frand, rand } from './rng.js';
@@ -158,6 +159,12 @@ export function addU(team, type, x, y) {
   if (team === 0 && S.SKM && S.META && S.META.lv && S.META.lv[type] > 1) {
     e.lvm = 1 + 0.08 * (S.META.lv[type] - 1);
     e.hp = e.maxhp = e.base = Math.round(e.hp * e.lvm);
+  }
+  // Görünüş (kosmetik): yalnız oyunçunun bölmələri, seçilmiş kolleksiyanın modeli və atəş rəngi.
+  const sk = team === 0 && S.META && S.META.skin ? SKINS[S.META.skin[type]] : null;
+  if (sk && sk.units[type]) {
+    e.skin = sk.units[type];
+    e.fxc = sk.fx;
   }
   S.ents.push(e);
   byId.set(e.id, e);

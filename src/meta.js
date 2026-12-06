@@ -164,7 +164,9 @@ window.Meta = (() => {
       feat: 'tank',
       fac: 0,
       wins: 0,
-      games: 0
+      games: 0,
+      skins: [], // alınmış görünüş modelləri ('qizil-neft-tank' ...)
+      skin: {} // bölmə → seçilmiş kolleksiya ('tank' → 'qizil-neft')
     };
   }
   function load() {
@@ -191,7 +193,7 @@ window.Meta = (() => {
   function sync() {
     const lv = {};
     for (const k in S.cards) lv[k] = S.cards[k].lv;
-    Game.setMeta({ lv, deck: S.deck.slice() });
+    Game.setMeta({ lv, deck: S.deck.slice(), skin: { ...S.skin } });
   }
   const rankIx = k => {
     let i = 0;
@@ -793,7 +795,218 @@ window.Meta = (() => {
         }
       }
     );
-    Game.drawIcon(d.querySelector('canvas'), k);
+    Game.drawIcon(d.querySelector('canvas'), look(k));
+    skinRow(d, k);
+  }
+  /* ---------- görünüşlər (kosmetik) ---------- */
+  const SKN = () => Game.SKINS;
+  /** Bölmənin göründüyü model: seçilmiş görünüş və ya adi model (anqar kartları üçün). */
+  const look = k => (S.skin[k] && SKN()[S.skin[k]] ? SKN()[S.skin[k]].units[k] : k);
+  const RCOL = { epic: '#b77bff', leg: '#ffcf4a' },
+    RNAME = { epic: 'EPİK', leg: 'ƏFSANƏVİ' };
+  const skinsOf = u => Object.entries(SKN()).filter(([, s]) => s.units[u]);
+  const ownSkin = m => S.skins.includes(m);
+  const skinPrice = col => Game.SKIN_PRICE[SKN()[col].r];
+  /** Bölmə pəncərəsində "Görünüş" sırası: Standart + kolleksiyalar (alınmış — seç, alınmamış — bax və al). */
+  function skinRow(d, k) {
+    const list = skinsOf(k);
+    if (!list.length) return;
+    const cur = S.skin[k] || '';
+    const row = document.createElement('div');
+    row.className = 'skrow';
+    row.innerHTML =
+      '<h4>Görünüş</h4><div class="sks">' +
+      [['', null], ...list]
+        .map(([col, s]) => {
+          const m = s ? s.units[k] : k,
+            own = !s || ownSkin(m);
+          return `<button class="sk${col === cur ? ' on' : ''}${own ? '' : ' lk'}" data-sk="${col}" style="--rc:${s ? RCOL[s.r] : '#6f7f89'}"><canvas width="96" height="96" data-k="${m}"></canvas><b>${s ? s.n : 'Standart'}</b><small>${col === cur ? 'Seçilib' : own ? 'Seç' : I.gem + ' ' + skinPrice(col)}</small></button>`;
+        })
+        .join('') +
+      '</div>';
+    d.querySelector('.mcard').insertBefore(row, d.querySelector('.mcard .mrow'));
+    row.querySelectorAll('canvas').forEach(c => Game.drawIcon(c, c.dataset.k));
+    row.addEventListener('click', e => {
+      const b = e.target.closest('[data-sk]');
+      if (!b) return;
+      const col = b.dataset.sk;
+      if (!col || ownSkin(SKN()[col].units[k])) {
+        equipSkin(k, col);
+        d.remove();
+        showUnit(k);
+      } else skinView(col, k);
+    });
+  }
+  function equipSkin(u, col) {
+    if (col) S.skin[u] = col;
+    else delete S.skin[u];
+    save();
+    mToast(Game.U[u].n + ': ' + (col ? SKN()[col].n : 'standart görünüş'));
+  }
+  function buySkin(col, u, after) {
+    const s = SKN()[col],
+      m = s.units[u],
+      p = skinPrice(col);
+    if (ownSkin(m)) return;
+    if (S.gem < p) {
+      mToast('Almaz çatışmır: ' + p + ' lazımdır.');
+      return;
+    }
+    confirmBuy(
+      `<canvas class="bpic" width="96" height="96" data-k="${m}"></canvas>`,
+      s.n + ' · ' + Game.U[u].n,
+      'Yalnız görünüş: gücü dəyişmir. Alanda dərhal seçilir.',
+      price('gem', p),
+      () => {
+        if (S.gem < p || ownSkin(m)) return;
+        S.gem -= p;
+        S.skins.push(m);
+        S.skin[u] = col;
+        save();
+        hgRefresh();
+        mToast(s.n + ' · ' + Game.U[u].n + ' sənindir!');
+        after && after();
+      }
+    );
+    const c = document.querySelector('.mdlg:last-child canvas.bpic');
+    if (c) Game.drawIcon(c, m);
+  }
+  /**
+   * Görünüşə baxış: barmaqla döndər, yaxınlaşdır, fraksiya rəngini dəyiş, döyüşdəki ölçüdə gör.
+   * Şəkil oyunun öz kadrlarıdır (16 istiqamət), yəni burada görünən döyüşdəkinin eynisidir.
+   */
+  function skinView(col, u) {
+    const s = SKN()[col],
+      m = s.units[u];
+    let fac = S.fac ? 'iron' : 'green',
+      a = Math.PI * 0.62,
+      zoom = 1,
+      battle = false,
+      drag = null,
+      idle = 0;
+    const buyBtn = () =>
+      ownSkin(m)
+        ? S.skin[u] === col
+          ? '<button class="sec" disabled>Seçilib</button>'
+          : '<button class="gbtn" data-x="equip">Seç</button>'
+        : `<button class="gbtn" data-x="buy">Al ${price('gem', skinPrice(col))}</button>`;
+    const d = dlg(
+      `<div class="skv" style="--rc:${RCOL[s.r]}"><div class="skh"><span class="rr">${RNAME[s.r]}</span><h3>${s.n} · ${Game.U[u].n}</h3><p>${s.d}</p></div>
+  <canvas class="skc" width="1120" height="640"></canvas>
+  <div class="skt"><div class="seg"><button data-x="fac" data-v="green" class="${fac === 'green' ? 'on' : ''}">Yaşıl</button><button data-x="fac" data-v="iron" class="${fac === 'iron' ? 'on' : ''}">Qırmızı</button></div>
+  <div class="seg"><button data-x="mode" data-v="0" class="on">Yaxından</button><button data-x="mode" data-v="1">Döyüşdə</button></div>
+  <div class="seg zm"><button data-x="zoom" data-v="-1" aria-label="Uzaqlaşdır">−</button><button data-x="zoom" data-v="1" aria-label="Yaxınlaşdır">+</button></div></div>
+  <p class="note2">Barmaqla sürüşdür: döndər. Yalnız görünüşdür, bölmənin gücü dəyişmir.</p>
+  <div class="mrow"><button class="sec" data-x="close">Bağla</button><span class="skb">${buyBtn()}</span></div></div>`,
+      (x, close, b) => {
+        if (x === 'fac') fac = b.dataset.v;
+        if (x === 'mode') battle = b.dataset.v === '1';
+        if (x === 'zoom') zoom = Math.max(0.7, Math.min(2.2, zoom + +b.dataset.v * 0.3));
+        if (x === 'fac' || x === 'mode')
+          b.parentNode.querySelectorAll('button').forEach(o => o.classList.toggle('on', o === b));
+        if (x === 'buy') buySkin(col, u, () => (d.querySelector('.skb').innerHTML = buyBtn()));
+        if (x === 'equip') {
+          equipSkin(u, col);
+          d.querySelector('.skb').innerHTML = buyBtn();
+        }
+      }
+    );
+    const cv = d.querySelector('.skc'),
+      g = cv.getContext('2d');
+    Game.wantSprite(m);
+    cv.addEventListener('pointerdown', e => {
+      drag = { x: e.clientX, a };
+      cv.setPointerCapture(e.pointerId);
+    });
+    cv.addEventListener('pointermove', e => {
+      if (drag) a = drag.a - (e.clientX - drag.x) * 0.012;
+    });
+    const up = () => {
+      drag = null;
+      idle = 0;
+    };
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    cv.addEventListener(
+      'wheel',
+      e => {
+        e.preventDefault();
+        zoom = Math.max(0.7, Math.min(2.2, zoom - Math.sign(e.deltaY) * 0.15));
+      },
+      { passive: false }
+    );
+    let last = performance.now();
+    const W = cv.width,
+      H = cv.height;
+    const frame = now => {
+      if (!d.isConnected) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (!drag && (idle += dt) > 1.5) a += dt * 0.5; // toxunulmayanda yavaş fırlanır
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, W, H);
+      g.imageSmoothingQuality = 'high';
+      const t = now / 1000;
+      if (battle) {
+        // Döyüşdəki ölçü: qum sahəsi (xana 64×32 ekran pikseli, kanvas 2x), yanında adi bölmə müqayisə üçün.
+        const k = 2 * zoom,
+          cx = W / 2,
+          cy = H * 0.55;
+        g.save();
+        g.translate(cx, cy);
+        for (let i = -5; i <= 5; i++)
+          for (let j = -5; j <= 5; j++) {
+            const x = (i - j) * 32 * k,
+              y = (i + j) * 16 * k,
+              f = Math.max(0, 1 - Math.hypot(i, j) / 6.5);
+            if (!f) continue;
+            g.fillStyle = `rgba(${(i + j) & 1 ? '176,158,118' : '168,150,111'},${f})`;
+            g.beginPath();
+            g.moveTo(x, y - 16 * k);
+            g.lineTo(x + 32 * k, y);
+            g.lineTo(x, y + 16 * k);
+            g.lineTo(x - 32 * k, y);
+            g.fill();
+          }
+        g.restore();
+        const sc = Game.spriteScale(m) * k;
+        Game.drawModelView(g, u, fac, a, cx - 130 * k, cy + 10 * k, sc, t);
+        Game.drawModelView(g, m, fac, a, cx + 30 * k, cy - 10 * k, sc, t);
+        g.fillStyle = 'rgba(255,255,255,.55)';
+        g.font = `600 ${11 * k}px Barlow, sans-serif`;
+        g.textAlign = 'center';
+        g.fillText('Standart', cx - 130 * k, cy + 44 * k);
+        g.fillText(s.n, cx + 30 * k, cy + 24 * k);
+      } else {
+        // Model kadrın ~55%-ni tutsun (4.5 qatdan çox böyüdülmür: daha çoxu bulanıqlaşır).
+        const sz = Game.spriteSize(m, fac),
+          k = sz ? Math.min((W * 0.55) / sz[0], (H * 0.6) / sz[1], 4.5) * zoom : 1;
+        if (!Game.drawModelView(g, m, fac, a, W / 2, H * 0.62 + (sz ? sz[1] * k * 0.2 : 0), k, t)) {
+          g.fillStyle = '#9fb0b8';
+          g.font = '600 28px Barlow, sans-serif';
+          g.textAlign = 'center';
+          g.fillText('Yüklənir…', W / 2, H / 2);
+        }
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+  function renderSkins() {
+    $('shSkins').innerHTML = Object.entries(SKN())
+      .map(
+        ([col, s]) =>
+          `<div class="skcol" style="--rc:${RCOL[s.r]}"><div class="skch"><span class="tag">${RNAME[s.r]}</span><b>${s.n}</b><small>${s.d}</small></div><div class="shop">${Object.entries(
+            s.units
+          )
+            .map(([u, m]) => {
+              const own = ownSkin(m);
+              return `<div class="offer" style="--rc:${RCOL[s.r]}"><canvas width="96" height="96" data-k="${m}" data-v="${col}:${u}"></canvas><b>${Game.U[u].n}</b><button class="buy" data-b="v:${col}:${u}">${own ? (S.skin[u] === col ? 'Seçilib' : 'Alınıb · bax') : 'Bax · ' + price('gem', skinPrice(col))}</button></div>`;
+            })
+            .join('')}</div></div>`
+      )
+      .join('');
+    document.querySelectorAll('#shSkins canvas').forEach(c => Game.drawIcon(c, c.dataset.k));
   }
   function renderTroops() {
     const ri = rankIx(S.kub);
@@ -807,7 +1020,7 @@ window.Meta = (() => {
       b.className = 'dslot' + (k ? ' f' : '');
       if (k) {
         b.innerHTML = `<canvas width="96" height="96"></canvas><em>${lvOf(k)}</em>`;
-        Game.drawIcon(b.querySelector('canvas'), k);
+        Game.drawIcon(b.querySelector('canvas'), look(k));
         b.onclick = () => showUnit(k);
         b.setAttribute('aria-label', Game.U[k].n);
       } else b.textContent = 'Boş';
@@ -825,7 +1038,7 @@ window.Meta = (() => {
       b.className = 'ucard' + (own ? '' : ' lk') + (canUp(k) ? ' up' : '');
       b.style.setProperty('--rc', ['#6f7f89', '#4aa8ff', '#b77bff'][RAR[k]]);
       b.innerHTML = `${own ? `<em class="lv">Səv. ${lv}</em>` : ''}${S.deck.includes(k) ? '<span class="dk">✓</span>' : ''}<canvas width="96" height="96"></canvas><b>${Game.U[k].n}</b><span class="rr">${RN[RAR[k]]}</span>${own ? `<span class="cbar"><i style="width:${lv >= MAXLV ? 100 : Math.min(100, (cd.n / NEED[lv]) * 100)}%"></i><small>${lv >= MAXLV ? 'MAX' : cd.n + '/' + NEED[lv]}</small></span>` : `<span class="lkr">${I.lock}${RANKS[UNL[k]][1]}</span>`}`;
-      Game.drawIcon(b.querySelector('canvas'), k);
+      Game.drawIcon(b.querySelector('canvas'), look(k));
       b.onclick = () => showUnit(k);
       g.appendChild(b);
     }
@@ -870,6 +1083,7 @@ window.Meta = (() => {
       h += `<div class="offer ch-${t}"${rc ? ` style="--rc:${rc}"` : ''}>${rc ? `<span class="tag">${t === 'leg' ? 'ƏFSANƏVİ' : 'EPİK'}</span>` : ''}${chestSVG(t)}<b>${CH[t].n}</b><small>${chestHas(t)}</small><button class="buy" data-b="${t}" ${S[c] < n ? 'disabled' : ''}>${price(c, n)}</button></div>`;
     }
     $('shChests').innerHTML = h;
+    renderSkins();
     $('shPacks').innerHTML = PACKS.map(pk => {
       const got = pk.once && S.packs.includes(pk.id),
         rows = [
@@ -930,6 +1144,10 @@ window.Meta = (() => {
         if (pk.ch) openChest(pk.ch);
         else mToast(pk.n + ': +' + pk.g + ' qızıl');
       });
+      return;
+    } else if (a.startsWith('v:')) {
+      const [, col, u] = a.split(':');
+      skinView(col, u);
       return;
     } else if (a.startsWith('o:')) {
       const id = a.slice(2),

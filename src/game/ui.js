@@ -10,7 +10,8 @@ import { toScreen } from './view.js';
 import { hasB, reqName, reqOk } from './entities.js';
 import { deployMCV, sellB } from './ai.js';
 import { drawBuilding, drawUnit } from './draw.js';
-import { drawIconSprite, whenSprites } from './sprites.js';
+import { drawIconSprite, wantSprite, whenSprites } from './sprites.js';
+import { SKIN_MODEL } from './data/skins.js';
 import { audioInit, sfx } from './audio.js';
 import { small } from './loop.js';
 
@@ -30,8 +31,10 @@ export function drawIcon(cn, k) {
   // Ekranda ən çox ~130 CSS pikseli; telefonların yüksək sıxlığı üçün daxili ölçü 2x.
   if (cn.width < 192) cn.width = cn.height = 192;
   if (drawIconSprite(cn, k)) return;
-  drawIconFlat(cn, k);
-  whenSprites(() => {
+  // Görünüş modeli: atlas gələnə qədər adi bölmənin şəkli.
+  const sk = SKIN_MODEL[k];
+  drawIconFlat(cn, sk ? sk.unit : k);
+  (sk ? wantSprite(k) : whenSprites(() => {})).then(() => {
     if (cn.dataset.icon === k) drawIconSprite(cn, k);
   });
 }

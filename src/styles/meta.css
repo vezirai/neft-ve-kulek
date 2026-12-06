@@ -1177,3 +1177,145 @@
     grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   }
 }
+
+/* ---------- Görünüşlər (kosmetik): mağaza, bölmə pəncərəsi, baxış ---------- */
+.skcol {
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--rc) 45%, #2f3c47);
+  border-radius: 16px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 10%, #121b22), #0c1217);
+}
+.skch {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+.skch b {
+  font:
+    700 24px/1 'Barlow Condensed',
+    sans-serif;
+  color: var(--rc);
+}
+.skch small {
+  color: #9fb0b8;
+  font-size: 13px;
+}
+.skch .tag {
+  justify-self: start;
+  position: static;
+  margin-bottom: 4px;
+}
+.skrow h4 {
+  margin: 12px 0 6px;
+  font:
+    700 15px/1 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9fb0b8;
+}
+.sks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+.sk {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 4px 8px;
+  border-radius: 12px;
+  border: 1px solid #2f3c47;
+  background: #101820;
+  color: #e9eef0;
+  cursor: pointer;
+}
+.sk canvas {
+  width: 64px;
+  height: 64px;
+}
+.sk b {
+  font:
+    700 14px/1.1 'Barlow Condensed',
+    sans-serif;
+  color: var(--rc);
+}
+.sk small {
+  font-size: 12px;
+  color: #9fb0b8;
+}
+.sk small .cur {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+}
+.sk.on {
+  border-color: var(--rc);
+  box-shadow: 0 0 0 1px var(--rc) inset;
+}
+.sk.lk canvas {
+  opacity: 0.75;
+}
+.mcard canvas.bpic {
+  width: 110px;
+  height: 110px;
+}
+.mcard:has(.skv) {
+  width: min(680px, 100%);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+.skv {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.skh h3 {
+  margin: 4px 0;
+}
+.skh p {
+  margin: 0;
+  color: #9fb0b8;
+  font-size: 14px;
+}
+.skh .rr {
+  color: var(--rc);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  font-size: 12px;
+}
+.skc {
+  width: 100%;
+  aspect-ratio: 7 / 4;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 60%, #2a3640, #0d1318 75%);
+  border: 1px solid color-mix(in srgb, var(--rc) 40%, #2f3c47);
+  touch-action: none;
+  cursor: grab;
+}
+.skt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.skt .zm button {
+  min-width: 44px;
+  font-size: 20px;
+}
+.skb {
+  display: contents;
+}
+@media (max-height: 500px) {
+  .mcard:has(.skv) {
+    width: min(820px, 100%);
+  }
+  .skv {
+    grid-template-columns: 1.4fr 1fr;
+    align-items: start;
+  }
+  .skv .skc {
+    grid-row: span 4;
+  }
+}
