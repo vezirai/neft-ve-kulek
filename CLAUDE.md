@@ -76,6 +76,10 @@ npm run apk       # Android debug APK (Capacitor); -- --install: USB ilə qoşul
   "İnşaat"; "Hücuma" vurğusu sonda olmalıdır (TTS hu-CU-ma deyirdi). Sınaq nümunələri `tools/voice/.cache/az-test/`. Sətirlər `tools/voice/lines.json`-da (`az` mətni də var),
   oyunda `src/game/voice.js` (növbə, prioritet, cooldown; seçilmiş dildə fayl yoxdursa `en`).
   Yeni sətir: `lines.json`-a əlavə et → `node --env-file=.env.local tools/voice/generate.mjs` (mövcudları ötürür).
+  **Səviyyə**: TTS faylları fərqli səviyyədə gəlir (AZ ~13 dB zəif idi) → hər yeni fayldan sonra
+  `python tools/voice/normalize.py` (danışıq −16 dB, idempotent; ölçmə `level.py`). AZ variantları:
+  `node --env-file=.env.local tools/voice/takes.mjs --lang=az --role=announcer --missing` → `.cache/takes/az/dinle.html`
+  → istifadəçi seçir → `node tools/voice/takes.mjs --lang=az --pick=id:n,...`.
 - **Sprite borusu** (`tools/render/`, hamısı Blender-də Python ilə qurulur, xarici model yoxdur):
   `kit.py` (materiallar, fraksiya palitrası, primitivlər), `units.py` (piyada — oynaqlı skelet, yeriş/atəş kadrları;
   texnika — gövdə/qüllə qatları, qüllə `offset`-i), `buildings.py`, `props.py` (qaya, ağac, ev, kol, nasos — variantlar

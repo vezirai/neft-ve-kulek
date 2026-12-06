@@ -24,10 +24,9 @@ const run = (cmd, cwd = root) => execSync(cmd, { cwd, env, stdio: 'inherit' });
 
 run('npm run build');
 run('npx cap sync android');
-run(
-  process.platform === 'win32' ? 'gradlew.bat assembleDebug' : './gradlew assembleDebug',
-  path.join(root, 'android')
-);
+// Tam yol: Windows-da NoDefaultCurrentDirectoryInExePath olanda cmd cari qovluqdakı .bat-ı tapmır.
+const andr = path.join(root, 'android');
+run(`"${path.join(andr, process.platform === 'win32' ? 'gradlew.bat' : 'gradlew')}" assembleDebug`, andr);
 const apk = path.join(root, 'android/app/build/outputs/apk/debug/app-debug.apk');
 console.log('APK:', path.relative(root, apk), (fs.statSync(apk).size / 1048576).toFixed(1) + ' MB');
 if (install) {
