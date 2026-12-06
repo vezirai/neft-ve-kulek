@@ -1,0 +1,321 @@
+/* Qələbə səhnəsi (Codex dizaynı: models/victory) — #endScr.vicScr, kod src/game/victory.js */
+#endScr.vicScr {
+  padding: 0;
+  overflow: hidden;
+  background: #080e13;
+}
+.vic {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  color: #eff1e8;
+}
+.vbg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -5;
+  animation: v-bg 3s ease-out both;
+}
+.vatm {
+  position: absolute;
+  inset: 0;
+  z-index: -4;
+  background:
+    linear-gradient(180deg, #061018a6 0%, #07121a30 36%, transparent 60%, #06101877 100%),
+    linear-gradient(90deg, #050a1120, transparent 55%, #050a1155);
+  box-shadow: inset 0 0 100px #02080d88;
+}
+.vhead {
+  position: absolute;
+  top: 5%;
+  left: 6%;
+  width: 60%;
+  text-align: center;
+  z-index: 3;
+  text-shadow: 0 3px 22px #050a13aa;
+  animation: v-up 1.2s 0.12s both;
+}
+.vseal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  height: clamp(40px, 11vh, 110px);
+}
+.vseal img {
+  height: 100%;
+  filter: drop-shadow(0 4px 12px #0009);
+}
+.vseal i {
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  background: var(--ac);
+  box-shadow: 0 0 16px var(--ac);
+}
+.vseal span {
+  height: 1px;
+  width: 17%;
+  background: linear-gradient(90deg, transparent, var(--ac));
+}
+.vseal span:last-child {
+  transform: rotate(180deg);
+}
+.vey {
+  margin: 10px 0 2px;
+  color: var(--ac);
+  font:
+    700 clamp(9px, 1.5vh, 13px) 'Nunito Sans',
+    sans-serif;
+  letter-spacing: 0.3em;
+}
+.vic h1 {
+  margin: 0;
+  padding-left: 0.15em;
+  font:
+    800 clamp(40px, 13vh, 120px) / 1.02 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.15em;
+  color: #fff3d5;
+}
+.vsub {
+  margin: 6px 0 0;
+  color: #d2d6cd;
+  font:
+    600 clamp(11px, 2vh, 17px) 'Nunito Sans',
+    sans-serif;
+  letter-spacing: 0.04em;
+}
+.vtank {
+  position: absolute;
+  left: 2%;
+  bottom: 22%;
+  width: 54%;
+  height: 46%;
+  object-fit: contain;
+  object-position: center bottom;
+  z-index: 2;
+  filter: drop-shadow(0 15px 17px #0005);
+  animation: v-tank 1.7s 0.2s cubic-bezier(0.18, 0.7, 0.2, 1) both;
+}
+.vshadow {
+  position: absolute;
+  left: 10%;
+  bottom: 21%;
+  width: 42%;
+  height: 8%;
+  border-radius: 50%;
+  background: #0009;
+  filter: blur(16px);
+  z-index: 1;
+}
+.vcmd {
+  position: absolute;
+  right: 1%;
+  bottom: 0;
+  height: 92%;
+  width: 34%;
+  object-fit: contain;
+  object-position: bottom center;
+  z-index: 4;
+  filter: drop-shadow(-14px 7px 14px #0005);
+  mask-image: linear-gradient(#000 80%, transparent 100%);
+  animation: v-cmd 1.25s 0.55s both;
+}
+.vaura {
+  position: absolute;
+  right: 2%;
+  top: 18%;
+  width: 34%;
+  height: 65%;
+  background: radial-gradient(ellipse, rgba(var(--rgb), 0.14), transparent 68%);
+  z-index: 1;
+}
+.vq {
+  position: absolute;
+  right: 33%;
+  top: 40%;
+  width: 22%;
+  z-index: 6;
+  text-shadow: 0 2px 8px #000;
+  animation: v-up 0.9s 1.1s both;
+}
+.vq i {
+  display: block;
+  width: 28px;
+  height: 2px;
+  background: var(--ac);
+}
+.vq p {
+  margin: 8px 0;
+  font:
+    600 clamp(11px, 2vh, 16px) / 1.5 'Nunito Sans',
+    sans-serif;
+}
+.vq small {
+  color: var(--ac);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+}
+.vfg {
+  position: absolute;
+  inset: 60% 0 0;
+  z-index: 5;
+  background: linear-gradient(transparent, #061019ee 70%);
+  pointer-events: none;
+}
+.vbar {
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  bottom: 3%;
+  z-index: 8;
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  animation: v-up 0.9s 1.35s both;
+}
+.vcol {
+  flex: none;
+  padding-left: 12px;
+  border-left: 3px solid var(--ac);
+}
+.vcol small {
+  display: block;
+  color: var(--ac);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+}
+.vcol b {
+  font:
+    700 clamp(18px, 3.4vh, 30px) 'Barlow Condensed',
+    sans-serif;
+}
+.vres {
+  flex: 1;
+  min-width: 0;
+  max-width: 560px;
+  padding: 10px 14px;
+  border: 1px solid rgba(var(--rgb), 0.35);
+  border-radius: 10px;
+  background: #07111bcc;
+  backdrop-filter: blur(6px);
+}
+.vres .vlead {
+  margin: 0 0 6px;
+  font:
+    600 13px 'Nunito Sans',
+    sans-serif;
+  color: #d9ddd5;
+}
+.vres .stt {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0;
+}
+.vres .stt div {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #ffffff0d;
+}
+.vres .stt dt {
+  font-size: 11px;
+  color: #9fb0b8;
+}
+.vres .stt dd {
+  margin: 0;
+  font:
+    700 19px 'Barlow Condensed',
+    sans-serif;
+}
+.vres .rw {
+  margin-top: 8px;
+  padding: 6px 0 0;
+  background: none;
+  border: 0;
+}
+.vbtn {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  margin-left: auto;
+  position: relative;
+  z-index: 9;
+}
+.vbtn .pri,
+.vbtn .sec {
+  min-width: 210px;
+}
+@keyframes v-bg {
+  from {
+    transform: scale(1.055);
+    filter: brightness(0.55);
+  }
+}
+@keyframes v-up {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes v-tank {
+  from {
+    opacity: 0;
+    translate: -28px 13px;
+    scale: 0.97;
+  }
+}
+@keyframes v-cmd {
+  from {
+    opacity: 0;
+    translate: 22px 0;
+  }
+}
+/* Telefon (landscape, alçaq ekran): zabit və sitat kiçilir, nəticə paneli yığcam */
+@media (max-height: 520px) {
+  .vq {
+    display: none;
+  }
+  .vcmd {
+    width: 28%;
+  }
+  /* Alt başlığın arxasına düşməsin: tank solda, kiçik. */
+  .vtank {
+    left: 2%;
+    bottom: 34%;
+    width: 30%;
+    height: 30%;
+  }
+  .vshadow {
+    left: 2%;
+    bottom: 33%;
+    width: 22%;
+  }
+  .vres {
+    padding: 6px 10px;
+  }
+  .vres .vlead {
+    display: none;
+  }
+  .vres .stt dd {
+    font-size: 16px;
+  }
+  .vbtn .pri,
+  .vbtn .sec {
+    min-width: 160px;
+    min-height: 38px;
+  }
+  .vcol {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vic * {
+    animation: none !important;
+  }
+}

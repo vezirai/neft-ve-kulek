@@ -42,6 +42,9 @@ const CHROME = [
     await p.waitForTimeout(1500);
     await p.evaluate(() => {
       Game._dbg.reveal(true);
+      // Gecə xəritəsi (liman): uzaq zoomda fənər dairələri kiçikdir, önizləmədə qaranlığı yumşalt.
+      const wx = Game._dbg.S.WX;
+      if (wx.night) wx.dark = 0.3;
     });
     await p.waitForTimeout(800);
     // Kino/ölçü dəyişməsi kameranı geri qaytara bilər: çəkməzdən əvvəl yenə qur.

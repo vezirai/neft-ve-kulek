@@ -8,12 +8,16 @@ from buildings import BUILDINGS
 from props import PROPS
 from units import UNITS
 
+import json  # noqa: E402
 import math  # noqa: E402
+import os  # noqa: E402
 
 import codex  # noqa: E402
 from buildings import building  # noqa: E402
-from props import prop  # noqa: E402
+from props import prop, show_variant  # noqa: E402
 from units import vehicle  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Codex-in 3D modelləri (tools/render/codex/*.glb): tank, dron və baza binaları bizim prosedur modellərin yerinə.
 # rot: binanın girişi kameraya baxsın deyə dönmə (radian); height: yer planı əvəzinə hündürlüyə görə miqyas.
@@ -95,5 +99,27 @@ for key, (b, spec) in BSKINS.items():
 for col in ('qizil-neft', 'odlar-yurdu', 'xezer-firtinasi'):
     PROPS[f'{col}-flag'] = {**prop((lambda c: lambda fac: codex.flag(c, fac))(col), 1, 224, H=1.5),
                             'factions': ['green', 'iron'], 'skin': 'flag'}
+# Codex-in hazır xəritələri (models/maps/*, tools/maps/codex_map_extract.py): bəzəklər xəritədəki yerlərinə qoyulur
+# (named-maps.js → genCodex). Ölçü ixrac faylındandır; hündürlük (xana) və su xətti burada.
+MAP_PROPS = {
+    'port': {'warehouse': 1.1, 'hall': 1.1, 'workshop': 1.1, 'dockhall': 1.1, 'fuel': 1.4, 'control': 1.9,
+             'gantry': 5.2, 'ship': 2.4, 'yard': 0.8, 'lamp': 1.3},
+    'oilz': {'refw': 4.6, 'refe': 4.6, 'control': 1.2, 'hall': 1.2, 'flare': 5.6, 'tanks': 1.7, 'basin': 0.5,
+             'pipe': 1.3, 'wagon': 0.7, 'pumpjack': 1.1, 'lamp': 1.3},
+}
+SEA_PROPS = {'port_gantry', 'port_ship'}  # su səthi Codex-də z = −1.65: qaldırılır, suyun altı kəsilir
+for fname in sorted(os.listdir(os.path.join(ROOT, 'tools', 'maps'))):
+    if not fname.endswith('-extract.json'):
+        continue
+    ex = json.load(open(os.path.join(ROOT, 'tools', 'maps', fname), encoding='utf-8'))
+    pre = ex['prefix']
+    for key, H in MAP_PROPS[pre].items():
+        sx = max(i[2] for i in ex['props'][key]) / 8
+        sy = max(i[3] for i in ex['props'][key]) / 8
+        nv, name = ex['variants'][key], f'{pre}_{key}'
+        sea = name in SEA_PROPS
+        spec = building((lambda k, pre, nv, sea: lambda fac: codex.map_prop(pre, k, fac, nv, sea))(key, pre, nv, sea),
+                        sx, sy, H, frames=nv, pose=show_variant if nv > 1 else None, factions=['neutral'])
+        PROPS[name] = {**spec, 'kind': 'prop', 'shadow': not sea or key == 'gantry'}
 
 MODELS = {**UNITS, **BUILDINGS, **PROPS}

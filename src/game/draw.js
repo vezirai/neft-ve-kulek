@@ -6,7 +6,7 @@ import { CAP, I, MW, T, WH, WW, col, ctx, expl, fogC, inb, mctx, mini, res, res0
 import { drawPts } from './points.js';
 import { canPlaceHere } from './production.js';
 import { seen } from './vision.js';
-import { drawBuildingSprite, drawProp, drawUnitSprite } from './sprites.js';
+import { drawBuildingSprite, drawFlame, drawProp, drawUnitSprite } from './sprites.js';
 import { OPT } from './audio.js';
 import { skinOf } from './data/skins.js';
 import { drawWeather } from './loop.js';
@@ -1124,7 +1124,7 @@ export function render(t) {
   // uçanlar ən sonda.
   const items = [];
   for (const b of bs) items.push(b);
-  if (S.propSprites) for (const p of S.props) if (inV(p.x, p.y, 48)) items.push(p);
+  if (S.propSprites) for (const p of S.props) if (inV(p.x, p.y, p.m || 48)) items.push(p);
   if (S.propSprites)
     // Neft nöqtələri: quruda işləyən nasos, dənizdə platforma — sahibinin rəngində.
     for (const p of S.PTS)
@@ -1157,6 +1157,8 @@ export function render(t) {
       if (!drawBuildingSprite(ctx, e, t)) drawBuilding(ctx, e, t);
     } else drawProp(ctx, e);
   }
+  for (const [x, y] of S.FLARES)
+    if (expl[I(x | 0, y | 0)] && inV(x * T, y * T, 300)) drawFlame(ctx, x * T, y * T, 212, t);
   for (const u of air) drawU(u);
   const us = items.filter(e => e.cat === 'u').concat(air);
   for (const p of S.proj) {

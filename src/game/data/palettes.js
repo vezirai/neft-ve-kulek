@@ -1,6 +1,19 @@
 /* Xəritə palitraları (relyef rəngləri). */
 
 export const PALS = {
+  // Liman: beton meydanlar, tünd asfalt, ağ zolaq xətləri (Codex-in gecə Bakı limanı).
+  port: {
+    h: 205,
+    s: 7,
+    l: 43,
+    dust: ['rgba(30,34,38,', 'rgba(96,102,108,'],
+    speck: ['rgba(20,22,26,.25)', 'rgba(150,155,160,.1)'],
+    road: 'rgba(44,46,50,.96)',
+    lane: 'rgba(235,235,225,.45)',
+    tex: 'concrete',
+    texA: 0.3,
+    bush: [90, 20]
+  },
   sand: {
     h: 42,
     s: 16,

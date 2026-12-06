@@ -6,10 +6,17 @@ import { S } from './state.js';
 import { I, MH, MW, N, T, inb, res, res0, ter, vnoise } from './core.js';
 import { carve, genMap, reach } from './map.js';
 import * as KECID from './data/map-kecid.js';
+import * as LIMAN from './data/map-liman.js';
+import * as SENAYE from './data/map-senaye.js';
 
 export const deco = new Uint8Array(N);
 S.PAL = null;
 S.ROADS = [];
+S.ROADW = 0; // yolun eni (dünya pikseli); 0 → standart
+S.CPROPS = null; // hazır xəritənin Codex bəzəkləri: [model, variant, x, y] (xana)
+S.LAMPS = []; // gecə işıq ləkələri (xana)
+S.STAINS = []; // neft ləkələri: [x, y, radius] (xana), relyefə çəkilir
+S.FLARES = []; // məşəl qüllələri (xana): başında alov
 S.PTS = [];
 S.MAPID = null;
 S.MAPNAV = true;
@@ -56,6 +63,21 @@ export const MAPS = [
     d: 'Üç geniş yol və iki diaqonal keçid, 8 neft yatağı. Şimalda Xəzər.',
     pal: 'sand',
     gen: genKecid
+  },
+  {
+    id: 'liman',
+    n: 'Gecə Bakı limanı',
+    d: 'Konteyner meydanları, anbarlar və kranlar. Üç əsas yol, 8 neft yatağı, şərqdə liman.',
+    pal: 'port',
+    gen: genLiman
+  },
+  {
+    id: 'senaye',
+    n: 'Neft sənaye zonası',
+    d: 'İki emal kompleksi, çən parkları və boru keçidləri. Dörd yol, 8 neft yatağı, mərkəzdə nəzarət nöqtəsi.',
+    pal: 'sand',
+    gen: genSenaye,
+    nonav: true
   },
   {
     id: 'seher',
@@ -468,6 +490,47 @@ function genKecid() {
   addPt('Neft buruğu', 33, 31, false);
   finishMap();
 }
+/**
+ * Codex-in hazır xəritəsi (tools/maps/import_codex_map.py): plan olduğu kimi, bəzəklər öz yerlərində.
+ * Baza (HQ + enerji + emal, ~8 × 8 xana) Codex-in 64 × 64 m tikinti sahəsinin ortasında. o: { eb: düşmən bazasının
+ * sürüşməsi, wx: hava, pts: nöqtələrin adları }.
+ */
+function genCodex(M, o) {
+  const [a, b] = M.SPAWNS;
+  S.PB = [a[0] - 4, a[1] - 4];
+  S.EB = [b[0] - 4 + (o.eb || 0), b[1] - 4];
+  S.FIELDS = M.FIELDS.map(([x, y, n]) => [x, y, 2.4, Math.round(n / 18)]);
+  const KIND = { '~': [2, 0], '.': [0, 0], b: [3, 5] }; // deco 5: Codex tikilisi (qaya/ağac qoyulmur)
+  for (let y = 0; y < MH; y++)
+    for (let x = 0; x < MW; x++) {
+      const [t, d] = KIND[M.GRID[y][x]] || KIND['.'];
+      setT(x, y, t, d);
+    }
+  // Quyu başları maneə kimi işarələnib; yatağın ortası boş olmalıdır (toplayıcı girsin).
+  for (const f of S.FIELDS)
+    for (let y = f[1] - 3; y <= f[1] + 3; y++)
+      for (let x = f[0] - 3; x <= f[0] + 3; x++)
+        if (inb(x, y) && Math.hypot(x - f[0], y - f[1]) <= f[2] + 0.5 && ter[I(x, y)] === 3) setT(x, y, 0);
+  S.ROADS = M.ROADS;
+  S.ROADW = M.ROADW;
+  S.CPROPS = M.PROPS.map(([k, v, x, y]) => [M.PREFIX + '_' + k, v, x, y]).concat(
+    M.LAMPS.map(([x, y]) => [M.PREFIX + '_lamp', 0, x, y])
+  );
+  S.LAMPS = o.wx && o.wx.night ? M.LAMPS : [];
+  S.STAINS = M.STAINS;
+  S.FLARES = M.PROPS.filter(p => p[0] === 'flare').map(([, , x, y]) => [x, y]);
+  if (o.wx) S.WX = { ...S.WX, ...o.wx };
+  M.OBJECTIVES.forEach(([x, y], i) => addPt(o.pts[i] || 'Nöqtə', Math.floor(x), Math.floor(y), false));
+  finishMap();
+}
+// Gecə Bakı limanı: kranın altına düşməsin deyə düşmən bazası bir xana qərbə.
+function genLiman() {
+  genCodex(LIMAN, { eb: -1, wx: { night: true, dark: 0.5 }, pts: ['Mərkəz', 'Liman'] });
+}
+// Neft sənaye zonası: günortadan sonra, isti işıq.
+function genSenaye() {
+  genCodex(SENAYE, { wx: { tint: 'rgba(255,150,70,.07)' }, pts: ['Emal mərkəzi'] });
+}
 export function genNamed(id, seed) {
   const m = MAPS.find(q => q.id === id) || MAPS[0];
   S.MAPID = m.id;
@@ -477,12 +540,31 @@ export function genNamed(id, seed) {
   res.fill(0);
   res0.fill(0);
   S.ROADS = [];
+  S.ROADW = 0;
+  S.CPROPS = null;
+  S.LAMPS = [];
+  S.STAINS = [];
+  S.FLARES = [];
   S.PTS = [];
   m.gen(seed);
   return m;
 }
 export function mapPreview(id) {
-  const sv = [S.PB, S.EB, S.FIELDS, S.MAPID, S.PAL, S.PTS, S.ROADS];
+  const sv = [
+    S.PB,
+    S.EB,
+    S.FIELDS,
+    S.MAPID,
+    S.PAL,
+    S.PTS,
+    S.ROADS,
+    S.ROADW,
+    S.CPROPS,
+    S.LAMPS,
+    S.STAINS,
+    S.FLARES,
+    S.WX
+  ];
   genNamed(id, 4242);
   const c = document.createElement('canvas');
   c.width = MW * 4;
@@ -505,9 +587,11 @@ export function mapPreview(id) {
                   ? '#2f5a2a'
                   : deco[i] === 2
                     ? '#6b5a4c'
-                    : p.snow
-                      ? '#8f9088'
-                      : '#7f7262'
+                    : deco[i] === 5
+                      ? '#454c55'
+                      : p.snow
+                        ? '#8f9088'
+                        : '#7f7262'
                 : deco[i] === 9
                   ? '#4a4a4c'
                   : res[i]
@@ -516,7 +600,7 @@ export function mapPreview(id) {
       g.fillRect(x * 4, y * 4, 4, 4);
     }
   g.strokeStyle = p.road;
-  g.lineWidth = 2;
+  g.lineWidth = S.ROADW ? S.ROADW / 8 : 2;
   for (const r of S.ROADS) {
     g.beginPath();
     g.moveTo(r[0][0] * 4, r[0][1] * 4);
@@ -537,6 +621,20 @@ export function mapPreview(id) {
     g.fill();
   }
   const url = c.toDataURL();
-  [S.PB, S.EB, S.FIELDS, S.MAPID, S.PAL, S.PTS, S.ROADS] = sv;
+  [
+    S.PB,
+    S.EB,
+    S.FIELDS,
+    S.MAPID,
+    S.PAL,
+    S.PTS,
+    S.ROADS,
+    S.ROADW,
+    S.CPROPS,
+    S.LAMPS,
+    S.STAINS,
+    S.FLARES,
+    S.WX
+  ] = sv;
   return url;
 }

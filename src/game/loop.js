@@ -5,6 +5,7 @@ import * as Voice from './voice.js';
 import { frand, rand, seed as seedRand } from './rng.js';
 import { IRON, MISSIONS } from './data/campaign.js';
 import { S } from './state.js';
+import { victoryHTML } from './victory.js';
 import {
   $,
   CAP,
@@ -339,19 +340,41 @@ export function endGame(win, reason) {
             : '') + '<button class="sec" data-a="camp">Kampaniya xəritəsi</button>'
         : '<button class="pri" data-a="again">Yenidən cəhd et</button><button class="sec" data-a="camp">Kampaniya xəritəsi</button>'
       : '<button class="pri" data-a="again">Yenidən oyna</button><button class="sec" data-a="menu">Əsas menyu</button>';
-    s.innerHTML = `<div class="card"><h2></h2><p class="lead"></p><dl class="stt"><div><dt>Vaxt</dt><dd>${fmt(S.time)}</dd></div><div><dt>Hazırlanan birlik</dt><dd>${S.stats.built}</dd></div><div><dt>Məhv edilən düşmən</dt><dd>${S.stats.killed}</dd></div><div><dt>İtki</dt><dd>${S.stats.lost}</dd></div></dl>${rwH}${btns}</div>`;
-    s.querySelector('h2').textContent = S.wasTut
-      ? win
-        ? 'Təlim tamamlandı!'
-        : 'Yenidən cəhd et'
-      : S.MS
+    // Qələbə: tam ekran səhnə (victory.js); məğlubiyyət və təlim: adi kart.
+    const vic = win && !S.wasTut;
+    s.classList.toggle('vicScr', vic);
+    if (vic)
+      s.innerHTML = victoryHTML({
+        badge: S.META && S.META.badge,
+        fac: S.fac[0],
+        eyebrow: S.MS
+          ? 'MİSSİYA ' + (S.MS.i + 1) + ' · ' + S.MS.cfg.name.toUpperCase()
+          : 'BU GÜN TARİX SƏNİN ADINI YAZIR',
+        stats: [
+          ['Vaxt', fmt(S.time)],
+          ['Hazırlanan', S.stats.built],
+          ['Məhv edilən', S.stats.killed],
+          ['İtki', S.stats.lost]
+        ],
+        extra: rwH,
+        btns
+      });
+    else
+      s.innerHTML = `<div class="card"><h2></h2><p class="lead"></p><dl class="stt"><div><dt>Vaxt</dt><dd>${fmt(S.time)}</dd></div><div><dt>Hazırlanan birlik</dt><dd>${S.stats.built}</dd></div><div><dt>Məhv edilən düşmən</dt><dd>${S.stats.killed}</dd></div><div><dt>İtki</dt><dd>${S.stats.lost}</dd></div></dl>${rwH}${btns}</div>`;
+    const h2 = s.querySelector('.card h2');
+    if (h2)
+      h2.textContent = S.wasTut
         ? win
-          ? 'Missiya tamamlandı!'
-          : 'Missiya uğursuz'
-        : win
-          ? 'Qələbə!'
-          : 'Məğlubiyyət';
-    s.querySelector('.lead').textContent = S.MS
+          ? 'Təlim tamamlandı!'
+          : 'Yenidən cəhd et'
+        : S.MS
+          ? win
+            ? 'Missiya tamamlandı!'
+            : 'Missiya uğursuz'
+          : win
+            ? 'Qələbə!'
+            : 'Məğlubiyyət';
+    s.querySelector('.lead, .vlead').textContent = S.MS
       ? win
         ? S.MS.cfg.win + (S.MS.i === S.MS.list.length - 1 ? ' Kampaniya bitdi, təbriklər, komandir!' : '')
         : reason || 'Bazamız düşdü.'
@@ -595,7 +618,9 @@ export function drawWeather(t) {
     const n = S.nightC.getContext('2d');
     n.setTransform(1, 0, 0, 1, 0, 0);
     n.globalCompositeOperation = 'source-over';
-    n.fillStyle = 'rgba(4,8,26,.66)';
+    // Əvvəlki kadr silinməsə yarışəffaf qaranlıq üst-üstə yığılır və tam qaraya çatır.
+    n.clearRect(0, 0, S.nightC.width, S.nightC.height);
+    n.fillStyle = `rgba(4,8,26,${S.WX.dark || 0.66})`;
     n.fillRect(0, 0, S.nightC.width, S.nightC.height);
     n.globalCompositeOperation = 'destination-out';
     const k = S.dpr * cam.z,
@@ -621,7 +646,29 @@ export function drawWeather(t) {
     }
     for (const f of S.fx) if (f.k === 'fl' && !(f.w > 0)) hole(f.x, f.y, f.s * 3);
     for (const p of S.proj) hole(p.x, p.y, 26);
+    for (const [x, y] of S.LAMPS) if (expl[I(x | 0, y | 0)]) hole(x * T, y * T, 110);
     ctx.drawImage(S.nightC, 0, 0, S.VW, S.VH);
+    // Fənərlərin isti işığı (Bakı limanı): ekran koordinatında, toplama rejimində.
+    if (S.LAMPS.length) {
+      const k = S.dpr * cam.z,
+        R = 90 * cam.z;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const [x, y] of S.LAMPS) {
+        if (!expl[I(x | 0, y | 0)]) continue;
+        const sx = (x * T - y * T - cam.x) * k,
+          sy = ((x * T + y * T) / 2 - cam.y) * k;
+        if (sx < -R * S.dpr || sy < -R * S.dpr || sx > cv.width + R * S.dpr || sy > cv.height + R * S.dpr)
+          continue;
+        ctx.setTransform(S.dpr, 0, 0, S.dpr * 0.5, sx, sy); // dairə → 2:1 ellips
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+        g.addColorStop(0, 'rgba(255,196,120,.16)');
+        g.addColorStop(1, 'rgba(255,196,120,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(-R, -R, 2 * R, 2 * R);
+      }
+      ctx.restore();
+    }
   }
   if (S.WX.tint) {
     ctx.fillStyle = S.WX.tint;
@@ -899,6 +946,11 @@ function setup(M, custom, mapId) {
   S.PAL = null;
   S.PTS = [];
   S.ROADS = [];
+  S.ROADW = 0;
+  S.CPROPS = null;
+  S.LAMPS = [];
+  S.STAINS = [];
+  S.FLARES = [];
   deco.fill(0);
   if (custom) loadCustom(custom);
   else if (!M && mapId) genNamed(mapId === 'tut' ? 'abseron' : mapId, mapId === 'tut' ? 777 : seed);
@@ -1160,6 +1212,10 @@ export const api = {
   onCampaign: null,
   _dbg: {
     update: dt => update(dt),
+    get S() {
+      return S;
+    },
+
     sprites: spriteOpts,
     addB,
     spriteStatus,

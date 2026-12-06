@@ -89,6 +89,15 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
   Palitra Codex-inkidir (`kit.py`: zireh #515747, komanda #397d6c / #a8462c). Codex-in iş qovluqları
   (`3d-preview*`, `ui-preview`, `models/`) repoya düşmür; oradan yalnız lazım olan fayllar köçürülür:
   səhnə bəzəkləri `codex_extract.py`, döyüş meydanı `tools/maps/import_battlefield.py` → `src/game/data/map-kecid.js`.
+- **Codex-in hazır xəritələri** (`models/maps/<ad>`: Gecə Bakı limanı `liman`, Neft sənaye zonası `senaye`): plan
+  olduğu kimi işlənir. `blender -b --factory-startup -P tools/maps/codex_map_extract.py -- <ad> <glb>` bəzəkləri
+  (anbar, kran, gəmi, emal kompleksi...) `tools/render/codex/<prefiks>-props.glb`-yə, yolları (asfalta şüa), fənərləri,
+  ləkələri `tools/maps/<ad>-extract.json`-a çıxarır → `python tools/maps/import_codex_map.py <ad>` →
+  `src/game/data/map-<qısa>.js` → render (`models.py` → `MAP_PROPS`, `port_*`, `oilz_*`). Oyunda `named-maps.js` →
+  `genCodex` (baza Codex-in tikinti sahəsinin ortasında, `S.CPROPS`, `S.LAMPS` gecə işığı, `S.STAINS`, `S.FLARES` alov).
+- **Qələbə səhnəsi** (Codex, `models/victory`): `src/game/victory.js` + `victory.css`, qələbədə `#endScr.vicScr`.
+  Taxılmış nişanın kolleksiyası fonu, tankı, emblemi və mətnləri seçir; nişan yoxdursa adi Qaya-04 fraksiya rəngində
+  (`tools/ui/victory_tank.py`). Zabit — Leytenant Aysel (`officer/salute.webp`). Statistika həqiqidir.
 - **Genişlənmə dəsti** (Codex, `models/build_expansion.py`): Şahin ZSU (`aa`, `flak` silahı — əvvəlcə hava hədəfi),
   Şimşək RSZO (`mlrs`, `salvo`: 6 səpələnən raket), Ceyran-8 (`apc`, 5 piyada daşıyır), Təmir maşını (`repair`, `fix`:
   ətrafdakı texnikanı təmir edir), Qartal helikopteri (`heli`, `fly`, Helikopter meydançasından), Raket kateri (`mboat`),

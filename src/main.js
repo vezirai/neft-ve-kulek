@@ -23,6 +23,7 @@ import './styles/coach.css';
 import './styles/hangar.css';
 import './styles/hangar-fix.css';
 import './styles/loader.css';
+import './styles/victory.css';
 
 // Sıra vacibdir: app.js Intro, Game və Meta-dan istifadə edir.
 import './intro.js';

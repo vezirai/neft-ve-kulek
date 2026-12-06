@@ -255,6 +255,39 @@ export function drawBuildingSprite(c, b, t) {
 export const hasSprites = names =>
   spriteOpts.on && names.every(n => manifest && manifest[n] && atlasOf(n, 0));
 
+/**
+ * Məşəl qülləsinin alovu (Codex modelində alov yoxdur): (x, y) — qüllənin yeri (dünya pikseli), h — başının
+ * ekrandakı hündürlüyü (39 piksel = 1 xana hündürlük), t — vaxt (titrəmə).
+ */
+export function drawFlame(c, x, y, h, t) {
+  c.save();
+  screenSpace(c);
+  c.globalCompositeOperation = 'lighter';
+  const px = x - y,
+    py = (x + y) / 2 - h,
+    f = 1 + Math.sin(t * 13) * 0.08 + Math.sin(t * 29 + 1) * 0.05;
+  let g = c.createRadialGradient(px, py - 8, 0, px, py - 8, 46 * f);
+  g.addColorStop(0, 'rgba(255,170,70,.35)');
+  g.addColorStop(1, 'rgba(255,90,20,0)');
+  c.fillStyle = g;
+  c.fillRect(px - 50, py - 60, 100, 100);
+  for (let k = 0; k < 3; k++) {
+    const w = (9 - k * 2.5) * f,
+      hh = (26 - k * 6) * f * (1 + Math.sin(t * 17 + k * 2) * 0.12),
+      sway = Math.sin(t * 5 + k) * 3;
+    g = c.createLinearGradient(px, py, px, py - hh);
+    g.addColorStop(0, ['rgba(255,120,30,.85)', 'rgba(255,190,80,.85)', 'rgba(255,245,200,.9)'][k]);
+    g.addColorStop(1, 'rgba(255,80,20,0)');
+    c.fillStyle = g;
+    c.beginPath();
+    c.moveTo(px - w, py);
+    c.quadraticCurveTo(px - w * 0.6 + sway, py - hh * 0.6, px + sway * 1.5, py - hh);
+    c.quadraticCurveTo(px + w * 0.6 + sway, py - hh * 0.6, px + w, py);
+    c.fill();
+  }
+  c.restore();
+}
+
 /** Xəritə bəzəyi: p = { k: model, v: variant/kadr, x, y, a?: bucaq, fac?: fraksiya (neft nöqtəsinin sahibi) }. */
 export function drawProp(c, p) {
   const at = atlasOf(p.k, p.fac || 'neutral');

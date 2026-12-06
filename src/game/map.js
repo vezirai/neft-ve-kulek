@@ -4,7 +4,7 @@ import { PALS } from './data/palettes.js';
 import { S } from './state.js';
 import { I, MH, MW, N, T, WH, WW, inb, res, res0, rng, ter, vnoise } from './core.js';
 import { deco, isW } from './named-maps.js';
-import { hasSprites, textures } from './sprites.js';
+import { hasSprites, spriteSize, textures } from './sprites.js';
 
 const PROP_MODELS = ['rock', 'tree', 'pine', 'house', 'bush', 'pumpjack'];
 const CODEX_PROPS = ['container', 'crane', 'pole', 'jersey'];
@@ -48,7 +48,8 @@ function placeCodexProps() {
       q.a = (h >>> 4) % 2 ? QUARTER : 0;
     }
   }
-  for (const rd of S.ROADS) {
+  // Hazır xəritələrdə yolların öz fənərləri var (S.CPROPS): dirək qoyulmur.
+  for (const rd of S.CPROPS ? [] : S.ROADS) {
     let acc = 2.5;
     for (let k = 1; k < rd.length; k++) {
       const [ax, ay] = rd[k - 1],
@@ -190,7 +191,21 @@ export function renderTerrain(seed) {
     g.fillRect(r() * WW, r() * WH, 1 + r() * 2, 1 + r() * 2);
   }
   // Qum teksturası (Poly Haven, CC0): neytral detal xəritəsi overlay rejimində — rəng palitradan qalır.
-  overlayTexture(g, textures.sand, 0.5, 0.5, () => g.fillRect(0, 0, WW, WH));
+  overlayTexture(g, textures[p.tex || 'sand'], 0.5, p.texA || 0.5, () => g.fillRect(0, 0, WW, WH));
+  // Hazır xəritənin neft ləkələri (Codex: ContaminatedGround): tünd, parıltılı ləkə; r() işlənmir.
+  for (const [sx, sy, sr] of S.STAINS) {
+    const x = sx * T,
+      y = sy * T,
+      R = sr * T,
+      gr = g.createRadialGradient(x, y, 0, x, y, R);
+    gr.addColorStop(0, 'rgba(14,12,10,.78)');
+    gr.addColorStop(0.55, 'rgba(24,20,16,.55)');
+    gr.addColorStop(1, 'rgba(30,24,18,0)');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.ellipse(x, y, R, R * 0.8, (sx * 7 + sy) % 3, 0, 7);
+    g.fill();
+  }
   if (p.city)
     for (let i = 0; i < N; i++)
       if (deco[i] === 9 && ter[i] === 0) {
@@ -256,9 +271,10 @@ export function renderTerrain(seed) {
       g.restore();
     }
   if (S.ROADS.length) {
+    const RW = S.ROADW || 22;
     for (const pass of [
-      [26, 'rgba(0,0,0,.12)'],
-      [22, p.road]
+      [RW + 4, 'rgba(0,0,0,.12)'],
+      [RW, p.road]
     ]) {
       g.strokeStyle = pass[1];
       g.lineWidth = pass[0];
@@ -278,10 +294,10 @@ export function renderTerrain(seed) {
       }
     }
     overlayTexture(g, textures.concrete, 0.5, 0.7, () => {
-      g.lineWidth = 22;
+      g.lineWidth = RW;
       for (const rd of S.ROADS) roadPath(g, rd);
     });
-    g.strokeStyle = 'rgba(110,86,52,.3)';
+    g.strokeStyle = p.lane || 'rgba(110,86,52,.3)';
     g.lineWidth = 2;
     g.setLineDash([10, 14]);
     for (const rd of S.ROADS) {
@@ -652,7 +668,7 @@ export function renderTerrain(seed) {
       y = r() * WH,
       i = I((x / T) | 0, (y / T) | 0);
     if (ter[i] !== 0 || res[i]) continue;
-    if (!flat) S.props.push({ k: 'bush', v: k % 3, x, y });
+    if (!flat && !S.CPROPS) S.props.push({ k: 'bush', v: k % 3, x, y }); // hazır xəritələrdə kol yoxdur
     go.fillStyle = 'rgba(40,30,15,.3)';
     go.beginPath();
     go.arc(x + 2, y + 3, 5, 0, 7);
@@ -726,6 +742,12 @@ export function renderTerrain(seed) {
       else if (deco[i] === 4) S.props.push({ k: 'container', v: 0, x, y, a: (h >>> 5) % 2 ? QUARTER : 0 });
     }
   if (!flat && hasSprites(CODEX_PROPS)) placeCodexProps();
+  // Codex-in hazır xəritəsinin bəzəkləri: öz yerlərində, böyük olduqlarından görünmə payı ölçüyə görə.
+  if (!flat && S.CPROPS && hasSprites([...new Set(S.CPROPS.map(q => q[0]))]))
+    for (const [k, v, x, y] of S.CPROPS) {
+      const sz = spriteSize(k, 'neutral');
+      S.props.push({ k, v, x: x * T, y: y * T, m: sz ? Math.max(sz[0], sz[1]) * 0.3 : 64 });
+    }
   S.deposits = [];
   if (hasSprites(['deposit', 'deposit_dry']))
     for (const f of S.FIELDS) {

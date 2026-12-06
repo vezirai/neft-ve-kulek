@@ -389,6 +389,32 @@ def glb(fname, fac, scale=METRE, turret='Turret_Yaw', spins=(), recolor=('team',
     return rig
 
 
+def map_prop(prefix, key, fac='neutral', variants=1, sea=False):
+    """Hazır xəritənin bəzəyi (<prefiks>-props.glb, tools/maps/codex_map_extract.py): metr ilə, XY mərkəzdə, z olduğu kimi.
+    variants > 1: port_<key>_<i> obyektləri ayrı variantlardır (show_variant). sea: su səthi Codex-də z = −1.65-dir,
+    oyunda isə yer səviyyəsində — model qaldırılır və suyun altı kəsilir (kranın ayaqları, gəminin gövdəsi)."""
+    objs = load(f'{prefix}-props.glb', fac, paint=False)
+    names = [f'{prefix}_{key}'] if variants == 1 else [f'{prefix}_{key}_{i}' for i in range(variants)]
+    groups = [[o for o in objs if o.type == 'MESH' and o.name.split('.')[0] == n] for n in names]
+    keep = [o for g in groups for o in g]
+    bake(keep)
+    remove_except(objs, keep)
+    transform(keep, Matrix.Scale(METRE, 4) @ Matrix.Translation((0, 0, 1.65 if sea else 0)))
+    if sea:
+        _cut_below(keep)
+    base = empty('base')
+    vs = []
+    for i, g in enumerate(groups):
+        v = empty(f'v{i}', parent=base)
+        for o in g:
+            o.parent = v
+        vs.append(v)
+    rig = {'groups': {'base': base}}
+    if variants > 1:
+        rig['variants'] = vs
+    return rig
+
+
 def flag(col, fac):
     """Kolleksiya bayrağı (Qərargahın yanında): parçaya V2 şəkli (skins/<col>-flag.jpg) çəkilir."""
     rig = glb(f'skins/{col}-flag.glb', fac, scale=METRE * 1.7, turret=None, building=True)
