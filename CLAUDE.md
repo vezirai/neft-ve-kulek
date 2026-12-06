@@ -69,12 +69,15 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
   insan ifası (öz səs + radio effekti, və ya aktyor) ilə ediləcək. Sətirlər `tools/voice/lines.json`-da (`az` mətni də var),
   oyunda `src/game/voice.js` (növbə, prioritet, cooldown; seçilmiş dildə fayl yoxdursa `en`).
   Yeni sətir: `lines.json`-a əlavə et → `node --env-file=.env.local tools/voice/generate.mjs` (mövcudları ötürür).
-- **Sprite borusu** (`tools/render/`): `models.py` (Blender-də Python ilə modellər, qatlar: `body`/`turret`),
-  `iso_camera.py` (oyunun 2:1 proyeksiyası ilə eyni ortoqrafik kamera, 30°; bir xana = 128 px, oyunda 0.5 miqyas),
-  `render_units.py` (hər fraksiya × qat × istiqamət, Cycles, kölgə tutan yer), `pack.py` (PIL atlas + `units.json`, en ≤ 2048).
-  `blender -b --factory-startup -P tools/render/render_units.py -- <tmp> tank --dirs 16` → `python tools/render/pack.py <tmp> public/sprites/units`.
-  `--factory-startup` mütləqdir (Tripo addonu port xətası verir). Oyunda `src/game/sprites.js`: atlas yoxdursa köhnə prosedur çəkmə işləyir.
-  Hazırkı tank — yalnız borunu sınamaq üçün prototipdir; üslub hələ seçilməyib.
+- **Sprite borusu** (`tools/render/`, hamısı Blender-də Python ilə qurulur, xarici model yoxdur):
+  `kit.py` (materiallar, fraksiya palitrası, primitivlər), `units.py` (piyada — oynaqlı skelet, yeriş/atəş kadrları;
+  texnika — gövdə/qüllə qatları, qüllə `offset`-i), `buildings.py`, `props.py` (qaya, ağac, ev, kol, nasos — variantlar
+  kadr kimi), `models.py` (siyahı), `iso_camera.py` (oyunun 2:1 proyeksiyası, 30°; xana = 128 px, oyunda 0.5 miqyas).
+  `blender -b --factory-startup -P tools/render/render.py -- <tmp> [model ...] [--samples 32] [--dirstep 4]` →
+  `python tools/render/pack.py <tmp> public/sprites [model ...]` (kadrları kəsir, WebP atlas + `sprites.json`).
+  `--factory-startup` mütləqdir (Tripo addonu port xətası verir). GPU: OptiX (RTX 2050); hamısı ~20 dəq.
+  Oyunda `src/game/sprites.js`; atlas yoxdursa köhnə prosedur çəkmə işləyir (`Game._dbg.sprites.on = false` ilə müqayisə).
+  Üslub hələ yekun deyil: Codex-in `ui-preview/`, `3d-preview/` nümunələri ilə müqayisə edilib istifadəçi seçəcək.
 - Oyun **iki dilli** olacaq (Azərbaycan + ingilis): UI mətnləri tərcümə cədvəlinə çıxarılmalıdır.
 - Orijinal telefon versiyası toxunulmaz şəkildə `C:\Users\Elşen İ\Desktop\N&K\neft-ve-kulek-backup-orijinal`-dadır.
 

@@ -4,6 +4,9 @@ import { PALS } from './data/palettes.js';
 import { S } from './state.js';
 import { I, MH, MW, N, T, WH, WW, inb, res, res0, rng, ter, vnoise } from './core.js';
 import { deco, isW } from './named-maps.js';
+import { hasSprites } from './sprites.js';
+
+const PROP_MODELS = ['rock', 'tree', 'pine', 'house', 'bush', 'pumpjack'];
 
 export function genMap(seed, rock = 0.66) {
   const n1 = vnoise(seed),
@@ -363,6 +366,12 @@ export function renderTerrain(seed) {
       if (w(-1, 0) && ter[i - 1] === 2) g.fillRect(x, y, 4, T);
       if (w(1, 0) && ter[i + 1] === 2) g.fillRect(x + T - 4, y, 4, T);
     }
+  // Sprite-lar hazırdırsa, qaya/ağac/ev/kol/nasos şaquli sprite kimi çəkilir (S.props, draw.js-də dərinliklə);
+  // yastı çəkmə atılan kanvasa gedir ki, r() ardıcıllığı (və xəritənin qalan görünüşü) dəyişməsin.
+  const flat = !hasSprites(PROP_MODELS),
+    go = flat ? g : document.createElement('canvas').getContext('2d');
+  S.propSprites = !flat;
+  S.props = [];
   // rocks
   const rk = i => T * (0.62 + ((((i * 2654435761) >>> 0) % 1000) / 1000) * 0.38),
     ro = i => (((i * 40503) >>> 0) % 9) - 4;
@@ -370,39 +379,39 @@ export function renderTerrain(seed) {
     if (ter[i] === 3 && !deco[i]) {
       const x = (i % MW) * T + 16 + ro(i),
         y = ((i / MW) | 0) * T + 16 + ro(i * 7);
-      g.fillStyle = 'rgba(40,28,15,.35)';
-      g.beginPath();
-      g.arc(x + 7, y + 9, rk(i), 0, 7);
-      g.fill();
+      go.fillStyle = 'rgba(40,28,15,.35)';
+      go.beginPath();
+      go.arc(x + 7, y + 9, rk(i), 0, 7);
+      go.fill();
     }
   for (let i = 0; i < N; i++)
     if (ter[i] === 3 && !deco[i]) {
       const x = (i % MW) * T + 16 + ro(i),
         y = ((i / MW) | 0) * T + 16 + ro(i * 7);
-      g.fillStyle = '#7f7262';
-      g.beginPath();
-      g.arc(x, y, rk(i), 0, 7);
-      g.fill();
+      go.fillStyle = '#7f7262';
+      go.beginPath();
+      go.arc(x, y, rk(i), 0, 7);
+      go.fill();
     }
   for (let i = 0; i < N; i++)
     if (ter[i] === 3 && !deco[i]) {
       const x = (i % MW) * T + 16 + ro(i),
         y = ((i / MW) | 0) * T + 16 + ro(i * 7);
-      g.fillStyle = '#9c8f7c';
-      g.beginPath();
-      g.arc(x - 4, y - 5, rk(i) * 0.68, 0, 7);
-      g.fill();
+      go.fillStyle = '#9c8f7c';
+      go.beginPath();
+      go.arc(x - 4, y - 5, rk(i) * 0.68, 0, 7);
+      go.fill();
     }
   for (let i = 0; i < N; i++)
     if (ter[i] === 3 && !deco[i]) {
       const x = (i % MW) * T + 16,
         y = ((i / MW) | 0) * T + 16;
-      g.fillStyle = '#aaa092';
-      g.beginPath();
-      g.arc(x - 7 + r() * 4, y - 9 + r() * 3, 5 + r() * 4, 0, 7);
-      g.fill();
-      g.fillStyle = 'rgba(50,40,30,.4)';
-      for (let k = 0; k < 4; k++) g.fillRect(x - 10 + r() * 20, y - 8 + r() * 18, 2, 2);
+      go.fillStyle = '#aaa092';
+      go.beginPath();
+      go.arc(x - 7 + r() * 4, y - 9 + r() * 3, 5 + r() * 4, 0, 7);
+      go.fill();
+      go.fillStyle = 'rgba(50,40,30,.4)';
+      for (let k = 0; k < 4; k++) go.fillRect(x - 10 + r() * 20, y - 8 + r() * 18, 2, 2);
     }
 
   // trees
@@ -410,10 +419,10 @@ export function renderTerrain(seed) {
     if (ter[i] === 3 && deco[i] === 1) {
       const x = (i % MW) * T + 16 + ((i * 37) % 7) - 3,
         y = ((i / MW) | 0) * T + 16 + ((i * 53) % 7) - 3;
-      g.fillStyle = 'rgba(10,20,5,.35)';
-      g.beginPath();
-      g.ellipse(x + 6, y + 8, 15, 10, 0, 0, 7);
-      g.fill();
+      go.fillStyle = 'rgba(10,20,5,.35)';
+      go.beginPath();
+      go.ellipse(x + 6, y + 8, 15, 10, 0, 0, 7);
+      go.fill();
     }
   for (let i = 0; i < N; i++)
     if (ter[i] === 3 && deco[i] === 1) {
@@ -424,33 +433,33 @@ export function renderTerrain(seed) {
           const ox = k ? 9 : -5,
             oy = k ? 6 : -3,
             s = k ? 11 : 14;
-          g.fillStyle = '#1d3a26';
-          g.beginPath();
-          g.moveTo(x + ox, y + oy - s);
-          g.lineTo(x + ox + s * 0.75, y + oy + s * 0.6);
-          g.lineTo(x + ox - s * 0.75, y + oy + s * 0.6);
-          g.fill();
-          g.fillStyle = '#2c5236';
-          g.beginPath();
-          g.moveTo(x + ox, y + oy - s);
-          g.lineTo(x + ox + s * 0.2, y + oy + s * 0.6);
-          g.lineTo(x + ox - s * 0.75, y + oy + s * 0.6);
-          g.fill();
+          go.fillStyle = '#1d3a26';
+          go.beginPath();
+          go.moveTo(x + ox, y + oy - s);
+          go.lineTo(x + ox + s * 0.75, y + oy + s * 0.6);
+          go.lineTo(x + ox - s * 0.75, y + oy + s * 0.6);
+          go.fill();
+          go.fillStyle = '#2c5236';
+          go.beginPath();
+          go.moveTo(x + ox, y + oy - s);
+          go.lineTo(x + ox + s * 0.2, y + oy + s * 0.6);
+          go.lineTo(x + ox - s * 0.75, y + oy + s * 0.6);
+          go.fill();
         }
       } else {
         for (let k = 0; k < 3; k++) {
           const ox = [-6, 6, 0][k],
             oy = [2, 4, -6][k],
             s = [10, 9, 11][k];
-          g.fillStyle = `hsl(${p.bush[0] + k * 6},${p.bush[1] + 8}%,${20 + k * 3}%)`;
-          g.beginPath();
-          g.arc(x + ox, y + oy, s, 0, 7);
-          g.fill();
+          go.fillStyle = `hsl(${p.bush[0] + k * 6},${p.bush[1] + 8}%,${20 + k * 3}%)`;
+          go.beginPath();
+          go.arc(x + ox, y + oy, s, 0, 7);
+          go.fill();
         }
-        g.fillStyle = 'rgba(255,255,200,.12)';
-        g.beginPath();
-        g.arc(x - 3, y - 8, 6, 0, 7);
-        g.fill();
+        go.fillStyle = 'rgba(255,255,200,.12)';
+        go.beginPath();
+        go.arc(x - 3, y - 8, 6, 0, 7);
+        go.fill();
       }
     }
   // houses
@@ -458,8 +467,8 @@ export function renderTerrain(seed) {
     if (ter[i] === 3 && deco[i] === 2) {
       const x = (i % MW) * T,
         y = ((i / MW) | 0) * T;
-      g.fillStyle = 'rgba(0,0,0,.35)';
-      g.fillRect(x + 5, y + 6, T, T);
+      go.fillStyle = 'rgba(0,0,0,.35)';
+      go.fillRect(x + 5, y + 6, T, T);
     }
   for (let i = 0; i < N; i++)
     if (ter[i] === 3 && deco[i] === 2) {
@@ -473,28 +482,28 @@ export function renderTerrain(seed) {
         r2 = hd(i + 1) ? 0 : 2,
         u = hd(i - MW) ? 0 : 2,
         d = hd(i + MW) ? 0 : 2;
-      g.fillStyle = h < 50 ? '#8d7f70' : '#9c8a72';
-      g.fillRect(x + l, y + u, T - l - r2, T - u - d);
+      go.fillStyle = h < 50 ? '#8d7f70' : '#9c8a72';
+      go.fillRect(x + l, y + u, T - l - r2, T - u - d);
       const L = l + 1,
         U2 = u + 1,
         Rr = r2 + 1,
         D2 = d + 1;
       if (h < 30) {
-        g.fillStyle = '#3a332d';
-        g.fillRect(x + L, y + U2, T - L - Rr, T - U2 - D2);
-        g.fillStyle = '#6d5f52';
+        go.fillStyle = '#3a332d';
+        go.fillRect(x + L, y + U2, T - L - Rr, T - U2 - D2);
+        go.fillStyle = '#6d5f52';
         for (let k = 0; k < 5; k++)
-          g.fillRect(x + 4 + ((i + k * 7) % 20), y + 4 + ((i * 3 + k * 11) % 20), 5, 4);
+          go.fillRect(x + 4 + ((i + k * 7) % 20), y + 4 + ((i * 3 + k * 11) % 20), 5, 4);
       } else {
-        g.fillStyle = h < 65 ? '#8e4a34' : h < 85 ? '#5f6a72' : '#7a6450';
-        g.fillRect(x + L, y + U2, T - L - Rr, T - U2 - D2);
-        g.fillStyle = 'rgba(255,255,255,.1)';
-        if (((i / MW) | 0) % 2 === 0) g.fillRect(x + L, y + U2, T - L - Rr, T - U2 - D2);
+        go.fillStyle = h < 65 ? '#8e4a34' : h < 85 ? '#5f6a72' : '#7a6450';
+        go.fillRect(x + L, y + U2, T - L - Rr, T - U2 - D2);
+        go.fillStyle = 'rgba(255,255,255,.1)';
+        if (((i / MW) | 0) % 2 === 0) go.fillRect(x + L, y + U2, T - L - Rr, T - U2 - D2);
         if (h % 4 === 0 && i % 3 === 0) {
-          g.fillStyle = '#262220';
-          g.beginPath();
-          g.arc(x + 12 + (i % 9), y + 12 + (i % 8), 6, 0, 7);
-          g.fill();
+          go.fillStyle = '#262220';
+          go.beginPath();
+          go.arc(x + 12 + (i % 9), y + 12 + (i % 8), 6, 0, 7);
+          go.fill();
         }
       }
     }
@@ -504,15 +513,16 @@ export function renderTerrain(seed) {
       y = r() * WH,
       i = I((x / T) | 0, (y / T) | 0);
     if (ter[i] !== 0 || res[i]) continue;
-    g.fillStyle = 'rgba(40,30,15,.3)';
-    g.beginPath();
-    g.arc(x + 2, y + 3, 5, 0, 7);
-    g.fill();
+    if (!flat) S.props.push({ k: 'bush', v: k % 3, x, y });
+    go.fillStyle = 'rgba(40,30,15,.3)';
+    go.beginPath();
+    go.arc(x + 2, y + 3, 5, 0, 7);
+    go.fill();
     for (let j = 0; j < 4; j++) {
-      g.fillStyle = `hsl(${70 + r() * 30},${30 + r() * 20}%,${28 + r() * 12}%)`;
-      g.beginPath();
-      g.arc(x + (r() - 0.5) * 7, y + (r() - 0.5) * 6, 2.5 + r() * 2.5, 0, 7);
-      g.fill();
+      go.fillStyle = `hsl(${70 + r() * 30},${30 + r() * 20}%,${28 + r() * 12}%)`;
+      go.beginPath();
+      go.arc(x + (r() - 0.5) * 7, y + (r() - 0.5) * 6, 2.5 + r() * 2.5, 0, 7);
+      go.fill();
     }
   }
   // abandoned pump jacks
@@ -526,33 +536,68 @@ export function renderTerrain(seed) {
       y = ty * T + 16,
       a = r() * 0.6 - 0.3;
     k++;
-    g.save();
-    g.translate(x, y);
-    g.fillStyle = 'rgba(0,0,0,.25)';
-    g.fillRect(-12, 4, 26, 5);
-    g.fillStyle = '#4a4743';
-    g.fillRect(-12, 2, 24, 4);
-    g.strokeStyle = '#3a3734';
-    g.lineWidth = 2.4;
-    g.beginPath();
-    g.moveTo(-6, 3);
-    g.lineTo(0, -10);
-    g.lineTo(6, 3);
-    g.stroke();
-    g.rotate(a);
-    g.lineWidth = 3;
-    g.beginPath();
-    g.moveTo(-13, -10);
-    g.lineTo(12, -10);
-    g.stroke();
-    g.fillStyle = '#5b3a2a';
-    g.beginPath();
-    g.arc(13, -8, 4, -1.6, 1.6);
-    g.fill();
-    g.restore();
+    if (!flat) S.props.push({ k: 'pumpjack', v: 0, x, y, a: ((tx * 7 + ty * 3) % 4) * (Math.PI / 2) });
+    go.save();
+    go.translate(x, y);
+    go.fillStyle = 'rgba(0,0,0,.25)';
+    go.fillRect(-12, 4, 26, 5);
+    go.fillStyle = '#4a4743';
+    go.fillRect(-12, 2, 24, 4);
+    go.strokeStyle = '#3a3734';
+    go.lineWidth = 2.4;
+    go.beginPath();
+    go.moveTo(-6, 3);
+    go.lineTo(0, -10);
+    go.lineTo(6, 3);
+    go.stroke();
+    go.rotate(a);
+    go.lineWidth = 3;
+    go.beginPath();
+    go.moveTo(-13, -10);
+    go.lineTo(12, -10);
+    go.stroke();
+    go.fillStyle = '#5b3a2a';
+    go.beginPath();
+    go.arc(13, -8, 4, -1.6, 1.6);
+    go.fill();
+    go.restore();
   }
+  if (!flat)
+    for (let i = 0; i < N; i++) {
+      if (ter[i] !== 3) continue;
+      const x = (i % MW) * T + 16,
+        y = ((i / MW) | 0) * T + 16,
+        h = Math.imul(i, 2654435761) >>> 0;
+      if (!deco[i]) S.props.push({ k: 'rock', v: h % 6, x: x + ro(i) * 0.5, y: y + ro(i * 7) * 0.5 });
+      else if (deco[i] === 1)
+        S.props.push({
+          k: p.snow ? 'pine' : 'tree',
+          v: h % (p.snow ? 4 : 5),
+          x: x + ((i * 37) % 7) - 3,
+          y: y + ((i * 53) % 7) - 3
+        });
+      else if (deco[i] === 2) {
+        // Bir qrupdakı evlər eyni tipdədir (köhnə çəkmədəki kimi gid-ə görə).
+        const gid = ((i % MW) >> 1) * 977 + (((i / MW) | 0) >> 1) * 131,
+          hv = Math.imul(gid, 2654435761) >>> 0,
+          q = hv % 100,
+          v = hv % 13 === 0 ? 4 : q >= 30 && q < 65 ? 3 : q >= 65 && q < 85 ? 2 : (hv >>> 3) % 2;
+        S.props.push({ k: 'house', v, x, y });
+      }
+    }
   S.miniT = document.createElement('canvas');
   S.miniT.width = 192;
   S.miniT.height = 144;
   S.miniT.getContext('2d').drawImage(S.terrC, 0, 0, 192, 144);
+  if (!flat) {
+    // Mini xəritədə bəzəklər rəngli nöqtələrdir (yer kanvasında artıq yoxdurlar).
+    const mg = S.miniT.getContext('2d'),
+      k = 192 / WW,
+      MC = { rock: '#8a8070', tree: '#3f5a26', pine: '#24402c', house: '#b3a68c' };
+    for (const q of S.props)
+      if (MC[q.k]) {
+        mg.fillStyle = MC[q.k];
+        mg.fillRect(q.x * k - 1.5, q.y * k - 1.5, 3, 3);
+      }
+  }
 }

@@ -1,48 +1,52 @@
 /*
  * Render olunmuş sprite-lar (tools/render → public/sprites).
  *
- * Atlas: hər model və fraksiya üçün bir PNG; hər qat (gövdə, qüllə) dirs / cols sətir tutur, kadrlar sətir-sətir düzülür.
- * İstiqamət k = oyunda bucaq k · 2π / dirs. Lövbər — bölmənin yerə toxunduğu nöqtə (kadrın mərkəzi).
- * Sprite hələ yüklənməyibsə və ya yoxdursa, çəkmə funksiyası false qaytarır və köhnə prosedur çəkmə işləyir.
+ * sprites.json: { model: { kind, scale, pages, factions, layers: { ad: {dirs, frames, fps, start, offset} }, cells } }
+ * Kadr = cells[start + kadr · dirs + istiqamət] = [səhifə, x, y, en, hündürlük, ox, oy]; (ox, oy) — kəsilmiş şəklin
+ * lövbərə (bölmənin yerə toxunduğu nöqtəyə / binanın mərkəzinə) görə yeri, render pikseli ilə (oyunda × scale).
+ * İstiqamət k = oyunda bucaq k · 2π / dirs. Atlas yoxdursa və ya hələ yüklənməyibsə, çəkmə funksiyaları false
+ * qaytarır və köhnə prosedur çəkmə işləyir.
  */
+import { U } from './data/rules.js';
 import { S } from './state.js';
-import { cam } from './core.js';
+import { T, cam } from './core.js';
 
-const BASE = import.meta.env.BASE_URL + 'sprites/units/';
+const BASE = import.meta.env.BASE_URL + 'sprites/';
 const TAU = Math.PI * 2;
 
 let manifest = null;
-const atlases = {}; // 'tank_green' → Image
+const atlases = {}; // 'tank_green' → [Image, ...] (bütün səhifələr yüklənəndə)
 let loading = null;
 export const spriteOpts = { on: true };
 
-/** Manifesti və atlasları bir dəfə yükləyir. Oyun gözləmir: hazır olanlar dərhal istifadə olunur. */
+const loadImage = src =>
+  new Promise(res => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => res(null);
+    img.src = src;
+  });
+
+/** Manifesti və atlasları bir dəfə yükləyir. Oyun gözləmir: hazır olan model dərhal istifadə olunur. */
 export function loadSprites() {
   if (loading) return loading;
-  loading = fetch(BASE + 'units.json')
+  loading = fetch(BASE + 'sprites.json')
     .then(r => (r.ok ? r.json() : {}))
+    .catch(() => ({}))
     .then(m => {
       manifest = m;
       const jobs = [];
-      for (const model of Object.keys(m))
-        for (const fac of ['green', 'iron']) {
-          const img = new Image();
-          const key = model + '_' + fac;
+      for (const [model, d] of Object.entries(m))
+        for (const fac of d.factions) {
+          const pages = [];
+          for (let p = 0; p < d.pages; p++) pages.push(loadImage(`${BASE}${model}_${fac}_${p}.webp`));
           jobs.push(
-            new Promise(res => {
-              img.onload = () => {
-                atlases[key] = img;
-                res();
-              };
-              img.onerror = () => res();
+            Promise.all(pages).then(imgs => {
+              if (imgs.every(Boolean)) atlases[model + '_' + fac] = imgs;
             })
           );
-          img.src = BASE + key + '.png';
         }
       return Promise.all(jobs);
-    })
-    .catch(() => {
-      manifest = {};
     });
   return loading;
 }
@@ -54,35 +58,120 @@ export const spriteStatus = () => ({
 
 const dirIndex = (a, dirs) => ((Math.round((a / TAU) * dirs) % dirs) + dirs) % dirs;
 
+/** team: 0/1 (oyunçu) və ya fraksiya adı ('neutral' və s.). Modeldə bu fraksiya yoxdursa, ilki götürülür. */
+function atlasOf(type, team) {
+  const m = manifest && manifest[type];
+  if (!m || !spriteOpts.on) return null;
+  const want = typeof team === 'string' ? team : S.fac[team];
+  const fac = m.factions.includes(want) ? want : m.factions[0];
+  const imgs = atlases[type + '_' + fac];
+  return imgs ? { m, imgs } : null;
+}
+
+/** Qatın kadrını (px, py) proyeksiya nöqtəsinə çəkir; kanvas screenMatrix-dədir. */
+function blit(c, m, imgs, layer, frame, a, px, py) {
+  const L = m.layers[layer];
+  const cell = m.cells[L.start + (frame % L.frames) * L.dirs + (L.dirs > 1 ? dirIndex(a, L.dirs) : 0)];
+  const s = m.scale;
+  c.drawImage(
+    imgs[cell[0]],
+    cell[1],
+    cell[2],
+    cell[3],
+    cell[4],
+    px + cell[5] * s,
+    py + cell[6] * s,
+    cell[3] * s,
+    cell[4] * s
+  );
+  return cell;
+}
+
+function screenSpace(c) {
+  const k = S.dpr * cam.z;
+  c.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
+}
+
 /**
  * Bölməni sprite ilə çəkir (kanvas istənilən matrisdə ola bilər — öz matrisini qurur və bərpa edir).
  * @returns {boolean} çəkildisə true
  */
 export function drawUnitSprite(c, u) {
-  if (!spriteOpts.on || !manifest) return false;
-  const m = manifest[u.type];
-  const img = m && atlases[u.type + '_' + S.fac[u.team]];
-  if (!img) return false;
-  const { frame: F, dirs, layers, anchor, scale } = m;
-  const cols = m.cols || dirs,
-    rows = dirs / cols;
-  const k = S.dpr * cam.z;
+  const at = atlasOf(u.type, u.team);
+  if (!at) return false;
+  const { m, imgs } = at;
   c.save();
-  c.setTransform(k, 0, 0, k, (u.x - u.y - cam.x) * k, ((u.x + u.y) / 2 - cam.y) * k);
-  for (let li = 0; li < layers.length; li++) {
-    const d = dirIndex(layers[li] === 'turret' ? u.ta : u.a, dirs);
-    c.drawImage(
-      img,
-      (d % cols) * F,
-      (li * rows + ((d / cols) | 0)) * F,
-      F,
-      F,
-      -anchor[0] * scale,
-      -anchor[1] * scale,
-      F * scale,
-      F * scale
-    );
+  screenSpace(c);
+  const px = u.x - u.y,
+    py = (u.x + u.y) / 2;
+  if (m.layers.walk) {
+    // Piyada: atəşdən sonrakı ilk anlar — atəş pozası, hərəkətdə — yeriş, yoxsa dayanır.
+    const since = U[u.type].rof - u.cool;
+    if (u.cool > 0 && since < 0.22) blit(c, m, imgs, 'fire', since < 0.07 ? 0 : 1, u.a, px, py);
+    else if (u.moving) blit(c, m, imgs, 'walk', Math.floor(u.anim * m.layers.walk.fps), u.a, px, py);
+    else blit(c, m, imgs, 'idle', 0, u.a, px, py);
+  } else {
+    for (const name of Object.keys(m.layers)) {
+      const L = m.layers[name];
+      const a = name === 'turret' ? u.ta : u.a;
+      let x = px,
+        y = py;
+      if (L.offset[0] || L.offset[1]) {
+        // Qüllənin gövdədəki yeri gövdə ilə birlikdə fırlanır.
+        const ca = Math.cos(u.a),
+          sa = Math.sin(u.a),
+          dx = (L.offset[0] * ca - L.offset[1] * sa) * T,
+          dy = (L.offset[0] * sa + L.offset[1] * ca) * T;
+        x += dx - dy;
+        y += (dx + dy) / 2;
+      }
+      blit(c, m, imgs, name, 0, a, x, y);
+    }
   }
   c.restore();
   return true;
+}
+
+/**
+ * Binanı sprite ilə çəkir. Tikinti gedirsə (b.bt < 1), bina aşağıdan yuxarı "qalxır".
+ * Yerləşdirmə önizləməsində b.x/b.y olmur — mərkəz yer planından hesablanır.
+ */
+export function drawBuildingSprite(c, b, t) {
+  const at = atlasOf(b.type, b.team);
+  if (!at) return false;
+  const { m, imgs } = at;
+  const cx = (b.tx + b.w / 2) * T,
+    cy = (b.ty + b.h / 2) * T,
+    px = cx - cy,
+    py = (cx + cy) / 2;
+  c.save();
+  screenSpace(c);
+  const L = m.layers.base;
+  const frame = L.frames > 1 ? Math.floor(t * L.fps) : 0;
+  if (b.bt < 1) {
+    const cell = m.cells[L.start],
+      top = py + cell[6] * m.scale,
+      h = cell[4] * m.scale;
+    c.beginPath();
+    c.rect(px - 1e4, top + h * (1 - b.bt), 2e4, h * b.bt + 2);
+    c.clip();
+  }
+  blit(c, m, imgs, 'base', frame, 0, px, py);
+  if (m.layers.turret) blit(c, m, imgs, 'turret', 0, b.ta, px, py);
+  c.restore();
+  return true;
+}
+
+/** Bütün bu modellərin atlasları hazırdırmı? (xəritə bəzəkləri üçün: ya hamısı sprite, ya hamısı yastı) */
+export const hasSprites = names =>
+  spriteOpts.on && names.every(n => manifest && manifest[n] && atlasOf(n, 0));
+
+/** Xəritə bəzəyi: p = { k: model, v: variant/kadr, x, y, a?: bucaq, fac?: fraksiya (neft nöqtəsinin sahibi) }. */
+export function drawProp(c, p) {
+  const at = atlasOf(p.k, p.fac || 'neutral');
+  if (!at) return;
+  c.save();
+  screenSpace(c);
+  blit(c, at.m, at.imgs, 'base', p.v, p.a || 0, p.x - p.y, (p.x + p.y) / 2);
+  c.restore();
 }

@@ -1071,6 +1071,7 @@ export const api = {
   _dbg: {
     update: dt => update(dt),
     sprites: spriteOpts,
+    addB,
     spriteStatus,
     addU,
     get ents() {

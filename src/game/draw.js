@@ -6,7 +6,7 @@ import { CAP, I, MW, T, WH, WW, col, ctx, expl, fogC, inb, mctx, mini, res, res0
 import { drawPts } from './points.js';
 import { canPlace } from './production.js';
 import { seen } from './vision.js';
-import { drawUnitSprite } from './sprites.js';
+import { drawBuildingSprite, drawProp, drawUnitSprite } from './sprites.js';
 import { OPT } from './audio.js';
 import { drawWeather } from './loop.js';
 import { inView, miniMatrix, screenMatrix, toMini, viewCorners, viewWorldRect, worldMatrix } from './view.js';
@@ -1020,10 +1020,7 @@ export function render(t) {
   const selSet = new Set(S.sel);
   // Dərinlik: izometrikdə arxada olan (x + y kiçik) əvvəl çəkilir.
   const depth = e => e.x + e.y;
-  const bs = S.ents
-    .filter(e => e.cat === 'b' && !e.dead && inV(e.x, e.y, (e.w + e.h) * T) && seen(e))
-    .sort((a, b) => depth(a) - depth(b));
-  for (const b of bs) drawBuilding(ctx, b, t);
+  const bs = S.ents.filter(e => e.cat === 'b' && !e.dead && inV(e.x, e.y, (e.w + e.h) * T) && seen(e));
   const sb = S.sel.length === 1 && S.sel[0].cat === 'b' ? S.sel[0] : null;
   if (sb && sb.rally) {
     ctx.strokeStyle = 'rgba(120,255,190,.6)';
@@ -1035,10 +1032,28 @@ export function render(t) {
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  const us = S.ents
-    .filter(e => e.cat === 'u' && !e.dead && inV(e.x, e.y, 30) && seen(e))
-    .sort((a, b) => (U[a.type].fly ? 1 : 0) - (U[b.type].fly ? 1 : 0) || depth(a) - depth(b));
-  for (const u of us) {
+  // Binalar, bəzəklər (ağac, qaya, ev) və yerüstü bölmələr birlikdə sıralanır ki, bir-birinin arxasında qalsınlar;
+  // uçanlar ən sonda.
+  const items = [];
+  for (const b of bs) items.push(b);
+  if (S.propSprites) for (const p of S.props) if (inV(p.x, p.y, 48)) items.push(p);
+  if (S.propSprites)
+    // Neft nöqtələri: quruda işləyən nasos, dənizdə platforma — sahibinin rəngində.
+    for (const p of S.PTS)
+      if (expl[I(p.tx, p.ty)] && inV(p.x, p.y, 64))
+        items.push({
+          k: p.sea ? 'platform' : 'oilpump',
+          v: p.sea ? 0 : Math.floor(t * 8 + p.tx),
+          x: p.x,
+          y: p.y,
+          fac: p.own >= 0 ? S.fac[p.own] : 'neutral'
+        });
+  const air = [];
+  for (const e of S.ents)
+    if (e.cat === 'u' && !e.dead && inV(e.x, e.y, 30) && seen(e)) (U[e.type].fly ? air : items).push(e);
+  items.sort((a, b) => depth(a) - depth(b));
+  air.sort((a, b) => depth(a) - depth(b));
+  const drawU = u => {
     if (selSet.has(u)) {
       ctx.strokeStyle = 'rgba(120,255,190,.95)';
       ctx.lineWidth = 1.5;
@@ -1047,7 +1062,15 @@ export function render(t) {
       ctx.stroke();
     }
     if (!drawUnitSprite(ctx, u)) drawUnit(ctx, u, t);
+  };
+  for (const e of items) {
+    if (e.cat === 'u') drawU(e);
+    else if (e.cat === 'b') {
+      if (!drawBuildingSprite(ctx, e, t)) drawBuilding(ctx, e, t);
+    } else drawProp(ctx, e);
   }
+  for (const u of air) drawU(u);
+  const us = items.filter(e => e.cat === 'u').concat(air);
   for (const p of S.proj) {
     if (p.k === 'shell') {
       ctx.strokeStyle = 'rgba(255,220,140,.6)';
@@ -1098,11 +1121,19 @@ export function render(t) {
       ty = Math.round(S.hover.y / T - d.h / 2),
       ok = canPlace(0, S.placing, tx, ty);
     ctx.globalAlpha = 0.55;
-    drawBuilding(
-      ctx,
-      { tx, ty, w: d.w, h: d.h, team: 0, type: S.placing, ta: Math.PI * 0.75, hp: 1, maxhp: 1, bt: 1 },
-      t
-    );
+    const ghost = {
+      tx,
+      ty,
+      w: d.w,
+      h: d.h,
+      team: 0,
+      type: S.placing,
+      ta: Math.PI * 0.75,
+      hp: 1,
+      maxhp: 1,
+      bt: 1
+    };
+    if (!drawBuildingSprite(ctx, ghost, t)) drawBuilding(ctx, ghost, t);
     ctx.globalAlpha = 1;
     for (let y = 0; y < d.h; y++)
       for (let x = 0; x < d.w; x++) {

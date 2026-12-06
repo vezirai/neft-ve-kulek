@@ -78,7 +78,10 @@ export function drawPts(c, t) {
     c.arc(x, y, p.r, 0, 7);
     c.fill();
     c.restore();
-    if (p.sea) {
+    // Sprite rejimində qurğunun özü və bayraq draw.js-də sprite kimi (dərinliklə) çəkilir.
+    if (S.propSprites) {
+      /* yalnız dairə, irəliləyiş və hərf */
+    } else if (p.sea) {
       c.fillStyle = 'rgba(0,0,0,.3)';
       c.fillRect(x - 17, y - 11, 38, 30);
       c.strokeStyle = '#3d4247';
@@ -147,20 +150,22 @@ export function drawPts(c, t) {
       c.fill();
       c.restore();
     }
-    const fx0 = x + (p.sea ? -16 : -14),
-      fy = y - (p.sea ? 30 : 24);
-    c.strokeStyle = '#ddd';
-    c.lineWidth = 1.5;
-    c.beginPath();
-    c.moveTo(fx0, fy + 20);
-    c.lineTo(fx0, fy);
-    c.stroke();
-    c.fillStyle = oc;
-    c.beginPath();
-    c.moveTo(fx0, fy);
-    c.lineTo(fx0 + 12 + Math.sin(t * 6) * 1.5, fy + 3);
-    c.lineTo(fx0, fy + 7);
-    c.fill();
+    if (!S.propSprites) {
+      const fx0 = x + (p.sea ? -16 : -14),
+        fy = y - (p.sea ? 30 : 24);
+      c.strokeStyle = '#ddd';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(fx0, fy + 20);
+      c.lineTo(fx0, fy);
+      c.stroke();
+      c.fillStyle = oc;
+      c.beginPath();
+      c.moveTo(fx0, fy);
+      c.lineTo(fx0 + 12 + Math.sin(t * 6) * 1.5, fy + 3);
+      c.lineTo(fx0, fy + 7);
+      c.fill();
+    }
     if (Math.abs(p.prog) > 0.01 && Math.abs(p.prog) < 1) {
       c.strokeStyle = 'rgba(0,0,0,.5)';
       c.lineWidth = 5;

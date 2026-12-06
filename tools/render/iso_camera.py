@@ -15,8 +15,9 @@ TILE_PX = 128
 ELEVATION = math.radians(30)  # 2:1 romb üçün dəqiq bucaq: asin(tan(26.565°)) = 30°
 
 
-def setup_camera(frame_px, tiles_across=None):
-    """Kadrın mərkəzi = dünyanın (0, 0, 0) nöqtəsi. frame_px — kvadrat kadrın ölçüsü."""
+def setup_camera(frame_px, shift=0.0):
+    """frame_px — kvadrat kadrın ölçüsü. Dünyanın (0, 0, 0) nöqtəsi kadrın mərkəzindən shift · frame_px aşağıdadır
+    (hündür binalar üçün: yuxarıda yer qalsın)."""
     scene = bpy.context.scene
     cam_data = bpy.data.cameras.new('IsoCam')
     cam_data.type = 'ORTHO'
@@ -24,6 +25,7 @@ def setup_camera(frame_px, tiles_across=None):
     cam_data.ortho_scale = frame_px / TILE_PX * math.sqrt(2)
     cam_data.clip_start = 0.1
     cam_data.clip_end = 200
+    cam_data.shift_y = shift
     cam = bpy.data.objects.new('IsoCam', cam_data)
     scene.collection.objects.link(cam)
     # Ekranda "aşağı" (kameraya doğru) = oyunun (+1, +1) = Blender (1, −1). Kamera əks tərəfə,
@@ -39,6 +41,6 @@ def setup_camera(frame_px, tiles_across=None):
     return cam
 
 
-def anchor_px(frame_px):
+def anchor_px(frame_px, shift=0.0):
     """Dünyanın (0, 0, 0) nöqtəsinin kadrdakı pikseli (sol-yuxarıdan)."""
-    return frame_px / 2, frame_px / 2
+    return frame_px / 2, frame_px / 2 + shift * frame_px
