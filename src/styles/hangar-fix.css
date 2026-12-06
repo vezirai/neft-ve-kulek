@@ -125,4 +125,38 @@
   #menuScr .main-nav .nav-rule {
     display: none;
   }
+  /* Telefon: menyu, sandıqlar və döyüş düyməsi daha yığcam — bir-birinə dəymir. */
+  #menuScr .nav-item {
+    min-height: 34px;
+    gap: 10px;
+  }
+  #menuScr .nav-item span {
+    font-size: 18px;
+  }
+  #menuScr .nav-item svg {
+    width: 18px;
+    height: 18px;
+  }
+  #menuScr .dotN {
+    top: 2px;
+    left: 20px;
+    transform: scale(0.8);
+  }
+  #menuScr .supplies-preview > .eyebrow {
+    display: none;
+  }
+  #menuScr .chest {
+    min-height: 62px;
+  }
+  #menuScr .chest .chs {
+    width: 46px;
+    height: 30px;
+  }
+  #menuScr .chest span {
+    font-size: 11px;
+  }
+  #menuScr .faction-card,
+  #menuScr .battle-cta {
+    min-height: 62px;
+  }
 }
