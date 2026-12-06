@@ -9,7 +9,8 @@ const MAP_IMG = Object.fromEntries(
 {
   const $ = id => document.getElementById(id);
   let diff = 1,
-    faction = 0;
+    faction = 0,
+    mode = localStorage.getItem('neft-mode') || 'pts';
   const show = id => {
     for (const k of ['titleScr', 'menuScr', 'skScr', 'setScr', 'campScr', 'edScr']) $(k).hidden = k !== id;
   };
@@ -30,6 +31,33 @@ const MAP_IMG = Object.fromEntries(
         document.querySelectorAll('.diff button').forEach(x => x.classList.toggle('on', x === b));
       })
   );
+  // Sərbəst döyüş rejimi (src/game/modes.js); son seçim yadda qalır.
+  {
+    const box = $('skModes'),
+      M = Game.MODES;
+    if (!M.some(m => m.id === mode)) mode = 'pts';
+    box.innerHTML = M.map(
+      m =>
+        `<button type="button" role="radio" data-m="${m.id}" aria-checked="${m.id === mode}">${m.n}</button>`
+    ).join('');
+    const sync = () => {
+      box.querySelectorAll('button').forEach(x => {
+        x.classList.toggle('on', x.dataset.m === mode);
+        x.setAttribute('aria-checked', x.dataset.m === mode);
+      });
+      $('skModeD').textContent = M.find(m => m.id === mode).d;
+    };
+    box.onclick = e => {
+      const b = e.target.closest('[data-m]');
+      if (!b) return;
+      mode = b.dataset.m;
+      try {
+        localStorage.setItem('neft-mode', mode);
+      } catch (er) {}
+      sync();
+    };
+    sync();
+  }
   Intro.idle();
   function menuInfo() {
     Game.setFac(Meta.save.fac || 0);
@@ -132,8 +160,8 @@ const MAP_IMG = Object.fromEntries(
     Meta.setFac(faction);
     show('');
     Intro.stop();
-    if (map && map.t) Game.startCustom(map, diff, faction);
-    else Game.start(diff, faction, mapSel);
+    if (map && map.t) Game.startCustom(map, diff, faction, mode);
+    else Game.start(diff, faction, mapSel, mode);
   };
   let SET = { mus: 70, sfx: 100, vo: 100, fxq: 1, hints: 1 };
   try {

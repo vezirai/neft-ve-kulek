@@ -26,7 +26,7 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
 - `src/game.js` — mühərrikin giriş nöqtəsi (`window.Game = api`). Mühərrik `src/game/`-dadır (ES modulları):
   - `core.js` (sabitlər T/MW/MH, köməkçilər, relyef massivləri), `state.js` (`S`: bir neçə moduldan dəyişdirilən
     vəziyyət: `S.ents`, `S.P`, `S.time`, `S.sel`, `S.fx` ...; `cam`, `byId` isə `core.js`-dən adi export), `rng.js`, `voice.js`, `data/` (qaydalar, kampaniya, palitralar).
-  - `map`, `named-maps`, `points`, `tutorial`, `entities`, `pathfinding`, `combat`, `units`, `production`, `ai`,
+  - `map`, `named-maps`, `points`, `modes` (Sərbəst döyüş rejimləri), `tutorial`, `entities`, `pathfinding`, `combat`, `units`, `production`, `ai`,
     `vision`, `draw`, `ui`, `input`, `audio`, `loop` (dövr, missiyalar, `setup`, `api`).
   - Modullar arasında dövri importlar var: modulun yüklənmə anında (top-level) başqa modulun `const`-unu oxuyan kod yazma.
   - Yalnız öz modulunda dəyişdirilən dəyişən `let` qalır; başqa moduldan dəyişdirilməli olsa, `S`-ə köçür.
@@ -107,6 +107,9 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
   Komandir sandığı alınır), **Almaz** (dəyərli: indi rütbə və kampaniyadan, gələcəkdə həqiqi pulla; Əfsanəvi sandıq
   və Paketlər). İkonlar `index.html`-də rəngli simvollardır (`#cur-gold`, `#cur-honor`, `#cur-gem`). Döyüşün içindəki
   kredit (₼) ayrı şeydir. Sandıqlar: taxta, gümüş, qızıl, `epic` (Komandir), `leg` (Əfsanəvi).
+- **Sərbəst döyüş rejimləri** (`modes.js`, `S.MODE`): Nöqtələr (köhnə qayda), Tam məhv (nöqtə yoxdur, bina + ordu),
+  Müdafiə (düşmən bazası yoxdur, 10 dalğa, üç tərəfdən), Neft yarışı (20 000 neft: toplayıcı + nöqtə gəliri, `pl.oil`),
+  Qərargahı qoru (HQ itən uduzur). Seçim `localStorage` `neft-mode`; "Yenidən oyna" eyni rejimlə başlayır.
 - Oyun **iki dilli** olacaq (Azərbaycan + ingilis): UI mətnləri tərcümə cədvəlinə çıxarılmalıdır.
 - **GitHub**: `vezirai/neft-ve-kulek` (remote URL-də `vezirai@` var — Git Credential Manager başqa hesab seçmir).
   `main`-ə hər push `.github/workflows/pages.yml` ilə build edib `vezirai.github.io/neft-ve-kulek`-ə yayır.

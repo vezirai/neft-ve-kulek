@@ -218,6 +218,7 @@ function updHarv(u, dt) {
       if (u.mt >= 1.2) {
         const v = Math.round(u.cargo * (u.team === 1 ? S.AI.inc : 1));
         S.P[u.team].credits += v;
+        S.P[u.team].oil += v;
         if (u.team === 0) {
           S.fx.push({ k: 'tx', x: u.x, y: u.y - 20, l: 1.4, m: 1.4, s: '+₼' + v });
           sfx('cash');

@@ -15,6 +15,7 @@ export function mkPlayer(team, c) {
     sup: 0,
     noH: 0,
     credits: c,
+    oil: 0, // daşınan neft (Neft yarışı rejimi)
     pow: 0,
     use: 0,
     bq: null,

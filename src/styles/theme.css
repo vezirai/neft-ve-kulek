@@ -1289,3 +1289,28 @@ svg.cur {
 .ri:nth-child(5) {
   animation-delay: 0.6s;
 }
+/* Sərbəst döyüş: rejim seçimi və rejimin tapşırıqlar paneli */
+.modes .seg {
+  flex-wrap: wrap;
+}
+.modes .note2 {
+  margin-top: 6px;
+  min-height: 1.3em;
+}
+#objs .ob.oil {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+#objs .mbar {
+  display: block;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+#objs .mbar b {
+  display: block;
+  height: 100%;
+  transition: width 0.6s;
+}

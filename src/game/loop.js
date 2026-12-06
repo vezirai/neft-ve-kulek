@@ -37,6 +37,7 @@ import {
 import { carve, genMap, reach, renderTerrain } from './map.js';
 import { MAPS, deco, genNamed, mapPreview } from './named-maps.js';
 import { updPts } from './points.js';
+import { MODES, modeCheck, modeObjs, modeSetup, modeTick } from './modes.js';
 import { TUT, tutEnd, tutNext, tutStart, tutTick } from './tutorial.js';
 import { addB, addU, dock, hasB, mkPlayer, nearestFree } from './entities.js';
 import { pathTo } from './pathfinding.js';
@@ -214,6 +215,7 @@ function update(dt) {
     }
   }
   if (S.PTS.length) updPts(dt);
+  if (S.WV) modeTick();
   S.ecoT -= dt;
   if (S.ecoT <= 0) {
     S.ecoT = 1;
@@ -271,11 +273,17 @@ function checkEnd() {
     if (!pb && !pu) return endGame(false, 'Bütün qüvvələrimiz məhv edildi.');
     return missionTick();
   }
+  if (S.SKM && S.MODE !== 'pts') renderObjs();
+  if (S.SKM && modeCheck(pb, pu, eb)) return;
   if (!eb) endGame(true);
   else if (!pb && !pu) endGame(false);
 }
 S.wasTut = false;
-let lastMap = null;
+let lastMap = null,
+  nextMode = 'pts'; // Sərbəst döyüşün rejimi (modes.js); "Yenidən oyna" eyni rejimlə başlayır
+const pickMode = m => {
+  if (m !== undefined) nextMode = MODES[m] ? m : 'pts';
+};
 export function endGame(win, reason) {
   if (S.over) return;
   S.wasTut = !!TUT || (S.wasTut && false);
@@ -293,7 +301,8 @@ export function endGame(win, reason) {
           killed: S.stats.killed,
           lost: S.stats.lost,
           built: S.stats.built,
-          map: S.MAPID || 'custom'
+          map: S.MAPID || 'custom',
+          mode: S.MODE
         }) || '';
     } catch (e) {
       console.error(e);
@@ -338,10 +347,11 @@ export function endGame(win, reason) {
         ? S.MS.cfg.win + (S.MS.i === S.MS.list.length - 1 ? ' Kampaniya bitdi, təbriklər, komandir!' : '')
         : reason || 'Bazamız düşdü.'
       : win
-        ? S.fac[0] === 'green'
-          ? 'Dəmir Birliyin bazası dağıdıldı. Xəzər sahili azaddır.'
-          : 'Yaşıl Cəbhənin bazası dağıdıldı. Xəzərin nefti bizimdir.'
-        : 'Bazamız düşdü. Amma müharibə hələ bitməyib.';
+        ? reason ||
+          (S.fac[0] === 'green'
+            ? 'Dəmir Birliyin bazası dağıdıldı. Xəzər sahili azaddır.'
+            : 'Yaşıl Cəbhənin bazası dağıdıldı. Xəzərin nefti bizimdir.')
+        : (reason ? reason + ' ' : 'Bazamız düşdü. ') + 'Amma müharibə hələ bitməyib.';
     if (S.wasTut && win)
       s.querySelector('.lead').textContent =
         'Əla iş, komandir! Artıq nöqtə tutmağı, baza qurmağı, ordu hazırlamağı və hücumu bilirsən. İndi Sərbəst döyüşdə və ya Kampaniyada özünü sına.';
@@ -439,7 +449,13 @@ export const small = () => innerWidth < 760 || innerHeight < 520;
 function renderObjs() {
   const el = $('objs');
   if (!S.MS) {
-    el.hidden = true;
+    // Sərbəst döyüşün rejimi (dalğalar, neft yarışı və s.) öz tapşırıqlarını göstərir.
+    const h = S.SKM ? modeObjs() : '';
+    el.hidden = !h;
+    if (h) {
+      el.classList.toggle('sm', small());
+      el.innerHTML = h;
+    }
     return;
   }
   el.hidden = false;
@@ -469,7 +485,7 @@ $('objs').addEventListener('click', () => {
     renderObjs();
   }
 });
-function spawnNear(team, type, tx, ty) {
+export function spawnNear(team, type, tx, ty) {
   tx = Math.max(1, Math.min(MW - 2, Math.round(tx)));
   ty = Math.max(1, Math.min(MH - 2, Math.round(ty)));
   const p = pass(tx, ty) ? [tx, ty] : nearestFree(tx, ty, tx, ty) || [tx, ty];
@@ -843,6 +859,7 @@ function setup(M, custom, mapId) {
   S.matchSeed = (Math.random() * 2147483647) | 0;
   seedRand(S.matchSeed);
   S.SKM = !M && mapId !== 'tut';
+  S.MODE = S.SKM ? nextMode : 'pts';
   S.ents = [];
   byId.clear();
   S.nid = 1;
@@ -899,12 +916,15 @@ function setup(M, custom, mapId) {
     addB(0, 'refinery', S.PB[0], S.PB[1] + 4);
     for (let i = 0; i < 3; i++) addU(0, 'rifle', (S.PB[0] + 4 + i * 0.8) * T, (S.PB[1] + 3.5) * T);
     addU(0, 'tank', (S.PB[0] + 5) * T, (S.PB[1] + 5) * T);
-    addB(1, 'hq', S.EB[0], S.EB[1]);
-    addB(1, 'power', S.EB[0] + 4, S.EB[1]);
-    addB(1, 'refinery', S.EB[0], S.EB[1] + 4);
-    addB(1, 'barracks', S.EB[0] + 4, S.EB[1] + 3);
-    for (let i = 0; i < 3; i++) addU(1, 'rifle', (S.EB[0] + 5 + i) * T, (S.EB[1] + 7) * T);
-    addU(1, 'rocket', (S.EB[0] + 7) * T, (S.EB[1] + 6) * T);
+    // Müdafiə rejimində düşmən bazası yoxdur: ordu dalğalarla gəlir (modes.js).
+    if (S.MODE !== 'waves') {
+      addB(1, 'hq', S.EB[0], S.EB[1]);
+      addB(1, 'power', S.EB[0] + 4, S.EB[1]);
+      addB(1, 'refinery', S.EB[0], S.EB[1] + 4);
+      addB(1, 'barracks', S.EB[0] + 4, S.EB[1] + 3);
+      for (let i = 0; i < 3; i++) addU(1, 'rifle', (S.EB[0] + 5 + i) * T, (S.EB[1] + 7) * T);
+      addU(1, 'rocket', (S.EB[0] + 7) * T, (S.EB[1] + 6) * T);
+    }
   } else {
     for (const [t, dx, dy] of M.pbld) forceB(0, t, S.PB[0] + dx, S.PB[1] + dy);
     for (const [x, y] of M.vip || []) {
@@ -931,6 +951,8 @@ function setup(M, custom, mapId) {
     if (mapId === 'tut') Object.assign(S.AI, { noBuild: true, noAttack: true, noTrain: true });
   }
   if (M) Object.assign(S.AI, M.ai || {});
+  if (S.SKM) modeSetup();
+  else S.WV = null;
   computeVis();
 }
 export function theme(di) {
@@ -965,7 +987,8 @@ export function begin(M, custom, mapId) {
   renderObjs();
   wxStart();
 }
-function start(di, fi, mapId) {
+function start(di, fi, mapId, mode) {
+  pickMode(mode);
   S.MS = null;
   S.CUSTOM = null;
   S.cine = null;
@@ -979,7 +1002,13 @@ function start(di, fi, mapId) {
   begin(null, null, mapId);
   const mm = MAPS.find(q => q.id === mapId);
   $('facSub').textContent = mm.n + ' · ' + (['Asan', 'Normal', 'Çətin'][di] || '');
-  toast(mm.n + ': ' + FAC[S.fac[1]].n + ' bazasını məhv et.');
+  toast(
+    mm.n +
+      ' · ' +
+      MODES[S.MODE].n +
+      ': ' +
+      (S.MODE === 'pts' ? FAC[S.fac[1]].n + ' bazasını məhv et.' : MODES[S.MODE].d)
+  );
   if (S.PTS.length)
     setTimeout(() => {
       if (S.running && !S.MS && S.time < 20)
@@ -993,7 +1022,8 @@ function start(di, fi, mapId) {
       toast('Toplayıcı nefti emal zavoduna daşıyır. Kazarma tik, ordu qur.');
   }, 3200);
 }
-function startCustom(map, di, fi) {
+function startCustom(map, di, fi, mode) {
+  pickMode(mode);
   S.MS = null;
   S.CUSTOM = map;
   S.cine = null;
@@ -1003,7 +1033,7 @@ function startCustom(map, di, fi) {
   theme(di);
   $('facSub').textContent = 'Xüsusi xəritə · ' + (['Asan', 'Normal', 'Çətin'][di] || '');
   begin(null, map);
-  toast('Xüsusi xəritə: düşmən bazasını məhv et.');
+  toast('Xüsusi xəritə · ' + MODES[S.MODE].n + ': ' + MODES[S.MODE].d);
 }
 function tryLandscape() {
   try {
@@ -1098,6 +1128,7 @@ export const api = {
   },
   onResult: null,
   onMission: null,
+  MODES: Object.entries(MODES).map(([id, m]) => ({ id, n: m.n, d: m.d })),
   MAPS: MAPS.map(m => ({ id: m.id, n: m.n, d: m.d, nav: !m.nonav })),
   mapPreview,
   setOpts,
@@ -1155,6 +1186,12 @@ export const api = {
     },
     get AI() {
       return S.AI;
+    },
+    get MODE() {
+      return S.MODE;
+    },
+    get WV() {
+      return S.WV;
     },
     reveal: v => {
       S.REVEAL = v;

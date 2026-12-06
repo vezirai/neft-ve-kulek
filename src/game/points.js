@@ -53,7 +53,11 @@ export function updPts(dt) {
         ping(p.x, p.y);
       }
     }
-    if (p.own >= 0 && S.P[p.own]) S.P[p.own].credits += p.inc * dt * (p.own === 1 ? S.AI.inc : 1);
+    if (p.own >= 0 && S.P[p.own]) {
+      const v = p.inc * dt * (p.own === 1 ? S.AI.inc : 1);
+      S.P[p.own].credits += v;
+      S.P[p.own].oil += v; // nöqtələr də neft hasilatıdır (Neft yarışı)
+    }
   }
 }
 export function drawPts(c, t) {

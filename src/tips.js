@@ -21,5 +21,8 @@ export const TIPS = [
   'Taxta sandıq hər 4 saatdan bir Təchizat bölməsində pulsuzdur.',
   'Şərəf nişanı qələbələrdən gəlir: çətin rejimdə hər qələbə 3 nişan verir.',
   'Kampaniya missiyasını ilk dəfə keçəndə 10 almaz qazanırsan.',
-  'Hər yeni rütbə almaz və şərəf nişanı ilə mükafatlanır.'
+  'Hər yeni rütbə almaz və şərəf nişanı ilə mükafatlanır.',
+  'Müdafiə rejimində dalğalar üç tərəfdən gəlir: bazanı hər tərəfdən qoru.',
+  'Neft yarışında bayraqlı nöqtələrin gəliri də neft hesab olunur.',
+  'Qərargahı qoru rejimində Qərargahını itirsən, ordun qalsa da uduzursan.'
 ];
