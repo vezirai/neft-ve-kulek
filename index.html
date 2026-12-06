@@ -16,6 +16,53 @@
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
+    <svg class="symbol-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <!-- Codex-in UI nümunəsindən ikonlar (ui-preview/index.html) -->
+      <defs>
+        <symbol id="i-wind" viewBox="0 0 24 24">
+          <path d="M12 12v10M12 12 7 2M12 12l10 1M12 12l-8 7" />
+          <circle cx="12" cy="12" r="2" />
+        </symbol>
+        <symbol id="i-hangar" viewBox="0 0 24 24">
+          <path d="M3 21V8l9-5 9 5v13M7 21V11h10v10M3 21h18M7 15h10M7 18h10" />
+        </symbol>
+        <symbol id="i-map" viewBox="0 0 24 24">
+          <path d="m3 5 6-2 6 3 6-2v16l-6 2-6-3-6 2zM9 3v16M15 6v16" />
+        </symbol>
+        <symbol id="i-army" viewBox="0 0 24 24">
+          <circle cx="9" cy="7" r="3" />
+          <path d="M2 21v-3a7 7 0 0 1 14 0v3M17 4a3 3 0 0 1 0 6M18 13c3 1 4 3 4 6v2" />
+        </symbol>
+        <symbol id="i-box" viewBox="0 0 24 24">
+          <path d="m3 7 9-4 9 4v13l-9 3-9-3zM3 7l9 4 9-4M12 11v12M7 5l10 4v5" />
+        </symbol>
+        <symbol id="i-medal" viewBox="0 0 24 24"><path d="m5 3 7 5 7-5M5 9l7 5 7-5M5 15l7 5 7-5" /></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24">
+          <path d="m9 3-1 3-3 1-2 4 2 2 1 4 3 1 2 3h4l1-3 3-1 2-4-2-2-1-4-3-1-2-3z" />
+          <circle cx="12" cy="12" r="3" />
+        </symbol>
+        <symbol id="i-target" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="7" />
+          <circle cx="12" cy="12" r="2" />
+          <path d="M12 1v5M12 18v5M1 12h5M18 12h5" />
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8z" /></symbol>
+        <symbol id="i-coin" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="6" />
+          <path d="M12 8v8M10 9h3a2 2 0 0 1 0 4h-2a2 2 0 0 0 0 3h3" />
+        </symbol>
+        <symbol id="i-trophy" viewBox="0 0 24 24">
+          <path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v3a4 4 0 0 0 4 4M17 5h4v3a4 4 0 0 1-4 4M12 15v6M8 21h8" />
+        </symbol>
+        <symbol id="i-expand" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" /></symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24">
+          <path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6zM8 12l3 3 5-6" />
+        </symbol>
+        <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" /></symbol>
+      </defs>
+    </svg>
+
     <div id="intro">
       <canvas id="introCv"></canvas>
       <div class="lb t"></div>
@@ -38,141 +85,97 @@
       <p class="ver">Versiya 1.2 · Səsi açmağı unutma</p>
     </section>
 
-    <section id="menuScr" class="screen hg" hidden>
-      <canvas id="hgCv" aria-hidden="true"></canvas>
-      <header class="hgTop">
-        <button id="hgProf" class="prof" type="button">
-          <span class="av"
-            ><svg viewBox="0 0 24 24">
-              <path
-                d="M12 2.5l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.7 6.2 20l1.4-6.4L2.7 9.2l6.5-.7z"
-                fill="currentColor"
-              /></svg></span
-          ><span><b id="hgName">Komandir</b><small id="hgRank">Əsgər</small></span>
-        </button>
-        <div class="pill" title="Kubok">
-          <svg viewBox="0 0 24 24">
-            <path d="M7 3h10v6a5 5 0 0 1-10 0z" fill="#f2b84b" />
-            <path
-              d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3"
-              fill="none"
-              stroke="#f2b84b"
-              stroke-width="2"
-            />
-            <path d="M10 14h4v3h-4zM7 19h10v2H7z" fill="#c98f22" />
-          </svg>
-          <div class="kubw">
-            <b id="hgKub">0</b><span class="kbar"><i id="hgKubF"></i></span><small id="hgKubN"></small>
-          </div>
+    <section id="menuScr" class="screen hg" data-faction="green" hidden>
+      <canvas id="hgCv" aria-hidden="true" hidden></canvas>
+      <div class="hangar-art" aria-hidden="true"></div>
+      <div class="ambient" aria-hidden="true"></div>
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-emblem"
+            ><svg><use href="#i-wind" /></svg
+          ></span>
+          <span
+            ><strong>NEFT VƏ KÜLƏK</strong><small>XƏZƏR SAHİLİ <span>·</span> 2049</small></span
+          >
         </div>
-        <span class="sp"></span>
-        <div class="pill" title="Qızıl">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="10" fill="#f2b84b" />
-            <circle cx="12" cy="12" r="7.2" fill="none" stroke="#b9791a" stroke-width="1.5" />
-            <path
-              d="M8 16v-3.5a4 4 0 0 1 8 0V16M12 7v9"
-              fill="none"
-              stroke="#6b4210"
-              stroke-width="2"
-              stroke-linecap="round"
-            /></svg
-          ><b id="hgGold">0</b>
+        <div class="player-bar panel">
+          <button id="hgProf" class="profile" type="button">
+            <svg class="gold"><use href="#i-medal" /></svg
+            ><span><b id="hgName">Komandir</b><small id="hgRank">Əsgər</small></span>
+          </button>
+          <span class="player-stat kub" title="Kubok">
+            <svg><use href="#i-trophy" /></svg><b id="hgKub">0</b>
+            <span class="kbar"><i id="hgKubF"></i></span><small id="hgKubN"></small>
+          </span>
+          <span class="player-stat" title="Qızıl"
+            ><svg><use href="#i-coin" /></svg><b id="hgGold">0</b></span
+          >
+          <button id="bSet" class="icon-button" type="button" aria-label="Parametrlər">
+            <svg><use href="#i-settings" /></svg>
+          </button>
         </div>
-        <button id="bSet" class="ib2" type="button" aria-label="Parametrlər">
-          <svg viewBox="0 0 24 24">
-            <path
-              fill="currentColor"
-              d="M19.4 13a7.7 7.7 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4L10.6 6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.7 7.7 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"
-              transform="translate(-1 0)"
-            />
-          </svg>
-        </button>
       </header>
-      <nav class="hgSide" aria-label="Rejimlər">
-        <button id="bCamp" type="button">
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linejoin="round"
-            />
-            <path d="M9 3v15M15 6v15" stroke="currentColor" stroke-width="1.8" /></svg
-          >Kampaniya
+      <nav class="main-nav" aria-label="Əsas menyu">
+        <button class="nav-item active" type="button" aria-current="page">
+          <svg><use href="#i-hangar" /></svg><span>Anqar</span><small>01</small>
         </button>
-        <button id="bTut" type="button">
-          <svg viewBox="0 0 24 24">
-            <path d="M12 4 2 9l10 5 10-5z" fill="currentColor" />
-            <path
-              d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-            />
-            <path d="M21 9v6" stroke="currentColor" stroke-width="1.8" /></svg
-          >Təlim
+        <button id="bCamp" class="nav-item" type="button">
+          <svg><use href="#i-map" /></svg><span>Kampaniya</span><small>02</small>
         </button>
-        <button id="bEd" type="button">
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M4 20h4L19 9l-4-4L4 16z"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linejoin="round"
-            />
-            <path d="M13 7l4 4" stroke="currentColor" stroke-width="1.8" /></svg
-          >Redaktor
+        <button id="bTroops" class="nav-item" type="button">
+          <svg><use href="#i-army" /></svg><span>Qoşunlar</span><small>03</small><i class="dotN" hidden></i>
         </button>
-        <button id="bReplay" type="button">
-          <svg viewBox="0 0 24 24">
-            <rect
-              x="3"
-              y="5"
-              width="18"
-              height="14"
-              rx="2"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-            />
-            <path d="M10 9v6l5-3z" fill="currentColor" /></svg
-          >Giriş
+        <button id="bShop" class="nav-item" type="button">
+          <svg><use href="#i-box" /></svg><span>Təchizat</span><small>04</small><i class="dotN" hidden></i>
+        </button>
+        <div class="nav-rule"></div>
+        <button id="bTut" class="nav-item subtle" type="button">
+          <svg><use href="#i-shield" /></svg><span>Təlim</span>
         </button>
       </nav>
-      <div class="hgUnit" id="hgUnit"><b id="hgUN"></b><small id="hgUL"></small></div>
-      <footer class="hgBot">
-        <button id="bShop" class="hgB" type="button">
-          <span class="dotN" hidden></span
-          ><svg viewBox="0 0 24 24">
-            <path d="M4 9h16l-1.4 10.2a2 2 0 0 1-2 1.8H7.4a2 2 0 0 1-2-1.8z" fill="currentColor" />
-            <path d="M8 9V7a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" stroke-width="2" /></svg
-          >Mağaza
+      <div class="view hangar-view">
+        <div class="chapter-label">
+          <span class="tiny-line"></span>
+          <p>ƏMƏLİYYAT MƏRKƏZİ</p>
+          <h1>Fırtınadan<br />əvvəlki sükut.</h1>
+          <p class="chapter-desc">Xəzərin gələcəyi sənin əlindədir.</p>
+        </div>
+        <button id="hgUnit" class="vehicle-marker" type="button" aria-label="Seçilmiş qoşun">
+          <span></span><small>SEÇİLMİŞ QOŞUN · <em id="hgUL"></em></small><b id="hgUN"></b>
         </button>
-        <button id="bTroops" class="hgB" type="button">
-          <span class="dotN" hidden></span
-          ><svg viewBox="0 0 24 24">
-            <rect
-              x="3"
-              y="4"
-              width="8"
-              height="11"
-              rx="1.5"
-              fill="currentColor"
-              opacity=".55"
-              transform="rotate(-8 7 10)"
-            />
-            <rect x="9" y="6" width="9" height="13" rx="1.5" fill="currentColor" />
-            <path
-              d="M13.5 10l1 2.2 2.3.2-1.8 1.5.6 2.3-2.1-1.3-2 1.3.6-2.3-1.8-1.5 2.3-.2z"
-              fill="#0b0f14"
-            /></svg
-          >Qoşunlar
-        </button>
-        <div class="chests" id="hgChests" aria-label="Sandıqlar"></div>
-        <button id="bSk" class="fight" type="button"><b>DÖYÜŞ</b><small>Süni intellektə qarşı</small></button>
+        <div class="hero-bottom">
+          <div class="supplies-preview">
+            <div class="eyebrow">TƏCHİZAT ANBARI</div>
+            <div class="chest-row" id="hgChests" aria-label="Sandıqlar"></div>
+          </div>
+          <button id="hgFac" class="faction-card panel" type="button">
+            <svg class="faction-icon"><use href="#i-wind" /></svg
+            ><span
+              ><small>SƏNİN TƏRƏFİN</small><b class="faction-name">YAŞIL CƏBHƏ</b><em>Tərəfi dəyiş</em></span
+            ><span class="chevrons">⌃<br />⌄</span>
+          </button>
+          <button id="bSk" class="primary battle-cta" type="button">
+            <span>DÖYÜŞƏ BAŞLA</span><small>Süni intellektə qarşı</small><svg><use href="#i-target" /></svg>
+          </button>
+        </div>
+      </div>
+      <footer class="lobby-footer">
+        <span class="prototype-label">ERKƏN VERSİYA</span>
+        <span class="footer-location"><span></span> BAKI · 40°22′ N 49°50′ E</span>
+        <div>
+          <button id="hgTut2" class="shortOnly" type="button">
+            <svg><use href="#i-shield" /></svg><span class="ftxt">TƏLİM</span>
+          </button>
+          <button id="bEd" type="button">
+            <svg><use href="#i-edit" /></svg><span class="ftxt">REDAKTOR</span>
+          </button>
+          <button id="bReplay" type="button">
+            <svg><use href="#i-play" /></svg><span class="ftxt">GİRİŞ</span>
+          </button>
+          <button id="hgFull" type="button" aria-label="Tam ekran">
+            <svg><use href="#i-expand" /></svg>
+          </button>
+        </div>
       </footer>
     </section>
     <section id="trScr" class="mscr" hidden>

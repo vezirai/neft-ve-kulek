@@ -18,6 +18,8 @@ import '@fontsource/nunito-sans/latin-ext-800.css';
 
 import './styles/style.css';
 import './styles/meta.css';
+import './styles/hangar.css';
+import './styles/hangar-fix.css';
 
 // Sıra vacibdir: app.js Intro, Game və Meta-dan istifadə edir.
 import './intro.js';

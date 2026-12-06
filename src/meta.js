@@ -238,7 +238,8 @@ window.Meta = (() => {
     c.restore();
   }
   function hgDraw(now) {
-    if ($('menuScr').hidden) {
+    // Codex-in anqar dizaynında fon şəkildir; köhnə pyedestal karuseli yalnız canvas görünəndə çəkilir.
+    if ($('menuScr').hidden || cv.hidden) {
       raf = 0;
       return;
     }
@@ -301,10 +302,6 @@ window.Meta = (() => {
       c.restore();
       slots3.push({ k, x, y, r, main });
     }
-    const L = $('hgUnit');
-    if (v[0]) {
-      L.style.top = cy + rx * 0.42 + 'px';
-    }
   }
   function hgRefresh() {
     const ri = rankIx(S.kub),
@@ -315,7 +312,10 @@ window.Meta = (() => {
     $('hgGold').textContent = S.gold;
     $('hgKubF').style.width = (nx ? ((S.kub - RANKS[ri][0]) / (nx[0] - RANKS[ri][0])) * 100 : 100) + '%';
     $('hgKubN').textContent = nx ? 'Növbəti: ' + nx[1] + ' · ' + nx[0] : 'Ən yüksək rütbə';
-    const f = deckView()[0];
+    const f = deckView()[0],
+      iron = S.fac === 1;
+    $('menuScr').dataset.faction = iron ? 'iron' : 'green';
+    $('hgFac').querySelector('.faction-name').textContent = iron ? 'DƏMİR BİRLİK' : 'YAŞIL CƏBHƏ';
     $('hgUN').textContent = Game.U[f].n;
     $('hgUL').textContent = 'Səviyyə ' + lvOf(f) + ' · ' + RN[RAR[f]];
     const nUp = ORDER.filter(canUp).length,
@@ -334,7 +334,7 @@ window.Meta = (() => {
     for (let i = 0; i < 4; i++) {
       const s = S.chests[i];
       if (!s) {
-        h += `<button class="slot empty" data-i="${i}" type="button">Boş yer</button>`;
+        h += `<button class="chest empty" data-i="${i}" type="button"><span>Boş yer</span><small>Döyüşdə qazan</small></button>`;
         continue;
       }
       const c = CH[s.t];
@@ -352,7 +352,7 @@ window.Meta = (() => {
           cl = 'run';
         }
       }
-      h += `<button class="slot ${cl}" data-i="${i}" type="button" aria-label="${c.n}">${chestSVG(s.t)}<em>${st}</em></button>`;
+      h += `<button class="chest ${cl}" data-i="${i}" type="button" aria-label="${c.n}">${chestSVG(s.t)}<span>${c.n}</span><small>${cl === 'ready' ? 'AÇMAĞA HAZIR' : st}</small></button>`;
     }
     if (box.dataset.h !== h) {
       box.dataset.h = h;
@@ -788,9 +788,21 @@ window.Meta = (() => {
     };
     $('shScr').addEventListener('click', onShop);
     $('hgChests').addEventListener('click', e => {
-      const b = e.target.closest('.slot');
+      const b = e.target.closest('[data-i]');
       if (b) onSlot(+b.dataset.i);
     });
+    $('hgUnit').onclick = openTroops;
+    $('hgTut2').onclick = () => $('bTut').click();
+    $('hgFac').onclick = () => {
+      S.fac = S.fac === 1 ? 0 : 1;
+      save();
+      if (Game.setFac) Game.setFac(S.fac);
+      hgRefresh();
+    };
+    $('hgFull').onclick = () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen?.().catch(() => {});
+    };
     $('hgProf').onclick = () => {
       const ri = rankIx(S.kub);
       const d = dlg(
