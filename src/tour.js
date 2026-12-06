@@ -69,7 +69,7 @@ const STEPS = [
     t: ['#hgFac'],
     p: 'explain',
     h: 'Nişan və bayraq',
-    x: 'Bu kart hələ boşdur? Təchizatda bir kolleksiyanın istənilən <b>görünüşünü</b> alsan, onun <b>nişanı</b> açılır. Nişanı <b>taxanda</b> burada kolleksiyanın <b>bayrağı</b> görünür, döyüşdə isə Qərargahının yanında dalğalanır.'
+    x: 'Bu kartın fonunda <b>bayraq</b> da ola bilər. Təchizatda bir kolleksiyanın istənilən <b>görünüşünü</b> alsan, onun <b>nişanı</b> açılır. Nişanı <b>taxanda</b> burada kolleksiyanın <b>bayrağı</b> görünür, döyüşdə isə Qərargahının yanında dalğalanır.'
   },
   {
     t: ['#bSet', '#tourHelp'],
