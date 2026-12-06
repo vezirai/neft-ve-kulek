@@ -49,6 +49,7 @@ import { aiInit, aiTarget, aiThink, fireSuper, sellB, updSpecials } from './ai.j
 import { computeVis, seen } from './vision.js';
 import { drawUnit, render, renderMini, updFx } from './draw.js';
 import { DESC, buildUI, drawIcon, onBtn, placeCtx, refreshUI, toast } from './ui.js';
+import { initGroups, renderGroups, resetGroups } from './groups.js';
 import { center, clampCam, click, g } from './input.js';
 import { MUS, OPT, ac, audioInit, musG, nb, sfx, sfxG, voG } from './audio.js';
 
@@ -608,6 +609,7 @@ function endCine() {
     }, 2200);
 }
 $('cine').addEventListener('click', endCine);
+initGroups();
 export function drawWeather(t) {
   if (S.WX.night) {
     if (!S.nightC) S.nightC = document.createElement('canvas');
@@ -854,6 +856,7 @@ function loop(now) {
   if (S.uiT <= 0) {
     S.uiT = 0.1;
     refreshUI();
+    renderGroups();
   }
   S.miniTT -= dt;
   if (S.miniTT <= 0) {
@@ -1044,6 +1047,7 @@ export function begin(M, custom, mapId) {
   S.last = performance.now();
   S.acc = 0;
   if (!was) requestAnimationFrame(loop);
+  resetGroups();
   refreshUI();
   renderObjs();
   wxStart();

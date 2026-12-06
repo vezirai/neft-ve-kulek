@@ -66,6 +66,12 @@ const STEPS = [
     x: '<b>Yaşıl Cəbhə</b> küləyə, dronlara və lazerə güvənir. <b>Dəmir Birlik</b> isə ağır texnikaya, alova və gizli neft minalarına. Tərəfi buradan istənilən vaxt dəyişə bilərsən.'
   },
   {
+    t: ['#hgFac'],
+    p: 'explain',
+    h: 'Nişan və bayraq',
+    x: 'Bu kart hələ boşdur? Təchizatda bir kolleksiyanın istənilən <b>görünüşünü</b> alsan, onun <b>nişanı</b> açılır. Nişanı <b>taxanda</b> burada kolleksiyanın <b>bayrağı</b> görünür, döyüşdə isə Qərargahının yanında dalğalanır.'
+  },
+  {
     t: ['#bSet', '#tourHelp'],
     p: 'explain',
     h: 'Parametrlər və kömək',
@@ -75,7 +81,7 @@ const STEPS = [
     t: ['#bTut', '#hgTut2'],
     p: 'salute',
     h: 'Döyüş təlimi',
-    x: 'Anqar budur. Döyüş meydanında isə nöqtə tutmağı, baza qurmağı, ordu hazırlamağı və hücumu <b>3 dəqiqəlik təlimdə</b> öyrədəcəyəm. İndi başlayaq?',
+    x: 'Anqar budur. Döyüş meydanında isə nöqtə tutmağı, baza qurmağı, ordu hazırlamağı, qrup yaratmağı və hücumu <b>3 dəqiqəlik təlimdə</b> öyrədəcəyəm. İndi başlayaq?',
     last: true
   }
 ];

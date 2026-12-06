@@ -97,6 +97,14 @@ const TUT_STEPS = [
     check: () => S.sel.some(e => e.cat === 'u' && e.team === 0)
   },
   {
+    txt: 'Seçilmiş əsgərin ətrafındakı <b>yumşaq yaşıl dairə</b> onun atəş məsafəsidir: düşmən bu dairəyə girəndə onu vurur. Müdafiə binasını yerləşdirəndə də onun dairəsi görünür.',
+    btn: 'Anladım',
+    hand: () => {
+      const u = S.sel.find(e => e.cat === 'u' && e.team === 0 && !e.dead);
+      return u ? { w: { x: u.x, y: u.y } } : null;
+    }
+  },
+  {
     txt: 'Əla! İndi bayraqlı <b>B nöqtəsinə</b> toxun. Seçilmiş əsgərlər ora gedəcək.',
     hand: () => {
       const p = S.PTS.find(q => q.L === 'B');
@@ -144,10 +152,20 @@ const TUT_STEPS = [
     check: () => S.ents.filter(e => !e.dead && e.team === 0 && e.type === 'rifle').length >= TUT.r0 + 3
   },
   {
-    txt: 'Düşmən postu şimal-qərbdədir. Sağdakı <b>Hamısı</b> düyməsinə bas, sonra <b>düşmən kazarmasına</b> toxun. Bütün ordu hücuma keçəcək!',
+    txt: 'Ordunu <b>qrupa</b> yığaq. Sağdakı <b>Hamısı</b> düyməsinə bas, sonra kiçik xəritənin yanında çıxan <b>+ Qrup</b> panelinə toxun. Qrupun paneli onun bölmələrini, sayını və ümumi canını göstərir.',
     hand: () => {
+      const add = document.querySelector('#groups .grp.add');
+      return add ? { el: add } : { el: $('aAll') };
+    },
+    check: () => S.groups && S.groups.some(g => g.length)
+  },
+  {
+    txt: 'Qrup hazırdır! Düşmən postu şimal-qərbdədir. Yuxarıdakı <b>qrup panelinə</b> toxun (bütün qrup seçilir), sonra <b>düşmən kazarmasına</b> toxun. <b>İki dəfə</b> toxunsan kamera qrupa gedir, <b>basıb saxlasan</b> qrup indiki seçimlə yenilənir.',
+    hand: () => {
+      const g = document.querySelector('#groups .grp:not(.add)');
+      if (g && !g.classList.contains('on')) return { el: g };
       const arm = S.ents.filter(q => !q.dead && q.team === 0 && q.cat === 'u' && q.type !== 'harv').length;
-      if (S.sel.filter(q => q.cat === 'u').length < arm) return { el: $('aAll') };
+      if (!g && S.sel.filter(q => q.cat === 'u').length < arm) return { el: $('aAll') };
       const e = S.ents.find(q => !q.dead && q.team === 1 && q.cat === 'b');
       return e ? { w: { x: e.x, y: e.y } } : null;
     },

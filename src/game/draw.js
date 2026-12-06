@@ -1073,6 +1073,28 @@ function drawSea(t, x0, y0, x1, y1) {
       }
     }
 }
+/**
+ * Atış məsafəsi: yerdə yumşaq sahə (mərkəzdən kənara qalınlaşır) və nazik kənar xətti. Dünya koordinatında
+ * çəkilir, izometrik matrislə 2:1 ellips olur. R — mərkəzdən (bölmə/bina ölçüsü ilə, edgeDist-ə uyğun).
+ */
+function drawRange(x, y, R, k = 1) {
+  const g = ctx.createRadialGradient(x, y, R * 0.55, x, y, R);
+  g.addColorStop(0, 'rgba(120,255,190,0)');
+  g.addColorStop(0.85, `rgba(120,255,190,${0.1 * k})`);
+  g.addColorStop(1, `rgba(120,255,190,${0.16 * k})`);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = `rgba(150,255,205,${0.42 * k})`;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+}
+const rangeR = e => {
+  const d = e.cat === 'u' ? U[e.type] : B[e.type];
+  if (!d || !d.range) return 0;
+  return d.range * T + (e.cat === 'u' ? e.r || 0 : (Math.max(e.w, e.h) * T) / 2);
+};
 export function render(t) {
   ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
   ctx.fillStyle = '#05070a';
@@ -1105,6 +1127,9 @@ export function render(t) {
       drawProp(ctx, q);
     }
   drawPts(ctx, t);
+  // Seçilmiş öz bölmələrin və müdafiə binalarının atış məsafəsi (çox seçiləndə solğun: üst-üstə düşür).
+  const ranged = S.sel.filter(e => e.team === 0 && !e.dead && rangeR(e));
+  for (const e of ranged) drawRange(e.x, e.y, rangeR(e), ranged.length > 6 ? 0.45 : 1);
   const selSet = new Set(S.sel);
   // Dərinlik: izometrikdə arxada olan (x + y kiçik) əvvəl çəkilir.
   const depth = e => e.x + e.y;
@@ -1225,6 +1250,9 @@ export function render(t) {
       maxhp: 1,
       bt: 1
     };
+    ctx.globalAlpha = 1;
+    if (d.range) drawRange((tx + d.w / 2) * T, (ty + d.h / 2) * T, rangeR(ghost));
+    ctx.globalAlpha = 0.55;
     if (!drawBuildingSprite(ctx, ghost, t)) drawBuilding(ctx, ghost, t);
     ctx.globalAlpha = 1;
     for (let y = 0; y < d.h; y++)

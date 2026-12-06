@@ -24,5 +24,9 @@ export const TIPS = [
   'Hər yeni rütbə almaz və şərəf nişanı ilə mükafatlanır.',
   'Müdafiə rejimində dalğalar üç tərəfdən gəlir: bazanı hər tərəfdən qoru.',
   'Neft yarışında bayraqlı nöqtələrin gəliri də neft hesab olunur.',
+  'Seçilmiş bölmənin ətrafındakı yaşıl dairə onun atəş məsafəsidir.',
+  'Bölmələri seçib mini-xəritənin yanındakı "+ Qrup" panelinə toxun: qrupu bir toxunuşla seçirsən (klaviaturada Ctrl + 1..5).',
+  'Qrup panelinə iki dəfə toxunsan kamera qrupa gedir; basıb saxlasan qrup indiki seçimlə yenilənir.',
+  'Mağazada bir kolleksiyanın görünüşünü alsan, nişanı açılır: taxanda anqarda və Qərargahın yanında bayrağı görünür.',
   'Qərargahı qoru rejimində Qərargahını itirsən, ordun qalsa da uduzursan.'
 ];

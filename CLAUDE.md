@@ -148,6 +148,11 @@ npm run apk       # Android debug APK (Capacitor); -- --install: USB ilə qoşul
 - **Oynanış qaydaları (istifadəçinin qərarı)**: bölmələr yalnız əsas **Qərargahın** yanında sağalır (hər bina öz bölməsini
   sağaltmır); "Geri çək" seçilmişləri Qərargaha aparır. Binanın əmrləri binanın üstündəki menyudadır (`#bCtx`, hər binaya
   öz seçimləri). Bina köçürmə pulsuzdur, bina yeni yerdə tikinti vaxtının yarısı ərzində qalxır və bu vaxt işləmir.
+- **Ordu qrupları** (`src/game/groups.js`, `#groups`): mini-xəritənin sağında 5 kiçik panel (sıra) (nömrə, əsas
+  bölmənin ikonu, say, ümumi can). Toxun — seç, iki dəfə — kamera, basıb saxla — indiki seçimlə yenilə (seçim yoxdursa
+  sil), "+ Qrup" — seçilmişlərdən yarat; klaviatura 1..5 / Ctrl+1..5. `S.groups` yalnız UI-dır (hash-ə düşmür).
+  **Atəş məsafəsi**: seçilmiş öz bölmə/binanın ətrafında yumşaq yaşıl dairə, müdafiə binası yerləşdiriləndə də
+  (`draw.js` → `drawRange`). Hər ikisi döyüş təlimində və yükləmə məsləhətlərindədir; nişan/bayraq qaydası anqar brifinqində.
 - **Valyutalar** (`meta.js`): qızıl (gündəlik), **Şərəf nişanı** (yalnız oynayaraq: qələbə, rütbə, kampaniya;
   Komandir sandığı alınır), **Almaz** (dəyərli: indi rütbə və kampaniyadan, gələcəkdə həqiqi pulla; Əfsanəvi sandıq
   və Paketlər). İkonlar `index.html`-də rəngli simvollardır (`#cur-gold`, `#cur-honor`, `#cur-gem`). Döyüşün içindəki
