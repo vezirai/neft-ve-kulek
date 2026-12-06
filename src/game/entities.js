@@ -1,0 +1,183 @@
+/* Bölmə və binaların yaradılması. */
+
+import { B, U, UT } from './data/rules.js';
+import * as Voice from './voice.js';
+import { frand, rand } from './rng.js';
+import { S } from './state.js';
+import { I, ROM, T, byId, nameOf, occ, pass } from './core.js';
+import { toast } from './ui.js';
+
+export function mkPlayer(team, c) {
+  return {
+    team,
+    tier: 1,
+    tup: null,
+    sup: 0,
+    noH: 0,
+    credits: c,
+    pow: 0,
+    use: 0,
+    bq: null,
+    q: { barracks: [], factory: [], shipyard: [] },
+    shown: c
+  };
+}
+export function recalcPower() {
+  for (const p of S.P) {
+    p.pow = 0;
+    p.use = 0;
+  }
+  for (const e of S.ents)
+    if (e.cat === 'b' && !e.dead) {
+      const v = e.type === 'power' && S.fac[e.team] === 'green' ? 25 : B[e.type].pow;
+      if (v > 0) S.P[e.team].pow += v;
+      else S.P[e.team].use -= v;
+    }
+  const p0 = S.P[0];
+  if (p0) {
+    const low = p0.use > p0.pow;
+    if (low && !p0.lowPow && S.running) Voice.say('low_power');
+    p0.lowPow = low;
+  }
+}
+export function addB(team, type, tx, ty, anim) {
+  const d = B[type],
+    e = {
+      id: S.nid++,
+      cat: 'b',
+      team,
+      type,
+      tx,
+      ty,
+      w: d.w,
+      h: d.h,
+      x: (tx + d.w / 2) * T,
+      y: (ty + d.h / 2) * T,
+      hp: d.hp,
+      maxhp: d.hp,
+      cool: 0,
+      ta: Math.PI * 0.75,
+      scan: 0,
+      bt: anim ? 0 : 1,
+      r: (Math.max(d.w, d.h) * T) / 2,
+      tg: 0
+    };
+  S.ents.push(e);
+  byId.set(e.id, e);
+  if (!d.mine) for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) occ[I(tx + x, ty + y)] = e.id;
+  if (!d.mine)
+    for (const u of S.ents)
+      if (
+        u.cat === 'u' &&
+        !u.dead &&
+        u.x > tx * T - 4 &&
+        u.x < (tx + d.w) * T + 4 &&
+        u.y > ty * T - 4 &&
+        u.y < (ty + d.h) * T + 4
+      ) {
+        const f = nearestFree((u.x / T) | 0, (u.y / T) | 0, (u.x / T) | 0, (u.y / T) | 0);
+        if (f) {
+          u.x = f[0] * T + 16;
+          u.y = f[1] * T + 16;
+          u.path = [];
+        }
+      }
+  if (type === 'refinery') {
+    const dk = dock(e),
+      h = addU(team, 'harv', dk[0], dk[1]);
+    h.order = { t: 'harvest' };
+    h.hs = 'seek';
+  }
+  recalcPower();
+  if (type === 'super') {
+    S.P[team].sup = 0;
+    if (team === 1 && S.running) toast('Düşmən super silah tikdi! Onu dağıtmağa çalış.', 'bad');
+    if (team === 1 && S.running) Voice.say('enemy_superweapon');
+  }
+  return e;
+}
+export function addU(team, type, x, y) {
+  const d = U[type],
+    e = {
+      id: S.nid++,
+      cat: 'u',
+      team,
+      type,
+      x,
+      y,
+      a: -Math.PI / 2,
+      ta: -Math.PI / 2,
+      hp: d.hp,
+      maxhp: d.hp,
+      r: d.r,
+      path: [],
+      order: { t: type === 'harv' ? 'harvest' : 'idle' },
+      hs: 'seek',
+      cargo: 0,
+      cool: rand() * 0.5,
+      scanT: rand() * 0.5,
+      repath: 0,
+      guard: { x, y },
+      stuck: 0,
+      prog: 0,
+      lx: x,
+      ly: y,
+      anim: frand() * 9,
+      moving: false,
+      mining: false,
+      kills: 0,
+      rank: 0,
+      base: d.hp
+    };
+  if (S.fac[team] === 'iron' && d.arm === 'veh') e.hp = e.maxhp = e.base = Math.round(d.hp * 1.15);
+  if (team === 0 && S.SKM && S.META && S.META.lv && S.META.lv[type] > 1) {
+    e.lvm = 1 + 0.08 * (S.META.lv[type] - 1);
+    e.hp = e.maxhp = e.base = Math.round(e.hp * e.lvm);
+  }
+  S.ents.push(e);
+  byId.set(e.id, e);
+  return e;
+}
+export const hasB = (team, type) =>
+  S.ents.some(e => !e.dead && e.team === team && e.cat === 'b' && e.type === type && e.bt >= 1);
+export const reqOk = (team, type) =>
+  !(team === 0 && S.MS && S.MS.cfg.build === false) &&
+  (!B[type].fac || B[type].fac === S.fac[team]) &&
+  B[type].req.every(r => hasB(team, r));
+export function reqName(k) {
+  if (S.MS && S.MS.cfg.build === false) return 'bu missiyada yoxdur';
+  if (B[k]) {
+    const m = B[k].req.find(r => !hasB(0, r));
+    return m ? nameOf(m, 0) : '';
+  }
+  return S.SKM && (UT[k] || 1) > S.P[0].tier ? 'Qərargah ' + ROM[UT[k]] : nameOf(U[k].from, 0);
+}
+export function dock(r) {
+  let tx = r.tx + 1,
+    ty = r.ty + r.h;
+  if (!pass(tx, ty)) {
+    const f = nearestFree(tx, ty, tx, ty);
+    if (f) {
+      tx = f[0];
+      ty = f[1];
+    }
+  }
+  return [tx * T + 16, ty * T + 16];
+}
+export function nearestFree(gx, gy, sx, sy) {
+  for (let r = 1; r < 9; r++) {
+    let best = null,
+      bd = 1e9;
+    for (let y = gy - r; y <= gy + r; y++)
+      for (let x = gx - r; x <= gx + r; x++) {
+        if (Math.max(Math.abs(x - gx), Math.abs(y - gy)) !== r || !pass(x, y)) continue;
+        const d = (x - sx) ** 2 + (y - sy) ** 2;
+        if (d < bd) {
+          bd = d;
+          best = [x, y];
+        }
+      }
+    if (best) return best;
+  }
+  return null;
+}

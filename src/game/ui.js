@@ -1,0 +1,535 @@
+/* İnterfeys: panellər, düymələr, bildirişlər. */
+
+import { B, LIST, SUPT, TUPC, TUPT, U, UT } from './data/rules.js';
+import * as Voice from './voice.js';
+import { S } from './state.js';
+import { $, CAP, ROM, T, col, fmt, hqInc, nameOf, popCap, popOf, popUsed } from './core.js';
+import { hasB, reqName, reqOk } from './entities.js';
+import { deployMCV, sellB } from './ai.js';
+import { drawBuilding, drawUnit } from './draw.js';
+import { audioInit, sfx } from './audio.js';
+import { small } from './loop.js';
+
+const BTN = () => {
+  const L = LIST[S.fac[0]];
+  if (!S.SKM || !S.META || !S.META.deck) return L;
+  return { b: L.b, u: L.u.filter(k => k === 'harv' || k === 'mcv' || S.META.deck.includes(k)) };
+};
+export let btnEls = {};
+export let tab = 'b';
+export function drawIcon(cn, k) {
+  const c = cn.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, 96, 96);
+  if (B[k]) {
+    const d = B[k],
+      s = 84 / (Math.max(d.w, d.h) * T);
+    c.setTransform(s, 0, 0, s, 48 - (d.w * T * s) / 2, 48 - (d.h * T * s) / 2);
+    drawBuilding(
+      c,
+      { tx: 0, ty: 0, w: d.w, h: d.h, team: 0, type: k, ta: -0.7, hp: 1, maxhp: 1, bt: 1 },
+      0.6
+    );
+  } else {
+    const s = {
+      sniper: 4.2,
+      arty: 2.5,
+      rifle: 4.6,
+      rocket: 4.2,
+      scout: 3.4,
+      tank: 2.9,
+      harv: 2.6,
+      mcv: 2,
+      flame: 2.9,
+      drone: 3,
+      gunboat: 2.7,
+      frigate: 1.9
+    }[k];
+    c.setTransform(s, 0, 0, s, 48, 50);
+    drawUnit(
+      c,
+      {
+        x: 0,
+        y: 0,
+        a: -0.6,
+        ta: -0.6,
+        team: 0,
+        type: k,
+        moving: false,
+        anim: 0,
+        cargo: CAP * 0.6,
+        r: 8,
+        mining: false,
+        id: 1
+      },
+      0
+    );
+  }
+}
+export const DESC = {
+  sniper: 'Çox uzaqdan piyadanı bir-iki atəşlə vurur. Texnikaya qarşı zəifdir.',
+  arty: 'Ən uzaq məsafəli quru topu. Mərmisi ətrafa da zərər verir. Yaxın döyüşdə zəifdir, qoru.',
+  mcv: 'Qərargah dağılanda bərpa üçün. İstədiyin yerə sür və Yerləşdir düyməsi ilə Qərargaha çevir.',
+  shipyard: 'Sahildə tikilir: dənizə toxunmalıdır. Hərbi gəmilər hazırlayır.',
+  gunboat: 'Sürətli katər. Piyadaya və digər gəmilərə qarşı yaxşıdır.',
+  frigate: 'Uzaq məsafəli top. Sahildəki hədəfləri dənizdən bombalayır.',
+  refinery: 'Nefti pula çevirir. Yanında pulsuz toplayıcı gəlir.',
+  barracks: 'Piyada hazırlayır: əsgər və raketçi.',
+  factory: 'Texnika hazırlayır: tank, maşın, toplayıcı.',
+  turret: 'Yer hədəflərini uzaqdan vurur. Dronları vura bilmir.',
+  laser: 'Uzaq məsafəli lazer. Dronlara və piyadaya qarşı əladır.',
+  mine: 'Görünməz tələ. Üstünə gələn düşməni partladır.',
+  rifle: 'Ucuz piyada. Piyadaya qarşı güclü, texnikaya qarşı zəif.',
+  rocket: 'Texnikaya və dronlara qarşı güclü, piyadaya qarşı zəif.',
+  scout: 'Sürətli kəşfiyyat maşını. Piyadanı tez təmizləyir.',
+  tank: 'Əsas döyüş texnikası. Dronları vura bilmir.',
+  drone: 'Uçur, qayalardan keçir. Tanklar və qüllələr onu vura bilmir.',
+  flame: 'Yaxın məsafədə piyadanı və binaları yandırır.',
+  harv: 'Neft toplayıb emal zavoduna daşıyır.'
+};
+function descOf(k) {
+  if (k === 'super')
+    return S.fac[0] === 'green'
+      ? 'Tornado: 10 saniyə ərazini süpürür, düşmənləri savurur. 4 dəqiqədən bir hazır olur.'
+      : 'Raket: 3 saniyəlik xəbərdarlıqdan sonra nəhəng partlayış. 4 dəqiqədən bir hazır olur.';
+  if (k === 'power')
+    return S.fac[0] === 'iron'
+      ? 'Neftdən enerji alır. Enerji çatmasa istehsal yarıya düşür.'
+      : 'Küləkdən enerji alır, adi stansiyadan çox. Enerji çatmasa istehsal yarıya düşür.';
+  return DESC[k];
+}
+function showTip(k) {
+  const isB = !!B[k],
+    d = isB ? B[k] : U[k];
+  $('tipName').textContent = nameOf(k, 0);
+  $('tipCost').textContent = '₼' + d.cost;
+  $('tipText').textContent = descOf(k);
+  const st = $('tipStats');
+  st.innerHTML = '';
+  const rows = [];
+  if (!isB) {
+    if (S.SKM) rows.push(['Ordu yeri', popOf(k), 3]);
+    rows.push(['Can', S.fac[0] === 'iron' && d.arm === 'veh' ? Math.round(d.hp * 1.15) : d.hp, 700]);
+    if (d.dmg) rows.push(['Zərər/san', Math.round(d.dmg / d.rof), 110]);
+    if (d.range) rows.push(['Məsafə', d.range, 7]);
+    rows.push(['Sürət', d.spd, 110]);
+  } else {
+    rows.push(['Can', d.hp, 1600]);
+    if (d.range) rows.push(['Məsafə', d.range, 7]);
+    if (d.pow)
+      rows.push(['Enerji', (d.pow > 0 ? '+' : '') + (k === 'power' && S.fac[0] === 'green' ? 25 : d.pow), 0]);
+  }
+  for (const [l, v, mx] of rows) {
+    const r = document.createElement('div');
+    r.className = 'srow';
+    r.innerHTML = '<span></span><i><b></b></i><em></em>';
+    r.children[0].textContent = l;
+    r.children[2].textContent = v;
+    if (mx) r.querySelector('b').style.width = Math.min(100, (Math.abs(parseFloat(v)) / mx) * 100) + '%';
+    else r.children[1].style.visibility = 'hidden';
+    st.appendChild(r);
+  }
+}
+export function buildUI() {
+  const box = $('bb');
+  box.innerHTML = '';
+  btnEls = {};
+  for (const k of [...BTN().b, ...BTN().u]) {
+    const d = B[k] || U[k],
+      el = document.createElement('button');
+    el.className = 'bbtn';
+    el.type = 'button';
+    el.innerHTML =
+      '<span class="ic"><canvas width="96" height="96"></canvas><i class="ring"></i><svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg><em class="q"></em></span><span class="nm"></span><span class="pr"></span><span class="st"></span>';
+    el.querySelector('.nm').textContent = nameOf(k, 0);
+    el.querySelector('.pr').textContent = '₼' + d.cost;
+    drawIcon(el.querySelector('canvas'), k);
+    el.addEventListener('click', () => onBtn(k));
+    el.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      onCancel(k);
+    });
+    el.addEventListener('pointerenter', e => {
+      if (e.pointerType === 'mouse') showTip(k);
+    });
+    box.appendChild(el);
+    btnEls[k] = el;
+  }
+  showTab('b');
+  $('tipName').textContent = 'Komandir, xoş gəldin';
+  $('tipCost').textContent = '';
+  $('tipText').textContent =
+    'Düyməyə toxun və ya üzərinə gəl: burada izah və göstəricilər görünəcək. Sağ klik tikintini ləğv edib pulu qaytarır.';
+  $('tipStats').innerHTML = '';
+}
+export function showTab(t) {
+  tab = t;
+  for (const k in btnEls) btnEls[k].hidden = !BTN()[t].includes(k);
+  document.querySelectorAll('#side .tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+}
+export function onBtn(k) {
+  audioInit();
+  showTip(k);
+  const pl = S.P[0];
+  if (S.over) return;
+  if (B[k]) {
+    if (pl.bq) {
+      if (pl.bq.type === k && pl.bq.done) {
+        S.placing = k;
+        S.amode = false;
+        toast('Yeri seç: xəritəyə toxun.');
+        sfx('click');
+      } else if (pl.bq.type !== k) {
+        toast('Başqa tikinti gedir: ' + nameOf(pl.bq.type, 0));
+        sfx('err');
+      }
+      return;
+    }
+    if (!reqOk(0, k)) {
+      toast('Əvvəlcə lazımdır: ' + reqName(k));
+      sfx('err');
+      return;
+    }
+    if (pl.credits < B[k].cost) {
+      toast('Vəsait çatışmır');
+      Voice.say('insufficient_funds');
+      sfx('err');
+      return;
+    }
+    pl.credits -= B[k].cost;
+    pl.bq = { type: k, p: 0, done: false };
+    sfx('click');
+    return;
+  }
+  const from = U[k].from;
+  if (!hasB(0, from)) {
+    toast('Əvvəlcə lazımdır: ' + nameOf(from, 0));
+    sfx('err');
+    return;
+  }
+  if (S.SKM && (UT[k] || 1) > pl.tier) {
+    toast('Əvvəlcə Qərargahı ' + ROM[UT[k]] + ' səviyyəsinə yüksəlt');
+    sfx('err');
+    return;
+  }
+  if (S.SKM && popUsed(0) + popOf(k) > popCap(0)) {
+    toast(
+      pl.tier < 3
+        ? 'Ordu limiti doludur (' + popCap(0) + '). Qərargahı yüksəlt.'
+        : 'Ordu limiti doludur (' + popCap(0) + ').'
+    );
+    sfx('err');
+    return;
+  }
+  if (pl.q[from].length >= 6) {
+    toast('Növbə doludur');
+    sfx('err');
+    return;
+  }
+  if (pl.credits < U[k].cost) {
+    toast('Vəsait çatışmır');
+    Voice.say('insufficient_funds');
+    sfx('err');
+    return;
+  }
+  pl.credits -= U[k].cost;
+  pl.q[from].push({ type: k, p: 0 });
+  sfx('click');
+}
+function onCancel(k) {
+  const pl = S.P[0];
+  if (B[k]) {
+    if (pl.bq && pl.bq.type === k) {
+      pl.credits += B[k].cost;
+      pl.bq = null;
+      if (S.placing === k) S.placing = null;
+      toast('Tikinti ləğv edildi');
+      Voice.say('cancelled');
+    }
+    return;
+  }
+  const q = pl.q[U[k].from];
+  for (let i = q.length - 1; i >= 0; i--)
+    if (q[i].type === k) {
+      q.splice(i, 1);
+      pl.credits += U[k].cost;
+      toast(U[k].n + ' ləğv edildi');
+      Voice.say('cancelled');
+      return;
+    }
+}
+export function refreshUI() {
+  const pl = S.P[0];
+  pl.shown += (pl.credits - pl.shown) * 0.3;
+  if (Math.abs(pl.credits - pl.shown) < 1) pl.shown = pl.credits;
+  $('cred').textContent = Math.floor(pl.shown);
+  {
+    const inc = (hasB(0, 'hq') ? hqInc(0) : 0) + S.PTS.reduce((a, p) => a + (p.own === 0 ? p.inc : 0), 0),
+      sm = $('credBox').querySelector('small');
+    if (sm && sm.dataset.v != inc) {
+      sm.dataset.v = inc;
+      sm.textContent = '+' + inc + '/san';
+    }
+  }
+  {
+    const pb = $('popBox');
+    pb.hidden = !S.SKM;
+    if (S.SKM) {
+      const u = popUsed(0),
+        c = popCap(0),
+        k = u + '/' + c + pl.tier + (pl.tup ? Math.round(pl.tup.p * 20) : '');
+      if (pb.dataset.k !== k) {
+        pb.dataset.k = k;
+        $('popTxt').textContent = u + '/' + c;
+        $('tierTxt').textContent = ROM[pl.tier] + (pl.tup ? ' ' + Math.round(pl.tup.p * 100) + '%' : '');
+        pb.classList.toggle('full', u >= c);
+        pb.classList.toggle('up', !!pl.tup);
+      }
+    }
+  }
+  const low = pl.use > pl.pow;
+  $('powTxt').textContent = pl.use + ' / ' + pl.pow;
+  $('powFill').style.width = Math.min(100, pl.pow ? (pl.use / pl.pow) * 100 : 100) + '%';
+  $('powBox').classList.toggle('low', low);
+  $('clock').textContent = fmt(S.time);
+  {
+    const sc = $('score');
+    sc.hidden = !S.PTS.length;
+    if (S.PTS.length) {
+      const a = S.PTS.filter(q => q.own === 0).length,
+        b = S.PTS.filter(q => q.own === 1).length;
+      $('scA').textContent = a;
+      $('scB').textContent = b;
+      const f = $('scF');
+      f.style.width = (a + b ? (a / (a + b)) * 100 : 50) + '%';
+      f.style.background = col(0).m;
+      f.parentNode.style.background = col(1).d;
+      $('scA').style.color = col(0).m;
+      $('scB').style.color = col(1).m;
+      const h = S.PTS.map(
+        q =>
+          `<span style="background:${q.own >= 0 ? col(q.own).m : '#2b3440'};color:${q.own >= 0 ? '#0b0f14' : '#fff'}">${q.L}</span>`
+      ).join('');
+      if (sc.dataset.h !== h) {
+        sc.dataset.h = h;
+        $('scPts').innerHTML = h;
+      }
+    }
+  }
+  for (const k in btnEls) {
+    const el = btnEls[k],
+      isB = !!B[k];
+    let lock,
+      prog = 0,
+      q = 0,
+      st = '';
+    if (isB) {
+      lock = !reqOk(0, k);
+      if (pl.bq && pl.bq.type === k) {
+        prog = pl.bq.p;
+        st = pl.bq.done ? 'Yerləşdir' : Math.round(prog * 100) + '%';
+      }
+    } else {
+      const from = U[k].from;
+      lock = !hasB(0, from) || (S.SKM && (UT[k] || 1) > pl.tier);
+      const qq = pl.q[from];
+      q = qq.filter(i => i.type === k).length;
+      if (qq[0] && qq[0].type === k) {
+        prog = qq[0].p;
+        st = Math.round(prog * 100) + '%';
+      }
+    }
+    const ready = isB && !!pl.bq && pl.bq.type === k && pl.bq.done;
+    el.classList.toggle('lock', lock);
+    el.classList.toggle('ready', ready);
+    el.classList.toggle('busy', prog > 0 && !ready);
+    el.classList.toggle(
+      'poor',
+      !lock && !ready && !(isB && pl.bq && pl.bq.type === k) && pl.credits < (isB ? B[k] : U[k]).cost
+    );
+    el.style.setProperty('--p', (ready ? 100 : prog * 100).toFixed(1));
+    el.querySelector('.q').textContent = q > 0 ? q : '';
+    el.querySelector('.st').textContent = lock ? 'Tələb: ' + reqName(k) : st;
+  }
+  document.querySelector('#side .tabs [data-tab="b"]').classList.toggle('dot', !!pl.bq && pl.bq.done);
+  $('sideTab').classList.toggle('ready', !!pl.bq && pl.bq.done);
+  $('sideTab').querySelector('b').textContent =
+    pl.bq && pl.bq.done ? 'Hazırdır' : pl.bq ? Math.round(pl.bq.p * 100) + '%' : 'Tikinti';
+  $('aAtk').classList.toggle('on', S.amode);
+  $('aBox').classList.toggle('on', S.boxMode);
+  const card = $('selCard'),
+    live = S.sel.filter(e => !e.dead);
+  let key = '',
+    name = '',
+    sub = '',
+    hp = -1,
+    icon = null,
+    btns = '',
+    rank = 0;
+  if (S.targeting) {
+    key = 'tg';
+    icon = 'super';
+    name = nameOf('super', 0);
+    sub = 'Hədəfi seç: xəritəyə toxun. Ləğv üçün ✕.';
+  } else if (S.placing) {
+    key = 'pl' + S.placing;
+    icon = S.placing;
+    name = nameOf(S.placing, 0);
+    sub = 'Yeri seç: öz binalarına yaxın boş sahə. Ləğv üçün ✕.';
+  } else if (live.length === 1 && live[0].cat === 'b') {
+    const b = live[0],
+      pr = b.type === 'barracks' || b.type === 'factory',
+      arm = b.sellT && S.time - b.sellT < 3;
+    icon = b.type;
+    name = nameOf(b.type, 0);
+    hp = b.hp / b.maxhp;
+    sub = b.repair ? 'Təmir gedir…' : pr ? 'Toplanma nöqtəsi üçün xəritəyə toxun.' : '';
+    key = 'b' + b.id + (b.repair ? 1 : 0) + (arm ? 1 : 0);
+    const hqU = S.SKM && b.type === 'hq' && S.P[0].tier < 3;
+    if (hqU) {
+      key += 't' + S.P[0].tier + (S.P[0].tup ? 'u' : '');
+      sub = S.P[0].tup
+        ? 'Yüksəltmə gedir…'
+        : 'Səviyyə ' + ROM[S.P[0].tier] + ' · gəlir +' + hqInc(0) + '/san · ordu ' + popCap(0);
+    }
+    btns =
+      (hqU
+        ? S.P[0].tup
+          ? `<button data-sa="up" class="on">Ləğv et</button>`
+          : `<button data-sa="up" class="gold">Yüksəlt ${ROM[S.P[0].tier + 1]} · ₼${TUPC[S.P[0].tier]}</button>`
+        : '') +
+      `<button data-sa="rep" class="${b.repair ? 'on' : ''}">${b.repair ? 'Təmiri dayandır' : 'Təmir et'}</button><button data-sa="sell" class="${arm ? 'warn' : ''}">${arm ? 'Əminsən? Sat' : 'Sat'}</button>`;
+  } else if (live.length) {
+    const c = {};
+    for (const e of live) c[e.type] = (c[e.type] || 0) + 1;
+    const main = Object.entries(c).sort((a, b) => b[1] - a[1])[0][0];
+    icon = main;
+    name = live.length === 1 ? U[main].n : live.length + ' birlik';
+    hp = live.reduce((a, e) => a + e.hp / e.maxhp, 0) / live.length;
+    rank = Math.max(...live.map(e => e.rank || 0));
+    btns =
+      live.length === 1 && main === 'mcv' ? '<button data-sa="deploy" class="on">Yerləşdir</button>' : '';
+    sub =
+      live.length === 1
+        ? main === 'mcv'
+          ? 'Boş sahəyə sür və yerləşdir.'
+          : main === 'harv'
+            ? 'Yük: ' + Math.round((live[0].cargo / CAP) * 100) + '%'
+            : live[0].kills
+              ? live[0].kills + ' düşmən məhv edib'
+              : ''
+        : Object.entries(c)
+            .map(([k, v]) => v + ' ' + U[k].n)
+            .join(', ');
+    if (S.amode) sub += (sub ? ' · ' : '') + 'hücum rejimi';
+    key = 'u' + JSON.stringify(c);
+  }
+  card.hidden = !key;
+  if (!key) card.dataset.k = '';
+  if (key) {
+    if (card.dataset.k !== key) {
+      card.dataset.k = key;
+      drawIcon($('selIcon'), icon);
+      $('selBtns').innerHTML = btns;
+    }
+    $('selName').textContent = name;
+    $('selSub').textContent = sub;
+    $('selRank').textContent = rank === 2 ? '★★ Elit' : rank === 1 ? '★ Veteran' : '';
+    $('selHpW').hidden = hp < 0;
+    if (hp >= 0) {
+      const h = $('selHp');
+      h.style.width = hp * 100 + '%';
+      h.className = hp > 0.5 ? '' : hp > 0.25 ? 'mid' : 'lowhp';
+    }
+  }
+  const sb = $('supBtn'),
+    has = hasB(0, 'super');
+  sb.hidden = !has;
+  if (has) {
+    const r = pl.sup >= SUPT;
+    sb.classList.toggle('ready', r);
+    sb.classList.toggle('on', S.targeting);
+    sb.style.setProperty('--p', Math.min(100, (pl.sup / SUPT) * 100).toFixed(1));
+    $('supTxt').textContent =
+      nameOf('super', 0) +
+      (r ? (S.targeting ? ': hədəf seç' : ': HAZIR') : ' ' + Math.floor((pl.sup / SUPT) * 100) + '%');
+  }
+}
+$('selBtns').addEventListener('click', e => {
+  const a = e.target.closest('button')?.dataset.sa;
+  const b = S.sel[0];
+  if (a === 'deploy' && b && b.type === 'mcv' && !b.dead) {
+    if (!deployMCV(b)) {
+      toast('Bura yerləşmək olmaz: boş, düz sahə lazımdır (neft yox).');
+      Voice.say('cannot_deploy');
+      sfx('err');
+    }
+    refreshUI();
+    return;
+  }
+  if (!a || !b || b.cat !== 'b' || b.dead) return;
+  if (a === 'up' && b.type === 'hq' && S.SKM) {
+    const p = S.P[0];
+    if (p.tup) {
+      p.credits += p.tup.c;
+      p.tup = null;
+      toast('Yüksəltmə ləğv edildi');
+      Voice.say('cancelled');
+    } else if (p.tier < 3) {
+      const c = TUPC[p.tier];
+      if (p.credits < c) {
+        toast('Vəsait çatışmır: ₼' + c);
+        Voice.say('insufficient_funds');
+        sfx('err');
+      } else {
+        p.credits -= c;
+        p.tup = { p: 0, c };
+        sfx('click');
+        toast('Qərargah yüksəlir: ' + TUPT[p.tier] + ' saniyə');
+        Voice.say('upgrade_started');
+      }
+    }
+    $('selCard').dataset.k = '';
+    refreshUI();
+    return;
+  }
+  if (a === 'rep') {
+    if (b.hp >= b.maxhp && !b.repair) {
+      toast('Bina tamdır');
+      return;
+    }
+    b.repair = !b.repair;
+    sfx('click');
+  } else if (a === 'sell') {
+    if (b.sellT && S.time - b.sellT < 3) sellB(b);
+    else {
+      b.sellT = S.time;
+      sfx('click');
+    }
+  }
+  refreshUI();
+});
+$('supBtn').addEventListener('click', () => {
+  audioInit();
+  if (S.P[0].sup >= SUPT) {
+    S.targeting = !S.targeting;
+    S.placing = null;
+    if (S.targeting) toast('Hədəfi seç: xəritəyə toxun.');
+    Voice.say('select_target');
+    sfx('click');
+  } else {
+    toast('Super silah hələ hazır deyil');
+    sfx('err');
+  }
+});
+export function toast(m, k = '') {
+  const box = $('toasts'),
+    el = document.createElement('div');
+  el.className = 'toast ' + k;
+  el.innerHTML = '<i></i><span></span>';
+  el.lastChild.textContent = m;
+  box.prepend(el);
+  while (box.children.length > (small() ? 2 : 3)) box.lastChild.remove();
+  setTimeout(() => el.classList.add('out'), 3000);
+  setTimeout(() => el.remove(), 3500);
+}

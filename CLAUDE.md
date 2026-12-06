@@ -17,14 +17,21 @@ npm run build     # dist/
 npm run preview   # dist/ yoxlaması
 npm run lint      # ESLint (0 xəta olmalıdır)
 npm run format    # Prettier
+npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); qəsdən dəyişiklikdə: -- --update
 ```
 
 ## Quruluş
 
 - `index.html` — bütün ekranların HTML-i; `src/main.js` — giriş nöqtəsi (şriftlər, CSS, modullar sırası).
-- `src/game.js` (~7600 sətir) — oyun mühərriki, bir IIFE: `window.Game`. Daxili bölmələr şərhlərlə ayrılıb:
-  map, named maps, strategic points, tutorial, entities, pathfinding, combat, unit logic, production, AI,
-  vision, drawing, UI, input, audio, loop.
+- `src/game.js` — mühərrikin giriş nöqtəsi (`window.Game = api`). Mühərrik `src/game/`-dadır (ES modulları):
+  - `core.js` (sabitlər T/MW/MH, köməkçilər, relyef massivləri), `state.js` (`S`: bir neçə moduldan dəyişdirilən
+    vəziyyət: `S.ents`, `S.P`, `S.time`, `S.sel`, `S.fx` ...; `cam`, `byId` isə `core.js`-dən adi export), `rng.js`, `voice.js`, `data/` (qaydalar, kampaniya, palitralar).
+  - `map`, `named-maps`, `points`, `tutorial`, `entities`, `pathfinding`, `combat`, `units`, `production`, `ai`,
+    `vision`, `draw`, `ui`, `input`, `audio`, `loop` (dövr, missiyalar, `setup`, `api`).
+  - Modullar arasında dövri importlar var: modulun yüklənmə anında (top-level) başqa modulun `const`-unu oxuyan kod yazma.
+  - Yalnız öz modulunda dəyişdirilən dəyişən `let` qalır; başqa moduldan dəyişdirilməli olsa, `S`-ə köçür.
+- **Təsadüfilik**: simulyasiyada yalnız `rand()` (toxumlu, `rng.js`), görünüş/səsdə `frand()`. `Math.random` simulyasiyada qadağandır
+  (determinizm: təkrar və PvP üçün). Hər matçın toxumu `setup`-da seçilir.
 - `src/intro.js` (`window.Intro`), `src/meta.js` (`window.Meta`: anqar, kartlar, sandıqlar, mağaza, `localStorage` açarı `neft-meta`),
   `src/app.js` (menyular, kampaniya xəritəsi, parametrlər, xəritə redaktoru).
 - Modullar hələ `window.*` qlobalları ilə əlaqələnir; `main.js`-dəki import sırası vacibdir.
@@ -35,8 +42,8 @@ npm run format    # Prettier
 ## Yol xəritəsi (razılaşdırılıb)
 
 1. **Təməl** — bitib: HTML/CSS/JS ayrıldı, Prettier, Git, Vite, ESLint, lokal şriftlər, ASCII yol.
-2. `src/game.js`-i ES modullarına bölmək (hər addımdan sonra yoxla və commit et). Eyni zamanda: seeded RNG
-   (`Math.random` simulyasiyadan çıxır), məkan şəbəkəsi (spatial hash) ilə `ents` dövrlərinin azaldılması.
+2. **Modullar** — bitib: `src/game/`-da 17 modul, toxumlu RNG, `npm run test:sim`. Qalıb: məkan şəbəkəsi (spatial hash)
+   ilə `ents` dövrlərinin azaldılması (izometrik keçiddən sonra, böyük xəritələrlə birlikdə).
 3. Oyunu peşəkar səviyyəyə qaldırmaq (C&C / Red Alert 2 tipli RTS), bu ardıcıllıqla:
    1. **İzometrik çəkmə**: simulyasiya kvadrat xanalarda qalır, yalnız render və klik (ekran↔dünya) izometrikdir.
    2. **Asset sistemi**: yükləyici + progress, sprite atlasları, komanda rəngi maskası, səs menecerı (fayllarla).
@@ -47,7 +54,7 @@ npm run format    # Prettier
 4. Capacitor ilə Android: tam ekran, landscape, geri düyməsi, səs.
 5. Server: hesablar, bulud yaddaşı, reytinq. Real pul alışı olarsa iqtisadiyyat (qızıl, sandıqlar) **serverdə** hesablanmalıdır — indi hamısı `localStorage`-dadır.
 6. Play Store: imzalı AAB, məxfilik siyasəti, Data safety, yaş reytinqi; yeni şəxsi hesablarda bağlı test (12 tester, 14 gün).
-7. Onlayn PvP — ən sonda (deterministik simulyasiya tələb edir; kodda `Math.random` çoxdur).
+7. Onlayn PvP — ən sonda (simulyasiya artıq deterministikdir: toxumlu RNG).
 
 ## Qərarlar
 
@@ -74,4 +81,6 @@ npm run format    # Prettier
 ## Yoxlama
 
 Dəyişiklikdən sonra: `npm run lint`, `npm run build`, sonra oyunu brauzerdə aç (menyu → Döyüş → xəritə → döyüş; kampaniya missiyası).
-`tests/*.js` Playwright ssenariləridir (`GAME_URL`, standart `http://localhost:5173/`); Playwright hələ quraşdırılmayıb.
+Refaktordan sonra `npm run test:sim` mütləqdir (11 ssenarinin hash-i `tests/sim-golden.json`-la eyni olmalıdır).
+`playwright-core` quruludur, sistemdəki Chrome/Edge-dən istifadə edir (brauzer yükləmir). Köhnə `tests/t*.js` ssenariləri
+`require('playwright')` gözləyir və yenilənməlidir.

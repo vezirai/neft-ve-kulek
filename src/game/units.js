@@ -1,0 +1,340 @@
+/* Bölmə məntiqi: əmrlər, toplayıcı, qüllələr, mərmilər. */
+
+import { B, MULT, U } from './data/rules.js';
+import { frand } from './rng.js';
+import { S } from './state.js';
+import { CAP, MW, T, adiff, armOf, byId, canHit, collide, dist, passW, res, turn } from './core.js';
+import { dock } from './entities.js';
+import { moveAlong, pathTo } from './pathfinding.js';
+import { boom, edgeDist, findEnemy, fire, hurt } from './combat.js';
+import { sfx } from './audio.js';
+
+export function updUnit(u, dt) {
+  const d = U[u.type];
+  u.cool = Math.max(0, u.cool - dt);
+  u.moving = false;
+  u.mining = false;
+  if (u.ghost > 0) u.ghost -= dt;
+  if (u.rank === 2 && u.hp < u.maxhp) u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.02 * dt);
+  if (u.type === 'harv') {
+    updHarv(u, dt);
+    return;
+  }
+  const o = u.order;
+  u.scanT -= dt;
+  if (o.t === 'attack') {
+    const tg = byId.get(o.id);
+    if (!tg || tg.dead) {
+      if (o.resume) {
+        u.order = { t: 'amove', x: o.resume.x, y: o.resume.y };
+        pathTo(u, o.resume.x, o.resume.y);
+      } else if (o.guard) {
+        u.order = { t: 'move', x: u.guard.x, y: u.guard.y };
+        pathTo(u, u.guard.x, u.guard.y);
+      } else {
+        u.order = { t: 'idle' };
+        u.path = [];
+        u.guard = { x: u.x, y: u.y };
+      }
+      return;
+    }
+    if (!canHit(u, tg)) {
+      u.order = { t: 'idle' };
+      u.path = [];
+      return;
+    }
+    if (edgeDist(u, tg) <= d.range * T) {
+      u.path = [];
+      aim(u, tg, dt);
+    } else {
+      if (o.guard && Math.hypot(u.x - u.guard.x, u.y - u.guard.y) > d.sight * T * 1.6) {
+        u.order = { t: 'move', x: u.guard.x, y: u.guard.y };
+        pathTo(u, u.guard.x, u.guard.y);
+        return;
+      }
+      u.repath -= dt;
+      if (u.repath <= 0 || !u.path.length) {
+        u.repath = 1.2;
+        pathTo(u, tg.x, tg.y, tg);
+      }
+      moveAlong(u, dt);
+    }
+  } else if (o.t === 'move') {
+    if (moveAlong(u, dt)) {
+      u.order = { t: 'idle' };
+      u.guard = { x: u.x, y: u.y };
+    }
+  } else if (o.t === 'amove') {
+    if (u.scanT <= 0) {
+      u.scanT = 0.4;
+      const e = findEnemy(u, d.sight * T);
+      if (e) {
+        u.order = { t: 'attack', id: e.id, resume: { x: o.x, y: o.y } };
+        return;
+      }
+    }
+    if (moveAlong(u, dt)) {
+      u.order = { t: 'idle' };
+      u.guard = { x: u.x, y: u.y };
+    }
+  } else if (u.scanT <= 0) {
+    u.scanT = 0.5;
+    const e = findEnemy(u, d.sight * T);
+    if (e) u.order = { t: 'attack', id: e.id, guard: true };
+  }
+  if (
+    (u.type === 'tank' || u.type === 'arty' || u.type === 'flame' || u.type === 'frigate') &&
+    o.t !== 'attack'
+  )
+    u.ta = turn(u.ta, u.a, 2.5 * dt);
+}
+function aim(u, tg, dt) {
+  const ang = Math.atan2(tg.y - u.y, tg.x - u.x);
+  if (u.type === 'tank' || u.type === 'arty' || u.type === 'flame' || u.type === 'frigate') {
+    u.ta = turn(u.ta, ang, 3.5 * dt);
+    if (Math.abs(adiff(u.ta, ang)) < 0.12 && u.cool <= 0) fire(u, tg);
+  } else {
+    u.a = turn(u.a, ang, (u.type === 'scout' ? 6 : 14) * dt);
+    if (Math.abs(adiff(u.a, ang)) < 0.2 && u.cool <= 0) fire(u, tg);
+  }
+}
+function nearestRes(u) {
+  let best = -1,
+    bd = 1e9;
+  for (const i of S.resTiles) {
+    if (!res[i]) continue;
+    const x = (i % MW) * T + 16,
+      y = ((i / MW) | 0) * T + 16;
+    let d = Math.hypot(x - u.x, y - u.y);
+    for (const o of S.ents)
+      if (o !== u && o.type === 'harv' && !o.dead && o.rt === i && (o.hs === 'go' || o.hs === 'mine'))
+        d += 96;
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  }
+  return best;
+}
+export function nearestOwn(u, type) {
+  let b = null,
+    bd = 1e9;
+  for (const e of S.ents)
+    if (!e.dead && e.team === u.team && e.type === type && e.bt >= 1) {
+      const d = dist(u, e);
+      if (d < bd) {
+        bd = d;
+        b = e;
+      }
+    }
+  return b;
+}
+function updHarv(u, dt) {
+  const o = u.order;
+  if (o.t === 'move') {
+    if (moveAlong(u, dt)) {
+      u.order = { t: 'harvest' };
+      u.hs = u.cargo >= CAP ? 'ret' : 'seek';
+    }
+    return;
+  }
+  const tc = i => [(i % MW) * T + 16, ((i / MW) | 0) * T + 16];
+  switch (u.hs) {
+    case 'seek': {
+      if (u.cargo >= CAP) {
+        u.hs = 'ret';
+        break;
+      }
+      const t = nearestRes(u);
+      if (t < 0) {
+        if (u.cargo > 0) u.hs = 'ret';
+        break;
+      }
+      u.rt = t;
+      const c = tc(t);
+      pathTo(u, c[0], c[1]);
+      u.hs = 'go';
+      break;
+    }
+    case 'go': {
+      if (!res[u.rt]) {
+        u.hs = 'seek';
+        break;
+      }
+      if (moveAlong(u, dt)) {
+        const c = tc(u.rt);
+        u.hs = Math.hypot(u.x - c[0], u.y - c[1]) < 22 ? 'mine' : 'seek';
+        u.mt = 0;
+      }
+      break;
+    }
+    case 'mine': {
+      u.mining = true;
+      u.mt += dt;
+      if (u.mt >= 0.25) {
+        u.mt = 0;
+        const take = Math.min(25, res[u.rt], CAP - u.cargo);
+        res[u.rt] -= take;
+        u.cargo += take;
+        if (frand() < 0.6)
+          S.fx.push({
+            k: 'du',
+            x: u.x + Math.cos(u.a) * 12,
+            y: u.y + Math.sin(u.a) * 12,
+            vx: (frand() - 0.5) * 20,
+            vy: (frand() - 0.5) * 20,
+            l: 0.6,
+            m: 0.6,
+            s: 4
+          });
+        if (u.cargo >= CAP) u.hs = 'ret';
+        else if (!res[u.rt]) u.hs = 'seek';
+      }
+      break;
+    }
+    case 'ret': {
+      const r = nearestOwn(u, 'refinery');
+      if (!r) break;
+      u.ref = r.id;
+      const dk = dock(r);
+      pathTo(u, dk[0], dk[1]);
+      u.hs = 'goret';
+      break;
+    }
+    case 'goret': {
+      const r = byId.get(u.ref);
+      if (!r || r.dead) {
+        u.hs = 'ret';
+        break;
+      }
+      if (moveAlong(u, dt)) {
+        const dk = dock(r);
+        if (Math.hypot(u.x - dk[0], u.y - dk[1]) < 26) {
+          u.hs = 'unload';
+          u.mt = 0;
+        } else u.hs = 'ret';
+      }
+      break;
+    }
+    case 'unload': {
+      u.mt += dt;
+      u.a = turn(u.a, -Math.PI / 2, 3 * dt);
+      if (u.mt >= 1.2) {
+        const v = Math.round(u.cargo * (u.team === 1 ? S.AI.inc : 1));
+        S.P[u.team].credits += v;
+        if (u.team === 0) {
+          S.fx.push({ k: 'tx', x: u.x, y: u.y - 20, l: 1.4, m: 1.4, s: '+₼' + v });
+          sfx('cash');
+        }
+        u.cargo = 0;
+        u.hs = 'seek';
+      }
+      break;
+    }
+  }
+}
+export function updTurret(b, dt) {
+  b.cool -= dt;
+  b.scan -= dt;
+  const d = B[b.type];
+  if (b.scan <= 0) {
+    b.scan = 0.4;
+    const e = findEnemy(b, d.range * T);
+    b.tg = e ? e.id : 0;
+  }
+  const tg = byId.get(b.tg);
+  if (tg && !tg.dead && edgeDist(b, tg) <= d.range * T) {
+    const ang = Math.atan2(tg.y - b.y, tg.x - b.x);
+    b.ta = turn(b.ta, ang, 3 * dt);
+    if (Math.abs(adiff(b.ta, ang)) < 0.1 && b.cool <= 0) fire(b, tg);
+  }
+}
+export function updProj(dt) {
+  for (const p of S.proj) {
+    const tg = byId.get(p.id);
+    if (p.k === 'rocket' && tg && !tg.dead) {
+      p.tx = tg.x;
+      p.ty = tg.y;
+    }
+    const dx = p.tx - p.x,
+      dy = p.ty - p.y,
+      d = Math.hypot(dx, dy),
+      st = p.sp * dt;
+    if (d <= st) {
+      p.dead = true;
+      boom(p.tx, p.ty, p.k === 'shell' ? 0.55 : 0.45);
+      if (tg && !tg.dead) {
+        const hit =
+          tg.cat === 'b'
+            ? Math.abs(p.tx - tg.x) < (tg.w * T) / 2 + 6 && Math.abs(p.ty - tg.y) < (tg.h * T) / 2 + 6
+            : Math.hypot(tg.x - p.tx, tg.y - p.ty) < tg.r + 10;
+        if (hit) hurt(tg, p.dmg, byId.get(p.src));
+      }
+      if (p.spl) {
+        boom(p.tx, p.ty, 0.8);
+        for (const o of S.ents)
+          if (
+            !o.dead &&
+            o !== tg &&
+            o.team !== p.tm &&
+            !(o.cat === 'u' && U[o.type].fly) &&
+            Math.hypot(o.x - p.tx, o.y - p.ty) < 40
+          )
+            hurt(o, p.spl * 0.45 * MULT.shell[armOf(o)], byId.get(p.src));
+      }
+    } else {
+      p.x += (dx / d) * st;
+      p.y += (dy / d) * st;
+      p.a = Math.atan2(dy, dx);
+      if (p.k === 'rocket' && frand() < 0.7)
+        S.fx.push({ k: 'sm', x: p.x, y: p.y, vx: 0, vy: 0, l: 0.5, m: 0.5, s: 2.5 });
+    }
+  }
+  S.proj = S.proj.filter(p => !p.dead);
+}
+export function separate() {
+  const cell = 48,
+    grid = new Map();
+  for (const e of S.ents)
+    if (e.cat === 'u' && !e.dead) {
+      const k = ((e.x / cell) | 0) + ((e.y / cell) | 0) * 100;
+      let a = grid.get(k);
+      if (!a) grid.set(k, (a = []));
+      a.push(e);
+    }
+  for (const e of S.ents) {
+    if (e.cat !== 'u' || e.dead) continue;
+    S.NAV = !!U[e.type].nav;
+    const cx = (e.x / cell) | 0,
+      cy = (e.y / cell) | 0;
+    for (let oy = -1; oy <= 1; oy++)
+      for (let ox = -1; ox <= 1; ox++) {
+        const a = grid.get(cx + ox + (cy + oy) * 100);
+        if (!a) continue;
+        for (const o of a) {
+          if (o.id <= e.id || !collide(e, o)) continue;
+          const dx = o.x - e.x,
+            dy = o.y - e.y,
+            d = Math.hypot(dx, dy) || 0.01,
+            m = (e.r + o.r) * 0.8;
+          if (d >= m) continue;
+          const push = (m - d) / 2,
+            nx = (dx / d) * push,
+            ny = (dy / d) * push,
+            ef = e.mining || e.hs === 'unload' ? 0 : 1,
+            of = o.mining || o.hs === 'unload' ? 0 : 1,
+            ek = of ? 1 : 2,
+            ok = ef ? 1 : 2;
+          if (of && passW(o.x + nx * ok, o.y + ny * ok)) {
+            o.x += nx * ok;
+            o.y += ny * ok;
+          }
+          if (ef && passW(e.x - nx * ek, e.y - ny * ek)) {
+            e.x -= nx * ek;
+            e.y -= ny * ek;
+          }
+        }
+      }
+  }
+  S.NAV = false;
+}
