@@ -1,9 +1,10 @@
-/* Səs effektləri və musiqi (sintez). */
+/* Səs effektləri və musiqi: fayllar (sound.js), yüklənməyibsə sintez. */
 
 import { frand } from './rng.js';
 import * as Voice from './voice.js';
 import { S } from './state.js';
 import { cam } from './core.js';
+import { musicTick as fileMusic, musicVisible, sfxBuf, soundInit } from './sound.js';
 
 export let OPT = { mus: 0.7, sfx: 1, vo: 1, fxq: 1, hints: 1 };
 export let voG = null;
@@ -43,6 +44,7 @@ export function audioInit() {
     voG.gain.value = 0.9 * OPT.vo;
     voG.connect(bus);
     Voice.init(ac, voG);
+    soundInit(ac);
     rev = ac.createConvolver();
     const L = (ac.sampleRate * 1.8) | 0,
       ir = ac.createBuffer(2, L, ac.sampleRate);
@@ -100,6 +102,24 @@ function tn(t0, f1, f2, dur, v, type, o = {}) {
   os.start(t0);
   os.stop(t0 + dur + 0.05);
 }
+let voices = 0;
+const MAX_VOICES = 28;
+/** Fayl effekti: dünyadakı səslərə yüngül ton fərqi və əks-səda, interfeys səsləri olduğu kimi. */
+function playBuf(fb, v, world) {
+  if (voices >= MAX_VOICES) return;
+  try {
+    const s = ac.createBufferSource();
+    s.buffer = fb.buf;
+    if (world) s.playbackRate.value = 0.94 + frand() * 0.12;
+    const g = ac.createGain();
+    g.gain.value = fb.vol * v;
+    s.connect(g);
+    route(g, world ? 0.12 : 0);
+    voices++;
+    s.onended = () => voices--;
+    s.start();
+  } catch (e) {}
+}
 export function sfx(k, x, y) {
   if (!ac || !S.sfxOn) return;
   const now = ac.currentTime,
@@ -123,6 +143,8 @@ export function sfx(k, x, y) {
     if (v < 0.05) return;
   }
   sl[k] = now;
+  const fb = sfxBuf(k);
+  if (fb) return playBuf(fb, v, x !== undefined);
   const r = () => 0.9 + frand() * 0.2;
   try {
     switch (k) {
@@ -215,7 +237,18 @@ const PROG = {
   },
   mf = n => 440 * Math.pow(2, (n - 69) / 12);
 function musTick() {
-  if (!ac || !S.running || S.paused || S.over || !S.musOn) return;
+  if (!ac) return;
+  const want = !S.musOn
+    ? null
+    : S.running
+      ? S.over
+        ? null
+        : 'battle'
+      : window.Intro && window.Intro.playing
+        ? null
+        : 'menu';
+  if (fileMusic(ac, musG, want, S.paused)) return;
+  if (!S.running || S.paused || S.over || !S.musOn) return;
   const spb = 60 / 92 / 2;
   if (MUS.next < ac.currentTime) MUS.next = ac.currentTime + 0.05;
   while (MUS.next < ac.currentTime + 0.3) {
@@ -265,3 +298,15 @@ function musStep(st, t) {
     if (s % 2 === 1) nz(t, 0.04, 7000, 'highpass', 0.035 * I, { dest: musG });
   }
 }
+
+// Brauzer səsi yalnız istifadəçi toxunandan sonra açır: ilk toxunuşda kontekst yaranır (menyu musiqisi də).
+window.addEventListener('pointerdown', () => audioInit(), true);
+window.addEventListener('keydown', () => audioInit(), true);
+// Telefonda proqram arxa plana keçəndə səs dayansın.
+document.addEventListener('visibilitychange', () => {
+  if (!ac) return;
+  const vis = !document.hidden;
+  if (vis) ac.resume();
+  else ac.suspend();
+  musicVisible(vis);
+});

@@ -1,0 +1,10 @@
+{
+  "menu": {
+    "ms": 120000,
+    "text": "Instrumental main menu theme for a modern military real-time strategy game set on the oil fields of Baku and the Caspian Sea coast. Slow, proud and tense cinematic orchestra: low strings ostinato, French horns, taiko and snare military percussion, with a melancholic Azerbaijani kamancha and tar melody on top. Starts quietly, builds to a strong heroic climax, then settles. No vocals, no choir."
+  },
+  "battle": {
+    "ms": 180000,
+    "text": "Instrumental battle music for a modern military real-time strategy game (like classic 1990s-2000s RTS soundtracks), set in the Baku oil fields. Driving 140 bpm hybrid of cinematic orchestra and industrial rock: pulsing low strings, distorted electric guitar riffs, heavy war drums, brass stabs, synth bass, with short Azerbaijani tar and balaban motifs. Energetic and relentless, steady intensity throughout so it loops well. No vocals."
+  }
+}

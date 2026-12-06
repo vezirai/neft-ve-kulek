@@ -12,6 +12,29 @@ mənbələr (CC0 və ya alınmış lisenziya) qəbul olunur.
 Səslər: baza kompüteri — Lily (ElevenLabs premade); piyada — Hale (expressive); texnika — Hale (commercials).
 Yaradılma tarixi: 2026-12-06. Səsləri yenidən yaratmaq kommersiya hüququ olan (pullu) planda edilməlidir.
 
+## Səs effektləri və musiqi
+
+Hamısı `tools/audio/build.py` ilə emal olunur (kəsmə, səviyyə, MP3); mənbələr `tools/audio/sources.json`-dadır.
+
+| Fayllar                                                                              | Mənbə                                                                                                                                     | Lisenziya                          |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `public/audio/sfx/shot_*`                                                            | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) — AK-47 yazılarından tək atəşlər kəsilib | CC0                                |
+| `public/audio/sfx/{laser,boom}_*`                                                    | Kenney — [Sci-Fi Sounds](https://kenney.nl/assets/sci-fi-sounds) (`boom` = `explosionCrunch` + `lowFrequency_explosion`)                  | CC0                                |
+| `public/audio/sfx/{ready,click,ack,err}_*`                                           | Kenney — [Interface Sounds](https://kenney.nl/assets/interface-sounds)                                                                    | CC0                                |
+| `public/audio/music/battle_2.mp3`                                                    | Emma_MA — [QaziJamJam (orchestral battle theme)](https://opengameart.org/content/qazijamjam-orchestral-battle-theme)                      | CC0                                |
+| `public/audio/music/battle_3.mp3`                                                    | skrjablin — [The Final Battle](https://opengameart.org/node/73591)                                                                        | CC0                                |
+| `public/audio/sfx/{cannon,rocket,flame,bigboom,alarm,place,cash,tornado,incoming}_*` | ElevenLabs Sound Effects, sorğular `tools/audio/sfx-prompts.json` (`generate-sfx.mjs`)                                                    | ElevenLabs Creator planı (aşağıda) |
+| `public/audio/music/{menu,battle_1}.mp3`                                             | ElevenLabs Music, sorğular `tools/audio/music-prompts.json` (`generate-music.mjs`)                                                        | ElevenLabs Creator planı (aşağıda) |
+
+ElevenLabs şərtləri (2026-12-06 yoxlanılıb, [Music Terms](https://elevenlabs.io/eleven-music-model-specific-terms),
+[Creative Terms](https://elevenlabs.io/creative-terms)):
+
+- **Musiqi**: Creator planı fərdi istifadə üçündür; kommersiya istifadəsi icazəlidir, amma "Studio Game" istisnadır.
+  Oyun "Indie Game" sayılır, nə qədər ki bütün versiyaların gəliri < $500 000 və naşirin illik oyun gəliri < $1 000 000-dir.
+  Bu hədd keçiləndə **60 gün ərzində** Studio Game icazəli plana keçmək lazımdır, yoxsa musiqini dəyişmək lazımdır.
+- **Effektlər**: oyunlara daxil etmək icazəlidir; ayrıca səs faylı/kitabxana kimi paylamaq və satmaq qadağandır.
+- Yaradılma tarixi: 2026-12-06 (Creator planı, aktiv abunə).
+
 ## Şriftlər
 
 | Şrift            | Mənbə       | Lisenziya |

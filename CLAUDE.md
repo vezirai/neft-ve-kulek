@@ -91,6 +91,12 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
   Bölmə/bina ikonları `drawIcon` → render olunmuş sprite (`sprites.js` → `drawIconSprite`), atlas yoxdursa prosedur rəsm.
 - **Yükləmə ekranı** (`#loadScr`, `src/loader.js`): həqiqi irəliləyiş (`sprites.js` → `loadProgress`), ən azı 2.6 san,
   altda məsləhətlər (`src/tips.js` — yalnız oyunun həqiqi qaydaları).
+- **Səs effektləri və musiqi** fayldandır (`public/audio/{sfx,music}`, manifest `audio.json`); oyunda `src/game/sound.js`
+  (effektlər buferə, musiqi `<audio>` axını: menyu treki + döyüş siyahısı, fasilədə səs azalır, arxa planda dayanır).
+  Fayl yoxdursa `audio.js`-in köhnə sintezi işləyir. Boru: `python tools/audio/fetch_cc0.py` (CC0: Kenney, odlu silah
+  kitabxanası, OpenGameArt musiqisi) + `node --env-file=.env.local tools/audio/generate-{sfx,music}.mjs` (ElevenLabs) →
+  `python tools/audio/build.py` (kəsmə, səviyyə, MP3; açarların səviyyəsi `vol`). Mənbələr `.cache`-dədir (repoda yox).
+  ElevenLabs musiqisinin şərti: oyun "Indie Game" həddində qalmalıdır (`CREDITS.md`).
 - **Sandıq şəkilləri** Poly Haven CC0 modellərindən: `tools/render/chests.py` (modelləri `.cache`-ə özü yükləyir) →
   `tools/ui/pack_chests.py` → `src/assets/ui/chests/`.
 - Oyun **iki dilli** olacaq (Azərbaycan + ingilis): UI mətnləri tərcümə cədvəlinə çıxarılmalıdır.

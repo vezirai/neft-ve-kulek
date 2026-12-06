@@ -17,3 +17,4 @@ __pycache__/
 ui-preview/
 models/
 tools/render/.cache/
+tools/audio/.cache/

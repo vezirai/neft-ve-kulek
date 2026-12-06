@@ -1053,6 +1053,10 @@ window.Intro = (() => {
   }
   skipEl.addEventListener('click', finish);
   return {
+    /** Kino oynayır (menyu musiqisi susur). */
+    get playing() {
+      return mode === 'play';
+    },
     idle() {
       root.hidden = false;
       mode = 'idle';

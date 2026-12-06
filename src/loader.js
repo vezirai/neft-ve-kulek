@@ -1,10 +1,11 @@
 /*
- * Yükləmə ekranı: şriftlər, anqar şəkli, sprite atlasları və yer teksturaları yüklənənə qədər göstərilir.
+ * Yükləmə ekranı: şriftlər, anqar şəkli, sprite atlasları, yer teksturaları və səs effektləri yüklənənə qədər göstərilir.
  * Bar həqiqi irəliləyişi göstərir (sprites.js sayır), amma ən azı MIN_MS çəkir ki, ilk məsləhət oxunsun.
  */
 import art from './assets/ui/hangar.webp';
 import { TIPS } from './tips.js';
 import { loadProgress, loadSprites } from './game/sprites.js';
+import { audioProgress, loadAudio } from './game/sound.js';
 
 const MIN_MS = 2600, // keşdən sürətli yüklənəndə də bar görünərək dolsun
   MAX_MS = 30000, // nə isə ilişib qalsa, oyunu bloklama
@@ -33,18 +34,21 @@ if (scr) {
     .catch(() => {})
     .then(() => (artOk = true));
   loadSprites();
+  loadAudio();
 
   /** Həqiqi irəliləyiş 0..1. Manifest gələnə qədər atlasların sayı bilinmir — 10%-dən yuxarı qalxmır. */
   const real = () => {
-    const p = loadProgress();
-    const v = (p.done + fontsOk + artOk) / (p.total + 2);
-    return p.manifest ? v : Math.min(0.1, v);
+    const p = loadProgress(),
+      a = audioProgress();
+    const v = (p.done + a.done + fontsOk + artOk) / (p.total + a.total + 2);
+    return p.manifest && a.manifest ? v : Math.min(0.1, v);
   };
   const stage = () => {
     if (!fontsOk) return 'Şriftlər yüklənir';
     if (!artOk) return 'Anqar hazırlanır';
     if (!loadProgress().manifest) return 'Texnika siyahısı';
-    if (real() < 1) return 'Texnika modelləri yüklənir';
+    if (loadProgress().done < loadProgress().total) return 'Texnika modelləri yüklənir';
+    if (real() < 1) return 'Səslər yüklənir';
     // Fayllar hazırdır, bar isə minimum vaxta görə hələ dolur.
     return 'Döyüş meydanı hazırlanır';
   };

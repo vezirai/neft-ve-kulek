@@ -1,0 +1,54 @@
+{
+  "rocket_a": {
+    "dur": 1.6,
+    "text": "Shoulder-fired anti-tank rocket launch: sharp ignition pop followed by a fast whooshing rocket motor flying away, outdoor, dry, no music"
+  },
+  "rocket_b": {
+    "dur": 1.6,
+    "text": "Military missile launcher firing a single rocket, hiss and roar of the rocket motor receding into the distance, outdoor battlefield, no music"
+  },
+  "flame_a": {
+    "dur": 1.4,
+    "text": "Flamethrower burst: pressurized fuel spraying and igniting with a roaring whoosh of fire, short burst, outdoor, no music"
+  },
+  "flame_b": {
+    "dur": 1.4,
+    "text": "Short military flamethrower blast, intense fire roar with crackling flames, then quick cut off, no music"
+  },
+  "cannon_a": {
+    "dur": 1.8,
+    "text": "Main battle tank cannon firing one shot outdoors: heavy deep boom with metallic recoil clank and a long rolling echo over open desert, no music"
+  },
+  "cannon_b": {
+    "dur": 1.8,
+    "text": "Self-propelled artillery howitzer firing one round, massive low thump and blast with distant echo, outdoor, no music"
+  },
+  "bigboom_a": {
+    "dur": 3.5,
+    "text": "Large building explosion: huge deep blast, collapsing concrete and twisted metal debris falling, long rumbling tail, outdoor, no music"
+  },
+  "bigboom_b": {
+    "dur": 3.5,
+    "text": "Oil refinery explosion, massive fireball blast with deep rumble and crackling burning debris, no music"
+  },
+  "alarm": {
+    "dur": 2.0,
+    "text": "Military base alert klaxon siren, two short urgent rising wails, slightly distorted through outdoor loudspeakers, no music"
+  },
+  "incoming": {
+    "dur": 3.0,
+    "text": "Incoming artillery shell or missile whistling down from the sky, descending pitch whistle getting louder, ending just before impact, no explosion, no music"
+  },
+  "tornado": {
+    "dur": 9.0,
+    "text": "Violent tornado wind storm: deep roaring swirling wind with gusts and rumble, debris rattling, continuous, no music"
+  },
+  "place": {
+    "dur": 1.2,
+    "text": "Heavy prefabricated steel structure deployed and slammed onto concrete ground: deep metallic thud and clank with hydraulic hiss, no music"
+  },
+  "cash": {
+    "dur": 0.8,
+    "text": "Short bright game reward sound of coins dropping into a metal box, cash collected, no music"
+  }
+}

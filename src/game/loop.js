@@ -1019,6 +1019,7 @@ function setOpts(o) {
 }
 export const api = {
   startTutorial: tutStart,
+  sfx,
   setMeta: m => {
     S.META = m;
   },
