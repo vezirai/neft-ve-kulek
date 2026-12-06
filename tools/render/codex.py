@@ -389,6 +389,18 @@ def glb(fname, fac, scale=METRE, turret='Turret_Yaw', spins=(), recolor=('team',
     return rig
 
 
+def flag(col, fac):
+    """Kolleksiya bayrağı (Qərargahın yanında): parçaya V2 şəkli (skins/<col>-flag.jpg) çəkilir."""
+    rig = glb(f'skins/{col}-flag.glb', fac, scale=METRE * 1.7, turret=None, building=True)
+    img = bpy.data.images.load(os.path.join(DIR, 'skins', f'{col}-flag.jpg'))
+    for m in bpy.data.materials:
+        if m.name.split('.')[0] == 'flag_cloth' and m.node_tree:
+            for n in m.node_tree.nodes:
+                if n.type == 'TEX_IMAGE':
+                    n.image = img
+    return rig
+
+
 def spin_parts(rig, f, n):
     """spin_rotors kimi, amma hər pivotun öz pər sayı var (radar lövhəsi: 1 — tam dövrə)."""
     for s in rig.get('rotors', []):

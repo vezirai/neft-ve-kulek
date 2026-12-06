@@ -1,6 +1,6 @@
 /* Bölmə və binaların yaradılması. */
 
-import { SKINS } from './data/skins.js';
+import { SKINS, skinOf } from './data/skins.js';
 import { B, U, UT } from './data/rules.js';
 import * as Voice from './voice.js';
 import { frand, rand } from './rng.js';
@@ -102,6 +102,12 @@ export function addB(team, type, tx, ty, anim) {
       r: (Math.max(d.w, d.h) * T) / 2,
       tg: 0
     };
+  // Görünüş (kosmetik, yalnız oyunçunun binası) və Qərargahın yanında kolleksiya bayrağı.
+  if (team === 0 && S.META) {
+    const m = skinOf(S.META, type);
+    if (m) e.skin = m;
+    if (type === 'hq' && SKINS[S.META.badge]) e.flag = S.META.badge + '-flag';
+  }
   S.ents.push(e);
   byId.set(e.id, e);
   if (!d.mine) {

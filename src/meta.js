@@ -1,5 +1,8 @@
 /* Neft və Külək: anqar, qoşunlar, sandıqlar, mağaza, mükafatlar */
 import chestWood from './assets/ui/chests/wood.webp';
+// Kolleksiya nişanları və profil çərçivələri (Codex, models/customization → src/assets/ui/skins).
+const SKIMG = import.meta.glob('./assets/ui/skins/*.webp', { eager: true, query: '?url', import: 'default' });
+const skImg = (col, k) => SKIMG[`./assets/ui/skins/${col}-${k}.webp`];
 import chestWoodOpen from './assets/ui/chests/wood_open.webp';
 import chestSilver from './assets/ui/chests/silver.webp';
 import chestGold from './assets/ui/chests/gold.webp';
@@ -166,7 +169,8 @@ window.Meta = (() => {
       wins: 0,
       games: 0,
       skins: [], // alınmış görünüş modelləri ('qizil-neft-tank' ...)
-      skin: {} // bölmə → seçilmiş kolleksiya ('tank' → 'qizil-neft')
+      skin: {}, // bölmə → seçilmiş kolleksiya ('tank' → 'qizil-neft')
+      badge: '' // taxılmış kolleksiya nişanı: profil çərçivəsi + Qərargahın bayrağı
     };
   }
   function load() {
@@ -193,7 +197,7 @@ window.Meta = (() => {
   function sync() {
     const lv = {};
     for (const k in S.cards) lv[k] = S.cards[k].lv;
-    Game.setMeta({ lv, deck: S.deck.slice(), skin: { ...S.skin } });
+    Game.setMeta({ lv, deck: S.deck.slice(), skin: { ...S.skin }, badge: S.badge });
   }
   const rankIx = k => {
     let i = 0;
@@ -399,6 +403,7 @@ window.Meta = (() => {
     const ri = rankIx(S.kub),
       nx = RANKS[ri + 1];
     $('hgName').textContent = S.name;
+    $('hgAv').innerHTML = avatar(S.badge);
     $('hgRank').textContent = RANKS[ri][1];
     $('hgKub').textContent = S.kub;
     $('hgGold').textContent = S.gold;
@@ -807,6 +812,22 @@ window.Meta = (() => {
   const skinsOf = u => Object.entries(SKN()).filter(([, s]) => s.units[u]);
   const ownSkin = m => S.skins.includes(m);
   const skinPrice = col => Game.SKIN_PRICE[SKN()[col].r];
+  const tName = k => (Game.U[k] || Game.B[k]).n;
+  // Kolleksiyanın nişanı onun istənilən görünüşünü alana açılır.
+  const ownBadge = col => Object.values(SKN()[col].units).some(ownSkin);
+  /** Profil avatarı: taxılmış nişan çərçivənin içində, yoxdursa medal. */
+  const avatar = col =>
+    col && SKN()[col]
+      ? `<span class="pav"><img src="${skImg(col, 'emblem')}" alt=""><img src="${skImg(col, 'frame')}" alt=""></span>`
+      : '<svg class="gold"><use href="#i-medal" /></svg>';
+  function setBadge(col) {
+    S.badge = col;
+    save();
+    hgRefresh();
+    mToast(
+      col ? SKN()[col].n + ' nişanı taxıldı: profil çərçivəsi və Qərargahın bayrağı' : 'Nişan çıxarıldı'
+    );
+  }
   /** Bölmə pəncərəsində "Görünüş" sırası: Standart + kolleksiyalar (alınmış — seç, alınmamış — bax və al). */
   function skinRow(d, k) {
     const list = skinsOf(k);
@@ -841,7 +862,7 @@ window.Meta = (() => {
     if (col) S.skin[u] = col;
     else delete S.skin[u];
     save();
-    mToast(Game.U[u].n + ': ' + (col ? SKN()[col].n : 'standart görünüş'));
+    mToast(tName(u) + ': ' + (col ? SKN()[col].n : 'standart görünüş'));
   }
   function buySkin(col, u, after) {
     const s = SKN()[col],
@@ -854,7 +875,7 @@ window.Meta = (() => {
     }
     confirmBuy(
       `<canvas class="bpic" width="96" height="96" data-k="${m}"></canvas>`,
-      s.n + ' · ' + Game.U[u].n,
+      s.n + ' · ' + tName(u),
       'Yalnız görünüş: gücü dəyişmir. Alanda dərhal seçilir.',
       price('gem', p),
       () => {
@@ -864,7 +885,7 @@ window.Meta = (() => {
         S.skin[u] = col;
         save();
         hgRefresh();
-        mToast(s.n + ' · ' + Game.U[u].n + ' sənindir!');
+        mToast(s.n + ' · ' + tName(u) + ' sənindir!');
         after && after();
       }
     );
@@ -891,12 +912,12 @@ window.Meta = (() => {
           : '<button class="gbtn" data-x="equip">Seç</button>'
         : `<button class="gbtn" data-x="buy">Al ${price('gem', skinPrice(col))}</button>`;
     const d = dlg(
-      `<div class="skv" style="--rc:${RCOL[s.r]}"><div class="skh"><span class="rr">${RNAME[s.r]}</span><h3>${s.n} · ${Game.U[u].n}</h3><p>${s.d}</p></div>
+      `<div class="skv" style="--rc:${RCOL[s.r]}"><div class="skh"><span class="rr">${RNAME[s.r]}</span><h3>${s.n} · ${tName(u)}</h3><p>${s.d}</p></div>
   <canvas class="skc" width="1120" height="640"></canvas>
   <div class="skt"><div class="seg"><button data-x="fac" data-v="green" class="${fac === 'green' ? 'on' : ''}">Yaşıl</button><button data-x="fac" data-v="iron" class="${fac === 'iron' ? 'on' : ''}">Qırmızı</button></div>
   <div class="seg"><button data-x="mode" data-v="0" class="on">Yaxından</button><button data-x="mode" data-v="1">Döyüşdə</button></div>
   <div class="seg zm"><button data-x="zoom" data-v="-1" aria-label="Uzaqlaşdır">−</button><button data-x="zoom" data-v="1" aria-label="Yaxınlaşdır">+</button></div></div>
-  <p class="note2">Barmaqla sürüşdür: döndər. Yalnız görünüşdür, bölmənin gücü dəyişmir.</p>
+  <p class="note2">${Game.B[u] ? 'Yalnız görünüşdür, binanın gücü dəyişmir.' : 'Barmaqla sürüşdür: döndər. Yalnız görünüşdür, bölmənin gücü dəyişmir.'}</p>
   <div class="mrow"><button class="sec" data-x="close">Bağla</button><span class="skb">${buyBtn()}</span></div></div>`,
       (x, close, b) => {
         if (x === 'fac') fac = b.dataset.v;
@@ -969,14 +990,20 @@ window.Meta = (() => {
             g.fill();
           }
         g.restore();
-        const sc = Game.spriteScale(m) * k;
-        Game.drawModelView(g, u, fac, a, cx - 130 * k, cy + 10 * k, sc, t);
-        Game.drawModelView(g, m, fac, a, cx + 30 * k, cy - 10 * k, sc, t);
+        // Bina fırlanmır və böyükdür: aralarındakı məsafə yer planına görə.
+        const sc = Game.spriteScale(m) * k,
+          bw = Game.B[u] ? 60 + Game.B[u].w * 30 : 0,
+          ab = Game.B[u] ? 0 : a,
+          x0 = cx - (bw || 130) * k,
+          x1 = cx + (bw || 30) * k,
+          ly = bw ? 70 : 34;
+        Game.drawModelView(g, u, fac, ab, x0, cy + 10 * k, sc, t);
+        Game.drawModelView(g, m, fac, ab, x1, cy - 10 * k, sc, t);
         g.fillStyle = 'rgba(255,255,255,.55)';
         g.font = `600 ${11 * k}px Barlow, sans-serif`;
         g.textAlign = 'center';
-        g.fillText('Standart', cx - 130 * k, cy + 44 * k);
-        g.fillText(s.n, cx + 30 * k, cy + 24 * k);
+        g.fillText('Standart', x0, cy + (10 + ly) * k);
+        g.fillText(s.n, x1, cy + (ly - 10) * k);
       } else {
         // Model kadrın ~55%-ni tutsun (4.5 qatdan çox böyüdülmür: daha çoxu bulanıqlaşır).
         const sz = Game.spriteSize(m, fac),
@@ -992,16 +1019,22 @@ window.Meta = (() => {
     };
     requestAnimationFrame(frame);
   }
+  const badgeBtn = col =>
+    S.badge === col
+      ? `<button class="skbd on" data-b="bd:">Nişan taxılıb</button>`
+      : ownBadge(col)
+        ? `<button class="skbd" data-b="bd:${col}">Nişanı tax</button>`
+        : `<span class="skbd lk">Nişan: istənilən görünüşü alana açılır</span>`;
   function renderSkins() {
     $('shSkins').innerHTML = Object.entries(SKN())
       .map(
         ([col, s]) =>
-          `<div class="skcol" style="--rc:${RCOL[s.r]}"><div class="skch"><span class="tag">${RNAME[s.r]}</span><b>${s.n}</b><small>${s.d}</small></div><div class="shop">${Object.entries(
+          `<div class="skcol" style="--rc:${RCOL[s.r]}"><div class="skch"><img class="ske" src="${skImg(col, 'emblem')}" alt=""><div><span class="tag">${RNAME[s.r]}</span><b>${s.n}</b><small>${s.d}</small></div>${badgeBtn(col)}</div><div class="shop">${Object.entries(
             s.units
           )
             .map(([u, m]) => {
               const own = ownSkin(m);
-              return `<div class="offer" style="--rc:${RCOL[s.r]}"><canvas width="96" height="96" data-k="${m}" data-v="${col}:${u}"></canvas><b>${Game.U[u].n}</b><button class="buy" data-b="v:${col}:${u}">${own ? (S.skin[u] === col ? 'Seçilib' : 'Alınıb · bax') : 'Bax · ' + price('gem', skinPrice(col))}</button></div>`;
+              return `<div class="offer" style="--rc:${RCOL[s.r]}"><canvas width="96" height="96" data-k="${m}" data-v="${col}:${u}"></canvas><b>${tName(u)}</b><button class="buy" data-b="v:${col}:${u}">${own ? (S.skin[u] === col ? 'Seçilib' : 'Alınıb · bax') : 'Bax · ' + price('gem', skinPrice(col))}</button></div>`;
             })
             .join('')}</div></div>`
       )
@@ -1149,6 +1182,10 @@ window.Meta = (() => {
       const [, col, u] = a.split(':');
       skinView(col, u);
       return;
+    } else if (a.startsWith('bd:')) {
+      setBadge(a.slice(3));
+      renderSkins();
+      return;
     } else if (a.startsWith('o:')) {
       const id = a.slice(2),
         o = offers().find(x => x.id === id);
@@ -1213,10 +1250,28 @@ window.Meta = (() => {
     $('hgProf').onclick = () => {
       const ri = rankIx(S.kub);
       const d = dlg(
-        `<h3 style="margin:0;font:800 28px 'Barlow Condensed'">Komandir</h3><label class="note2" for="nmIn">Adın</label><input id="nmIn" maxlength="16" value="${esc(S.name)}" style="height:46px;border-radius:10px;border:1px solid #3a4853;background:#0b1117;color:#fff;font:600 17px 'Nunito Sans';padding:0 12px">
+        `<div class="pbig">${avatar(S.badge)}</div><h3 style="margin:0;font:800 28px 'Barlow Condensed'">Komandir</h3><label class="note2" for="nmIn">Adın</label><input id="nmIn" maxlength="16" value="${esc(S.name)}" style="height:46px;border-radius:10px;border:1px solid #3a4853;background:#0b1117;color:#fff;font:600 17px 'Nunito Sans';padding:0 12px">
   <div class="sts"><div><span>Rütbə</span><span></span><em>${RANKS[ri][1]}</em></div><div><span>Kubok</span><span></span><em>${S.kub}</em></div><div><span>Qələbə</span><span></span><em>${S.wins} / ${S.games}</em></div></div>
-  <p class="note2">Rütbələr: ${RANKS.map(r => r[1] + ' ' + r[0]).join(' · ')}</p><div class="mrow"><button class="sec" data-x="close">Bağla</button><button class="pri" data-x="ok">Yadda saxla</button></div>`,
-        (a, close) => {
+  <p class="note2">Rütbələr: ${RANKS.map(r => r[1] + ' ' + r[0]).join(' · ')}</p>
+  <label class="note2">Nişan (profil çərçivəsi və Qərargahın bayrağı)</label><div class="pbd">${[
+    '',
+    ...Object.keys(SKN())
+  ]
+    .map(col =>
+      !col || ownBadge(col)
+        ? `<button data-x="bd" data-v="${col}" class="${S.badge === col ? 'on' : ''}">${col ? avatar(col) : avatar('')}<small>${col ? SKN()[col].n : 'Yoxdur'}</small></button>`
+        : `<button class="lk" disabled title="Kolleksiyanın istənilən görünüşünü al">${avatar(col)}<small>${SKN()[col].n}</small></button>`
+    )
+    .join(
+      ''
+    )}</div><div class="mrow"><button class="sec" data-x="close">Bağla</button><button class="pri" data-x="ok">Yadda saxla</button></div>`,
+        (a, close, b) => {
+          if (a === 'bd') {
+            setBadge(b.dataset.v);
+            d.querySelectorAll('.pbd button').forEach(o => o.classList.toggle('on', o === b));
+            d.querySelector('.pbig').innerHTML = avatar(S.badge);
+            return;
+          }
           if (a === 'ok') {
             const v = d.querySelector('#nmIn').value.trim().slice(0, 16);
             if (v) S.name = v;

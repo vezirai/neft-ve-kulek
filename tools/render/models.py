@@ -80,5 +80,20 @@ for col in ('qizil-neft', 'odlar-yurdu', 'xezer-firtinasi'):
     h['layers'][0].update(frames=4, fps=24, pose=codex.spin_parts)
     SKINS[f'{col}-qartal'] = {**h, 'shift': 0.1, 'skin': 'heli'}
 UNITS.update(SKINS)
+# Kolleksiyanın binası (hər kolleksiyada biri) və Qərargahın yanındakı bayraq.
+BSKINS = {
+    'qizil-neft-hq': ('hq', building(lambda fac: G('skins/qizil-neft-hq.glb', fac, turret=None, building=True,
+                                                   spins=[('Dish', (0, 0, 1), 1)]), 3, 3, 1.6, frames=12,
+                                     fps=4, pose=codex.spin_parts)),
+    'odlar-yurdu-bunker': ('bunker', building(lambda fac: G('skins/odlar-yurdu-bunker.glb', fac, turret=None,
+                                                            building=True), 1, 1, 0.6)),
+    'xezer-firtinasi-helipad': ('helipad', building(lambda fac: G('skins/xezer-firtinasi-helipad.glb', fac,
+                                                                  turret=None, building=True), 3, 3, 0.6)),
+}
+for key, (b, spec) in BSKINS.items():
+    BUILDINGS[key] = {**spec, 'skin': b}
+for col in ('qizil-neft', 'odlar-yurdu', 'xezer-firtinasi'):
+    PROPS[f'{col}-flag'] = {**prop((lambda c: lambda fac: codex.flag(c, fac))(col), 1, 224, H=1.5),
+                            'factions': ['green', 'iron'], 'skin': 'flag'}
 
 MODELS = {**UNITS, **BUILDINGS, **PROPS}

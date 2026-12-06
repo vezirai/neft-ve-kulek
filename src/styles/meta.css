@@ -1319,3 +1319,128 @@
     grid-row: span 4;
   }
 }
+/* Kolleksiya nişanı: mağazada başlıq, profil avatarı (nişan çərçivənin içində) */
+.skch:has(.ske) {
+  grid-template-columns: 76px 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+.skch .ske {
+  width: 76px;
+  height: 76px;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.5));
+}
+.skch > div {
+  display: grid;
+  gap: 2px;
+}
+.skbd {
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--rc) 60%, #2f3c47);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--rc) 16%, #0c1217);
+  color: #fff;
+  font:
+    700 14px/1.1 'Barlow Condensed',
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.skbd.on {
+  background: var(--rc);
+  color: #111;
+}
+.skbd.lk {
+  max-width: 150px;
+  border-style: dashed;
+  background: none;
+  color: #8a9aa3;
+  text-transform: none;
+  letter-spacing: 0;
+  font:
+    600 12px/1.2 'Nunito Sans',
+    sans-serif;
+}
+.pav {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+/* .mcard img (xəritə kartları, style.css) pəncərədə də tutur: fon və nisbət sıfırlanır. */
+.pav img {
+  aspect-ratio: auto;
+  border-radius: 0;
+  background: none;
+  image-rendering: auto;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pav img:first-child {
+  inset: 16%;
+  width: 68%;
+  height: 68%;
+}
+.pbig {
+  display: grid;
+  justify-items: center;
+}
+.pbig .pav {
+  width: 112px;
+  height: 112px;
+}
+.pbig svg {
+  width: 72px;
+  height: 72px;
+}
+.pbd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pbd button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 84px;
+  padding: 8px;
+  border: 1px solid #2f3c47;
+  border-radius: 12px;
+  background: #0b1117;
+  color: #cfd8dc;
+}
+.pbd button.on {
+  border-color: #e3b54f;
+  box-shadow: 0 0 0 1px #e3b54f inset;
+}
+.pbd button.lk {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+.pbd .pav {
+  width: 52px;
+  height: 52px;
+}
+.pbd svg {
+  width: 36px;
+  height: 36px;
+}
+.pbd small {
+  font-size: 11px;
+}
+@media (max-width: 560px) {
+  .skch:has(.ske) {
+    grid-template-columns: 56px 1fr;
+  }
+  .skch .ske {
+    width: 56px;
+    height: 56px;
+  }
+  .skch .skbd {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}

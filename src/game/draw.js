@@ -8,6 +8,7 @@ import { canPlaceHere } from './production.js';
 import { seen } from './vision.js';
 import { drawBuildingSprite, drawProp, drawUnitSprite } from './sprites.js';
 import { OPT } from './audio.js';
+import { skinOf } from './data/skins.js';
 import { drawWeather } from './loop.js';
 import { inView, miniMatrix, screenMatrix, toMini, viewCorners, viewWorldRect, worldMatrix } from './view.js';
 
@@ -1216,6 +1217,7 @@ export function render(t) {
       h: d.h,
       team: 0,
       type: S.placing,
+      skin: skinOf(S.META, S.placing),
       ta: Math.PI * 0.75,
       hp: 1,
       maxhp: 1,

@@ -104,6 +104,10 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
   `e.fxc`), gücə toxunmur. Komanda rəngi: kolleksiyanın `body` materialı 45% fraksiya rənginə çəkilir, `team` parlaqdır
   (əks halda düşmən öz maşını kimi görünürdü). Mağaza baxışı (`skinView`) oyunun öz kadrlarıdır: döndər, yaxınlaşdır,
   rəng, döyüş ölçüsü. Qərar: güc pulla satılmır, yalnız görünüş.
+  Hər kolleksiyada bir bina da var (Qızıl Neft → `hq`, Odlar Yurdu → `bunker`, Xəzər Fırtınası → `helipad`; `addB` →
+  `b.skin`). **Nişan** (`S.badge`): kolleksiyanın istənilən görünüşünü alana açılır; profil avatarı (emblem + çərçivə,
+  `src/assets/ui/skins/`) və döyüşdə Qərargahın yanında 3D bayraq (`<kolleksiya>-flag`, parçası V2 şəkli). Mənbə
+  `models/customization/`.
 - Relyef Codex üslubundadır: qum/beton teksturası (Poly Haven, `overlay`), dərinliyə görə hamar dəniz, sahildə
   köpük (`S.coast`, `draw.js` → `drawSea`). Bəzəklərin yeri xana hash-i ilə seçilir — `r()` ardıcıllığı dəyişmir.
 - **UI üslubu** Codex-in `ui-preview`-indəndir: anqar `hangar.css` (skriptlə köçürülüb), qalan bütün ekranlar,

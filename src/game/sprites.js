@@ -213,7 +213,10 @@ export function drawUnitSprite(c, u) {
  * Yerləşdirmə önizləməsində b.x/b.y olmur — mərkəz yer planından hesablanır.
  */
 export function drawBuildingSprite(c, b, t) {
-  const at = atlasOf(b.type, b.team);
+  // Görünüş (kosmetik): atlası gələnə qədər adi bina.
+  let at = b.skin ? atlasOf(b.skin, b.team) : null;
+  if (b.skin && !at) wantSprite(b.skin);
+  at = at || atlasOf(b.type, b.team);
   if (!at) return false;
   const { m, imgs } = at;
   const cx = (b.tx + b.w / 2) * T,
@@ -237,6 +240,12 @@ export function drawBuildingSprite(c, b, t) {
     // Qüllənin oxu yer planının ortasında olmaya bilər (ZRK): offset xana ilə, bina fırlanmır.
     const [ox, oy] = m.layers.turret.offset || [0, 0];
     blit(c, m, imgs, 'turret', 0, b.ta, px + (ox - oy) * T, py + ((ox + oy) * T) / 2);
+  }
+  if (b.flag && b.bt >= 1) {
+    // Kolleksiya bayrağı binanın sol küncünün yanında (dərinlikcə binanın mərkəzi ilə eyni xətdə).
+    const f = atlasOf(b.flag, b.team);
+    if (f) blit(c, f.m, f.imgs, 'base', 0, 0, px - ((b.w + b.h) / 2 + 0.5) * T, py);
+    else wantSprite(b.flag);
   }
   c.restore();
   return true;
