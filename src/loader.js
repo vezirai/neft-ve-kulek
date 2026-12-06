@@ -45,7 +45,8 @@ if (scr) {
     if (!artOk) return 'Anqar hazırlanır';
     if (!loadProgress().manifest) return 'Texnika siyahısı';
     if (real() < 1) return 'Texnika modelləri yüklənir';
-    return 'Hazırdır';
+    // Fayllar hazırdır, bar isə minimum vaxta görə hələ dolur.
+    return 'Döyüş meydanı hazırlanır';
   };
   const nextTip = () => {
     tipEl.classList.add('swap');
