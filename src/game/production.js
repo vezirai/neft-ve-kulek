@@ -18,7 +18,7 @@ export function updProd(pl, dt) {
       pl.bq.p = 1;
       pl.bq.done = true;
       if (pl.team === 0) {
-        toast(nameOf(pl.bq.type, 0) + ' hazırdır. Yerləşdirmək üçün düyməyə bas.');
+        toast(nameOf(pl.bq.type, 0) + ' hazırdır. Yerləşdirmək üçün aşağıdakı kartına bas.');
         Voice.say('construction_complete');
         sfx('ready');
       }

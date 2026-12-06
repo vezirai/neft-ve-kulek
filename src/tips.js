@@ -4,6 +4,7 @@ export const TIPS = [
   'Düşmən toplayıcısını partlatsan, yükünün yarısı sənin olur.',
   'Qərargah dağılsa, Texnika zavodunda Səyyar qərargah hazırla.',
   'Göz düyməsi ilə panelləri gizlədib xəritəni tam ekranda gör.',
+  'Barmağını xəritədə basılı saxlayıb sürüşdür: qutunun içindəki bütün bölmələr seçilir.',
   'Freqatlar sahildəki binaları dənizdən bombalaya bilir.',
   'Enerji çatmayanda istehsal yarıya düşür: külək stansiyalarını unutma.',
   'Mina görünməzdir: düşmənin gəldiyi yola qoy.',

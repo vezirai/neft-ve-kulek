@@ -60,7 +60,7 @@ function update(dt) {
       if (pl.sup < SUPT) pl.sup += dt * (pl.use > pl.pow ? 0.5 : 1) * (pl.team === 1 ? S.AI.spd : 1);
       if (pl.team === 0 && pl.sup >= SUPT && !pl.ann) {
         pl.ann = true;
-        toast(nameOf('super', 0) + ' hazırdır! Yuxarıdakı düyməyə bas.');
+        toast(nameOf('super', 0) + ' hazırdır! Yuxarı sağdakı düyməyə bas.');
         Voice.say('superweapon_ready');
         sfx('ready');
       }

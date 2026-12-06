@@ -30,7 +30,7 @@ export const MISSIONS = [
         t: 'build',
         type: 'power',
         txt: 'Külək stansiyası tik',
-        hint: 'Sağdakı paneldən Külək stansiyasına bas. Hazır olanda yenidən bas və Qərargahın yanında yer seç.'
+        hint: 'Aşağıdakı tikinti panelində Külək stansiyası kartına bas. Hazır olanda yenidən bas və Qərargahın yanında yer seç.'
       },
       {
         t: 'build',
@@ -39,11 +39,16 @@ export const MISSIONS = [
         hint: 'Emal zavodunu neft yatağına yaxın qoy: yanında pulsuz toplayıcı gələcək.'
       },
       { t: 'build', type: 'barracks', txt: 'Kazarma tik', hint: 'Kazarma piyada hazırlayır.' },
-      { t: 'army', n: 6, txt: '6 döyüşçü topla', hint: 'Ordu bölməsindən Əsgər və Raketçi hazırla.' },
+      {
+        t: 'army',
+        n: 6,
+        txt: '6 döyüşçü topla',
+        hint: 'Aşağı paneldə Ordu bölməsini aç, Əsgər və Raketçi hazırla.'
+      },
       {
         t: 'destroy',
         txt: 'Düşmən postunu dağıt',
-        hint: '"Ordu" düyməsi ilə hamını seç, sonra şimal-qərbdəki düşmən binalarına toxun.'
+        hint: 'Sağdakı "Hamısı" düyməsi ilə bütün ordunu seç, sonra şimal-qərbdəki düşmən binalarına toxun.'
       }
     ],
     win: 'Abşeron azad olundu. Yaşıl Cəbhənin ilk bazası möhkəmdir.'
@@ -354,7 +359,7 @@ export const IRON = [
         type: 'flame',
         n: 2,
         txt: '2 Alov tankı hazırla',
-        hint: 'Ordu bölməsində Alov tankını seç.'
+        hint: 'Aşağı paneldə Ordu bölməsini aç və Alov tankını seç.'
       },
       {
         t: 'destroy',

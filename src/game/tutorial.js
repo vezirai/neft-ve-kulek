@@ -52,7 +52,7 @@ const TUT_STEPS = [
     btn: 'Başlayaq'
   },
   {
-    txt: 'Bunlar sənin əsgərlərindir. Onları seçmək üçün <b>əsgərlərə toxun</b> və ya sağdakı <b>Ordu</b> düyməsinə bas.',
+    txt: 'Bunlar sənin əsgərlərindir. Seçmək üçün <b>əsgərə toxun</b>, barmağını <b>basılı saxlayıb sürüşdür</b> (qutu ilə seçim) və ya sağdakı <b>Hamısı</b> düyməsinə bas.',
     hand: () => ({ el: $('aAll') }),
     check: () => S.sel.some(e => e.cat === 'u' && e.team === 0)
   },
@@ -70,7 +70,7 @@ const TUT_STEPS = [
       );
     },
     onFail: () => {
-      if (!S.sel.length) return 'Əvvəlcə əsgərləri seç: Ordu düyməsinə bas.';
+      if (!S.sel.length) return 'Əvvəlcə əsgərləri seç: sağdakı Hamısı düyməsinə bas.';
     }
   },
   {
@@ -94,7 +94,7 @@ const TUT_STEPS = [
   ),
   tutBuildStep('barracks', 'Pul axır! İndi əsgər hazırlamaq üçün <b>Kazarma</b> tik.'),
   {
-    txt: 'Kazarma hazırdır. Aşağıda <b>Ordu</b> bölməsini aç və <b>3 Əsgər</b> hazırla.',
+    txt: 'Kazarma hazırdır. Aşağı paneldə soldakı <b>Ordu</b> bölməsini aç və <b>3 Əsgər</b> hazırla.',
     init: () => {
       TUT.r0 =
         S.ents.filter(e => !e.dead && e.team === 0 && e.type === 'rifle').length + S.P[0].q.barracks.length;
@@ -104,7 +104,7 @@ const TUT_STEPS = [
     check: () => S.ents.filter(e => !e.dead && e.team === 0 && e.type === 'rifle').length >= TUT.r0 + 3
   },
   {
-    txt: 'Düşmən postu şimal-qərbdədir. <b>Ordu</b> düyməsinə bas, sonra <b>düşmən kazarmasına</b> toxun. Hamısı hücuma keçəcək!',
+    txt: 'Düşmən postu şimal-qərbdədir. Sağdakı <b>Hamısı</b> düyməsinə bas, sonra <b>düşmən kazarmasına</b> toxun. Bütün ordu hücuma keçəcək!',
     hand: () => {
       const arm = S.ents.filter(q => !q.dead && q.team === 0 && q.cat === 'u' && q.type !== 'harv').length;
       if (S.sel.filter(q => q.cat === 'u').length < arm) return { el: $('aAll') };

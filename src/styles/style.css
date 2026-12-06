@@ -2754,8 +2754,14 @@ input[type='range']::-moz-range-thumb {
   width: 20px;
   height: 20px;
 }
+/* Qutu seçimi düyməsi yalnız toxunuşlu ekranda: siçanla sürüşdürmək onsuz da qutu ilə seçir. */
 #acts #aBox {
   display: none;
+}
+@media (pointer: coarse) {
+  #acts #aBox {
+    display: grid;
+  }
 }
 #selCard {
   bottom: calc(env(safe-area-inset-bottom, 0px) + 104px);

@@ -141,6 +141,7 @@ function boxSelect(b, shift) {
   }
 }
 const ptrs = new Map();
+const HOLD_MS = 320;
 export let g = null;
 cv.addEventListener('pointerdown', e => {
   try {
@@ -184,8 +185,16 @@ cv.addEventListener('pointerdown', e => {
     camX: cam.x,
     camY: cam.y,
     shift: e.shiftKey,
-    touch
+    touch,
+    t0: performance.now()
   };
+  // Basılı saxlayanda qısa titrəyiş: qutu seçimi hazırdır.
+  if (touch && !S.placing) {
+    const mine = g;
+    setTimeout(() => {
+      if (g === mine && !g.moved && navigator.vibrate) navigator.vibrate(12);
+    }, HOLD_MS);
+  }
 });
 cv.addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') S.mouseAt = { x: e.offsetX, y: e.offsetY };
@@ -215,7 +224,10 @@ cv.addEventListener('pointermove', e => {
     dy = e.offsetY - g.sy;
   if (!g.moved && Math.hypot(dx, dy) > 8) {
     g.moved = true;
-    if (!g.mode) g.mode = (!g.touch || S.boxMode) && !S.placing ? 'box' : 'pan';
+    // Toxunuşda: adi sürüşdürmə xəritəni gəzdirir; barmağı bir az basılı saxlayıb sürüşdürmək
+    // (və ya "Qutu" rejimi) bölmələri qutu ilə seçir.
+    const hold = g.touch && performance.now() - g.t0 > HOLD_MS;
+    if (!g.mode) g.mode = (!g.touch || S.boxMode || hold) && !S.placing ? 'box' : 'pan';
   }
   if (g.mode === 'box') S.dragBox = { x0: g.sx, y0: g.sy, x1: e.offsetX, y1: e.offsetY };
   else if (g.mode === 'pan') {
