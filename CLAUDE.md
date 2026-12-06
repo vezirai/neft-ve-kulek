@@ -90,6 +90,9 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
 - **UI üslubu** Codex-in `ui-preview`-indəndir: anqar `hangar.css` (skriptlə köçürülüb), qalan bütün ekranlar,
   pəncərələr və döyüş HUD-u `src/styles/theme.css` ilə eyni dildədir (kəsik künclər, qızılı əsas düymə, Barlow başlıqlar).
   Bölmə/bina ikonları `drawIcon` → render olunmuş sprite (`sprites.js` → `drawIconSprite`), atlas yoxdursa prosedur rəsm.
+- **Anqar brifinqi** (`src/tour.js`, `tour.css`): ilk girişdə Leytenant Aysel anqarın hər hissəsini işıqlandırıb izah edir,
+  sonda döyüş təlimini təklif edir (`neft-tour`); "?" düyməsi ilə təkrar. Zabitin 3 pozası `src/assets/ui/officer/`
+  (Codex şəkilləri, mənbə `models/officer-advisor/`). Mətnlər yalnız oyunun həqiqi qaydaları olmalıdır.
 - **Yükləmə ekranı** (`#loadScr`, `src/loader.js`): həqiqi irəliləyiş (`sprites.js` → `loadProgress`), ən azı 2.6 san,
   altda məsləhətlər (`src/tips.js` — yalnız oyunun həqiqi qaydaları).
 - **Səs effektləri və musiqi** fayldandır (`public/audio/{sfx,music}`, manifest `audio.json`); oyunda `src/game/sound.js`

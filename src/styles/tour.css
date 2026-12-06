@@ -1,0 +1,279 @@
+/* Anqar brifinqi (src/tour.js): işıqlandırılmış hədəf, Leytenant Aysel və danışıq qutusu. */
+#tour {
+  --ofh: min(88vh, 780px); /* zabitin hündürlüyü */
+  --ofw: calc(var(--ofh) * 0.6);
+  --bw: min(440px, 42vw);
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.25s;
+  font-family: 'Nunito Sans', sans-serif;
+}
+#tour.on {
+  opacity: 1;
+}
+#tour.out {
+  opacity: 0;
+}
+
+/* Hədəf: ətrafdakı hər şey qaralır, hədəf qızılı çərçivədə nəbz edir. */
+#tour .tspot {
+  position: absolute;
+  pointer-events: none;
+  border: 2px solid #f4cd82;
+  box-shadow:
+    0 0 0 200vmax rgba(3, 7, 9, 0.74),
+    0 0 24px rgba(244, 205, 130, 0.55),
+    inset 0 0 18px rgba(244, 205, 130, 0.25);
+  transition:
+    left 0.45s cubic-bezier(0.3, 0.9, 0.3, 1),
+    top 0.45s cubic-bezier(0.3, 0.9, 0.3, 1),
+    width 0.45s cubic-bezier(0.3, 0.9, 0.3, 1),
+    height 0.45s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+#tour .tspot::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 1px solid rgba(244, 205, 130, 0.7);
+  animation: tourPulse 1.6s ease-out infinite;
+}
+#tour.nospot .tspot {
+  border-color: transparent;
+}
+#tour.nospot .tspot::after {
+  display: none;
+}
+@keyframes tourPulse {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+/* Zabit */
+#tour .tofc {
+  position: absolute;
+  bottom: 0;
+  height: var(--ofh);
+  width: var(--ofw);
+  pointer-events: none;
+  transition:
+    left 0.45s cubic-bezier(0.3, 0.9, 0.3, 1),
+    right 0.45s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+#tour .tofc img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: 100%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.6));
+  user-select: none;
+}
+#tour .tofc.in img {
+  animation: tourIn 0.45s cubic-bezier(0.25, 1, 0.35, 1);
+}
+@keyframes tourIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 24px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* Danışıq qutusu */
+#tour .tbox {
+  position: absolute;
+  width: var(--bw);
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px 14px 20px;
+  background: linear-gradient(135deg, #1c292cf5, #0d1619f5);
+  border: 1px solid #6b797366;
+  border-left: 3px solid #f4cd82;
+  clip-path: var(--cx-cut);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  color: #e9e6dc;
+  transition:
+    left 0.45s cubic-bezier(0.3, 0.9, 0.3, 1),
+    right 0.45s cubic-bezier(0.3, 0.9, 0.3, 1),
+    top 0.45s cubic-bezier(0.3, 0.9, 0.3, 1),
+    bottom 0.45s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+#tour .thd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#tour .tnm {
+  font: 800 13px var(--cx-head);
+  letter-spacing: 1.6px;
+  color: #f4cd82;
+}
+#tour .tct {
+  font: 600 12px var(--cx-head);
+  letter-spacing: 1px;
+  color: #8f9e9c;
+}
+#tour .tskip {
+  margin-left: auto;
+  background: none;
+  border: 0;
+  color: #9ca9a9;
+  font: 700 13px var(--cx-head);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 4px 2px;
+}
+#tour .tskip:hover {
+  color: #fff;
+}
+#tour h3 {
+  margin: 0;
+  font: 800 30px/1 var(--cx-head);
+  letter-spacing: 0.4px;
+  color: #fff;
+}
+#tour p {
+  margin: 0;
+  min-height: 6.6em;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: #d4d9d4;
+}
+#tour p b {
+  color: #f4cd82;
+  font-weight: 800;
+}
+#tour .tdots {
+  display: flex;
+  gap: 5px;
+}
+#tour .tdots i {
+  flex: 1;
+  height: 3px;
+  background: #ffffff1f;
+  transition: background 0.3s;
+}
+#tour .tdots i.on {
+  background: #dca243;
+}
+#tour .tbtns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 2px;
+}
+#tour .tbtns button {
+  min-width: 112px;
+  height: 42px;
+  font-size: 18px;
+}
+#tour .tbtns .tback {
+  margin-right: auto;
+}
+
+/* Düzülüş: zabit hədəfin əks tərəfində, qutu zabitin yanında. */
+#tour[data-side='left'] .tofc,
+#tour[data-side='mid'] .tofc {
+  left: 1vw;
+}
+#tour[data-side='right'] .tofc {
+  left: calc(99vw - var(--ofw));
+}
+#tour[data-side='left'] .tbox,
+#tour[data-side='mid'] .tbox {
+  left: calc(1vw + var(--ofw) * 0.82);
+}
+#tour[data-side='right'] .tbox {
+  left: calc(99vw - var(--ofw) * 0.82 - var(--bw));
+}
+#tour[data-v='bottom'] .tbox {
+  top: auto;
+  bottom: 8vh;
+}
+#tour[data-v='top'] .tbox {
+  top: 9vh;
+  bottom: auto;
+}
+#tour[data-side='mid'] .tbox {
+  top: calc(50vh - 150px);
+  bottom: auto;
+}
+
+/* Telefon (alçaq ekran): zabit kiçilir, mətn sıxlaşır. */
+@media (max-height: 520px) {
+  #tour {
+    --ofh: 96vh;
+    --bw: min(400px, 50vw);
+  }
+  #tour .tbox {
+    padding: 10px 12px 10px 14px;
+    gap: 5px;
+  }
+  #tour h3 {
+    font-size: 22px;
+  }
+  #tour p {
+    font-size: 13px;
+    line-height: 1.4;
+    min-height: 5.6em;
+  }
+  #tour .tbtns button {
+    height: 34px;
+    min-width: 92px;
+    font-size: 15px;
+  }
+  #tour[data-v='bottom'] .tbox {
+    top: auto;
+    bottom: 3vh;
+  }
+  #tour[data-v='top'] .tbox {
+    top: 3vh;
+  }
+  #tour[data-side='mid'] .tbox {
+    top: auto;
+    bottom: 12vh;
+  }
+}
+/* Dar portret ekran: zabit arxa planda, qutu tam en. */
+@media (max-width: 620px) and (orientation: portrait) {
+  #tour {
+    --ofh: 52vh;
+    --bw: calc(100vw - 24px);
+  }
+  #tour[data-side] .tbox {
+    left: 12px;
+  }
+  #tour[data-v='top'] .tbox {
+    top: 12px;
+    bottom: auto;
+  }
+  #tour[data-v='bottom'] .tbox,
+  #tour[data-side='mid'] .tbox {
+    top: auto;
+    bottom: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tour .tspot,
+  #tour .tofc,
+  #tour .tbox {
+    transition: none;
+  }
+  #tour .tspot::after,
+  #tour .tofc.in img {
+    animation: none;
+  }
+}

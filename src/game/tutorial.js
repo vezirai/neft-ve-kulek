@@ -10,6 +10,7 @@ import { btnEls, tab } from './ui.js';
 import { center } from './input.js';
 import { sfx } from './audio.js';
 import { begin, endGame, theme } from './loop.js';
+import officer from '../assets/ui/officer/brief.webp';
 import { toScreen } from './view.js';
 
 S.TUT_OUT = null;
@@ -143,6 +144,8 @@ export function tutNext() {
   }
   if (s.init) s.init();
   const c = $('coach');
+  const im = c.querySelector('.cp img');
+  if (!im.src) im.src = officer; // Leytenant Aysel (models/officer-advisor-dən)
   c.hidden = false;
   $('coachTxt').innerHTML = s.txt;
   $('coachStep').textContent = 'Addım ' + (TUT.i + 1) + ' / ' + TUT_STEPS.length;

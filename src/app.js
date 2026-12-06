@@ -1,4 +1,5 @@
 /* Menyular, kampaniya xəritəsi, parametrlər və xəritə redaktoru */
+import { startTour, tourSeen } from './tour.js';
 
 // Xəritə seçimi şəkilləri: oyunun öz renderi ilə çəkilib (tools/maps/previews.cjs → pack_previews.py).
 const MAP_IMG = Object.fromEntries(
@@ -67,30 +68,18 @@ const MAP_IMG = Object.fromEntries(
   function toMenu() {
     show('menuScr');
     menuInfo();
-    let seen = 1;
-    try {
-      seen = localStorage.getItem('neft-tut') || localStorage.getItem('neft-tut-ask');
-    } catch (e) {}
-    if (!seen && !document.getElementById('tutAsk')) {
-      try {
-        localStorage.setItem('neft-tut-ask', '1');
-      } catch (e) {}
-      const d = document.createElement('div');
-      d.id = 'tutAsk';
-      d.innerHTML =
-        '<div class="card"><div class="cp">' +
-        document.querySelector('#coach .cp').innerHTML +
-        '</div><div><h2>İlk dəfə oynayırsan?</h2><p>Leytenant Aysel 3 dəqiqəyə sənə hər şeyi öyrədəcək: nöqtə tutmaq, baza qurmaq, ordu və hücum.</p></div><div class="row"><button class="pri" id="taGo">Təlimə başla</button><button class="sec" id="taNo">Sonra</button></div></div>';
-      document.body.appendChild(d);
-      $('taGo').onclick = () => {
-        d.remove();
-        show('');
-        Intro.stop();
-        Game.startTutorial();
-      };
-      $('taNo').onclick = () => d.remove();
-    }
+    // İlk dəfə: Leytenant Aysel anqarı göstərir, sonunda döyüş təlimini təklif edir (src/tour.js).
+    if (!tourSeen()) setTimeout(() => !$('menuScr').hidden && runTour(), 450);
   }
+  function runTour() {
+    startTour(go => {
+      if (!go) return;
+      show('');
+      Intro.stop();
+      Game.startTutorial();
+    });
+  }
+  $('tourHelp').onclick = runTour;
   $('bTut').onclick = () => {
     show('');
     Intro.stop();
