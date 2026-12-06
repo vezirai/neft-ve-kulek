@@ -1,0 +1,210 @@
+/* Yükləmə ekranı (src/loader.js): anqardakı tank şəkli, irəliləyiş barı, altda məsləhətlər. */
+#loadScr {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow: hidden;
+  background: #0a1013;
+  color: #eeeade;
+  font:
+    14px/1.5 'Nunito Sans',
+    Arial,
+    sans-serif;
+  transition: opacity 0.6s ease;
+}
+#loadScr.done {
+  opacity: 0;
+  pointer-events: none;
+}
+#loadScr .ld-art {
+  position: absolute;
+  inset: 0;
+  background: #192024 url('../assets/ui/hangar.webp') 58% 45% / cover no-repeat;
+  animation: ld-zoom 14s ease-out both;
+}
+#loadScr::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(0deg, #070c0ef5 0, #070c0ed9 20%, #070c0e40 52%, transparent 70%),
+    linear-gradient(90deg, #070c0eb3, transparent 40%),
+    radial-gradient(ellipse at 75% 60%, #f0b65914, transparent 60%);
+}
+@keyframes ld-zoom {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+#loadScr .ld-brand {
+  position: absolute;
+  z-index: 1;
+  top: max(28px, env(safe-area-inset-top, 0px));
+  left: max(36px, env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+#loadScr .ld-emblem {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border: 1px solid #edbd6866;
+  background: #0b1518cc;
+  color: #edbd68;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+#loadScr .ld-emblem svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#loadScr .ld-brand strong {
+  display: block;
+  font:
+    700 34px/1 'Barlow Condensed',
+    'Arial Narrow',
+    sans-serif;
+  letter-spacing: 1.5px;
+}
+#loadScr .ld-brand small {
+  display: block;
+  margin-top: 6px;
+  font:
+    700 11px 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 3px;
+  color: #9ca9a9;
+}
+
+#loadScr .ld-bottom {
+  position: absolute;
+  z-index: 1;
+  left: max(36px, env(safe-area-inset-left, 0px));
+  right: max(36px, env(safe-area-inset-right, 0px));
+  bottom: max(30px, env(safe-area-inset-bottom, 0px));
+}
+#loadScr .ld-tip {
+  max-width: 760px;
+  margin-bottom: 26px;
+  padding-left: 16px;
+  border-left: 2px solid #63c8b2;
+}
+#loadScr .ld-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    700 12px 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 2.4px;
+  color: #63c8b2;
+}
+#loadScr .ld-eyebrow svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#loadScr .ld-tip p {
+  margin: 6px 0 0;
+  font-size: 19px;
+  line-height: 1.4;
+  color: #e3e1d6;
+  transition:
+    opacity 0.35s,
+    transform 0.35s;
+}
+#loadScr .ld-tip p.swap {
+  opacity: 0;
+  transform: translateY(6px);
+}
+#loadScr .ld-bar-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+  font:
+    700 13px 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #9ca9a9;
+}
+#loadScr .ld-bar-row b {
+  font-size: 22px;
+  letter-spacing: 1px;
+  color: #edbd68;
+  font-variant-numeric: tabular-nums;
+}
+#loadScr .ld-bar {
+  position: relative;
+  height: 10px;
+  padding: 2px;
+  border: 1px solid #65747788;
+  background: #0b1518cc;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 100%, 8px 100%);
+}
+#loadScr .ld-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #dca243, #f4cd82);
+  box-shadow: 0 0 14px #edbd6899;
+}
+#loadScr .ld-bar i::after {
+  content: '';
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, #fff6 50%, transparent) 0 0 / 120px 100% no-repeat;
+  animation: ld-shine 1.4s linear infinite;
+}
+@keyframes ld-shine {
+  from {
+    background-position: -120px 0;
+  }
+  to {
+    background-position: calc(100% + 120px) 0;
+  }
+}
+
+@media (max-height: 450px) and (orientation: landscape) {
+  #loadScr .ld-brand {
+    top: 16px;
+  }
+  #loadScr .ld-emblem {
+    width: 46px;
+    height: 46px;
+  }
+  #loadScr .ld-brand strong {
+    font-size: 26px;
+  }
+  #loadScr .ld-tip {
+    margin-bottom: 14px;
+  }
+  #loadScr .ld-tip p {
+    font-size: 15px;
+  }
+  #loadScr .ld-bottom {
+    bottom: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #loadScr .ld-art,
+  #loadScr .ld-bar i::after {
+    animation: none;
+  }
+}

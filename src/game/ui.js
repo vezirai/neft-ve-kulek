@@ -7,6 +7,7 @@ import { $, CAP, ROM, T, col, fmt, hqInc, nameOf, popCap, popOf, popUsed } from 
 import { hasB, reqName, reqOk } from './entities.js';
 import { deployMCV, sellB } from './ai.js';
 import { drawBuilding, drawUnit } from './draw.js';
+import { drawIconSprite, whenSprites } from './sprites.js';
 import { audioInit, sfx } from './audio.js';
 import { small } from './loop.js';
 
@@ -17,14 +18,28 @@ const BTN = () => {
 };
 export let btnEls = {};
 export let tab = 'b';
+/**
+ * Bölmə/bina ikonu. Render olunmuş sprite varsa o çəkilir; atlas hələ yüklənməyibsə əvvəlcə prosedur rəsm
+ * göstərilir və atlaslar gələndə ikon yenidən çəkilir (kanvas o vaxta başqa ikona keçməyibsə).
+ */
 export function drawIcon(cn, k) {
+  cn.dataset.icon = k;
+  // Ekranda ən çox ~130 CSS pikseli; telefonların yüksək sıxlığı üçün daxili ölçü 2x.
+  if (cn.width < 192) cn.width = cn.height = 192;
+  if (drawIconSprite(cn, k)) return;
+  drawIconFlat(cn, k);
+  whenSprites(() => {
+    if (cn.dataset.icon === k) drawIconSprite(cn, k);
+  });
+}
+function drawIconFlat(cn, k) {
   const c = cn.getContext('2d');
-  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.setTransform(cn.width / 96, 0, 0, cn.height / 96, 0, 0);
   c.clearRect(0, 0, 96, 96);
   if (B[k]) {
     const d = B[k],
       s = 84 / (Math.max(d.w, d.h) * T);
-    c.setTransform(s, 0, 0, s, 48 - (d.w * T * s) / 2, 48 - (d.h * T * s) / 2);
+    c.transform(s, 0, 0, s, 48 - (d.w * T * s) / 2, 48 - (d.h * T * s) / 2);
     drawBuilding(
       c,
       { tx: 0, ty: 0, w: d.w, h: d.h, team: 0, type: k, ta: -0.7, hp: 1, maxhp: 1, bt: 1 },
@@ -46,7 +61,7 @@ export function drawIcon(cn, k) {
       gunboat: 2.7,
       frigate: 1.9
     }[k];
-    c.setTransform(s, 0, 0, s, 48, 50);
+    c.transform(s, 0, 0, s, 48, 50);
     drawUnit(
       c,
       {

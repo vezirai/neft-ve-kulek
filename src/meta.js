@@ -1,4 +1,16 @@
 /* Neft və Külək: anqar, qoşunlar, sandıqlar, mağaza, mükafatlar */
+import chestWood from './assets/ui/chests/wood.webp';
+import chestWoodOpen from './assets/ui/chests/wood_open.webp';
+import chestSilver from './assets/ui/chests/silver.webp';
+import chestGold from './assets/ui/chests/gold.webp';
+import chestGoldOpen from './assets/ui/chests/gold_open.webp';
+import chestWoodShut from './assets/ui/chests/wood_shut.webp';
+import chestGoldShut from './assets/ui/chests/gold_shut.webp';
+
+const CHEST_IMG = { wood: chestWood, silver: chestSilver, gold: chestGold };
+// Açılış pəncərəsi: bağlı və açıq kadr eyni çərçivədədir (qapaq yuxarı qalxanda şəkil yerindən oynamır).
+const CHEST_SHUT = { wood: chestWoodShut, silver: chestSilver, gold: chestGoldShut };
+const CHEST_OPEN = { wood: chestWoodOpen, silver: chestSilver, gold: chestGoldOpen };
 window.Meta = (() => {
   const $ = id => document.getElementById(id);
   const KEY = 'neft-meta',
@@ -141,9 +153,10 @@ window.Meta = (() => {
     lock: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>',
     star: '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.7 6.2 20l1.4-6.4L2.7 9.2l6.5-.7z" fill="currentColor"/></svg>'
   };
+  /** Sandıq şəkli (Poly Haven CC0 modellərindən render: tools/render/chests.py). */
   function chestSVG(t, cls = '') {
-    const c = CH[t];
-    return `<svg class="chs ${cls}" viewBox="0 0 64 56"><ellipse cx="32" cy="52" rx="24" ry="3.5" fill="rgba(0,0,0,.35)"/><g class="lid"><path d="M8 22c0-9 10-15 24-15s24 6 24 15v3H8z" fill="${c.a}"/><path d="M8 22c0-9 10-15 24-15s24 6 24 15" fill="none" stroke="${c.b}" stroke-width="2.5"/><rect x="14" y="8" width="5" height="17" fill="${c.b}" opacity=".7"/><rect x="45" y="8" width="5" height="17" fill="${c.b}" opacity=".7"/></g><rect x="8" y="25" width="48" height="24" rx="3" fill="${c.a}"/><rect x="8" y="25" width="48" height="24" rx="3" fill="url(#chG)" opacity=".35"/><rect x="14" y="25" width="5" height="24" fill="${c.b}" opacity=".7"/><rect x="45" y="25" width="5" height="24" fill="${c.b}" opacity=".7"/><rect x="8" y="25" width="48" height="3" fill="${c.b}"/><rect x="27" y="22" width="10" height="13" rx="2" fill="#2a2016"/><circle cx="32" cy="28" r="2" fill="${c.a}"/><defs><linearGradient id="chG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient></defs></svg>`;
+    const src = cls === 'big' ? CHEST_SHUT[t] : CHEST_IMG[t];
+    return `<img class="chs ${cls}" src="${src}" alt="" draggable="false">`;
   }
   const fmtT = s => {
     s = Math.max(0, Math.ceil(s));
@@ -501,6 +514,7 @@ window.Meta = (() => {
     const next = () => {
       if (st === 0) {
         d.classList.add('on');
+        d.querySelector('.big').src = CHEST_OPEN[t];
         try {
           Game.sfx && Game.sfx('ready');
         } catch (e) {}

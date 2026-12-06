@@ -43,13 +43,23 @@ const atlases = {}; // 'tank_green' → [Image, ...] (bütün səhifələr yükl
 let loading = null;
 export const spriteOpts = { on: true };
 
-const loadImage = src =>
-  new Promise(res => {
+/** Yükləmə irəliləyişi (yükləmə ekranı üçün): total manifest gələndə atlas səhifələrinin sayı qədər artır. */
+const progress = { done: 0, total: 1, manifest: false };
+export const loadProgress = () => progress;
+
+const loadImage = src => {
+  progress.total++;
+  return new Promise(res => {
     const img = new Image();
-    img.onload = () => res(img);
-    img.onerror = () => res(null);
+    const end = v => {
+      progress.done++;
+      res(v);
+    };
+    img.onload = () => end(img);
+    img.onerror = () => end(null);
     img.src = src;
   });
+};
 
 /** Manifesti və atlasları bir dəfə yükləyir. Oyun gözləmir: hazır olan model dərhal istifadə olunur. */
 export function loadSprites() {
@@ -66,6 +76,8 @@ export function loadSprites() {
     .catch(() => ({}))
     .then(m => {
       manifest = m;
+      progress.manifest = true;
+      progress.done++;
       const jobs = [];
       for (const [model, d] of Object.entries(m))
         for (const fac of d.factions) {
@@ -206,3 +218,98 @@ export function drawProp(c, p) {
   blit(c, at.m, at.imgs, 'base', p.v, p.a || 0, p.x - p.y, (p.x + p.y) / 2);
   c.restore();
 }
+
+/** İkonlarda bölmənin istiqaməti: ekranda sola-aşağı baxır (3/4 görünüş, yan və ön tərəf görünür). */
+const ICON_A = Math.PI * 0.62;
+
+const iconCache = new Map(); // 'tank_green' → görünən piksellərə qədər kəsilmiş kanvas
+
+/** Modelin ikon görünüşünü (bütün qatlar, ICON_A istiqaməti) ayrıca kanvasa yığır və boş kənarları kəsir. */
+function iconImage(type, team) {
+  const at = atlasOf(type, team);
+  if (!at) return null;
+  const { m, imgs } = at,
+    key = type + '_' + imgs[0].src;
+  if (iconCache.has(key)) return iconCache.get(key);
+  const parts = [];
+  const add = (layer, a, dx = 0, dy = 0) => {
+    const L = m.layers[layer];
+    const cell = m.cells[L.start + (L.dirs > 1 ? dirIndex(a, L.dirs) : 0)];
+    parts.push([cell, dx + cell[5], dy + cell[6]]);
+  };
+  if (m.layers.idle) add('idle', ICON_A);
+  else
+    for (const name of Object.keys(m.layers)) {
+      const L = m.layers[name];
+      const a = m.kind === 'building' && name !== 'turret' ? 0 : ICON_A;
+      // Qatın yeri (xana) → render pikseli: oyunda T piksel = 1 / scale render pikseli.
+      const ca = Math.cos(ICON_A),
+        sa = Math.sin(ICON_A),
+        ox = ((L.offset[0] * ca - L.offset[1] * sa) * T) / m.scale,
+        oy = ((L.offset[0] * sa + L.offset[1] * ca) * T) / m.scale;
+      add(name, a, ox - oy, (ox + oy) / 2);
+    }
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
+  for (const [cell, x, y] of parts) {
+    x0 = Math.min(x0, x);
+    y0 = Math.min(y0, y);
+    x1 = Math.max(x1, x + cell[3]);
+    y1 = Math.max(y1, y + cell[4]);
+  }
+  const W = Math.ceil(x1 - x0),
+    H = Math.ceil(y1 - y0);
+  const full = document.createElement('canvas');
+  full.width = W;
+  full.height = H;
+  const g = full.getContext('2d', { willReadFrequently: true });
+  for (const [cell, x, y] of parts)
+    g.drawImage(imgs[cell[0]], cell[1], cell[2], cell[3], cell[4], x - x0, y - y0, cell[3], cell[4]);
+  // Görünən (alfa > 8) piksellərin sərhədi.
+  const px = g.getImageData(0, 0, W, H).data;
+  let a0 = W,
+    b0 = H,
+    a1 = 0,
+    b1 = 0;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++)
+      if (px[(y * W + x) * 4 + 3] > 8) {
+        if (x < a0) a0 = x;
+        if (x > a1) a1 = x;
+        if (y < b0) b0 = y;
+        if (y > b1) b1 = y;
+      }
+  if (a1 < a0) return null;
+  const out = document.createElement('canvas');
+  out.width = a1 - a0 + 1;
+  out.height = b1 - b0 + 1;
+  out.getContext('2d').drawImage(full, -a0, -b0);
+  iconCache.set(key, out);
+  return out;
+}
+
+/**
+ * Menyu/panel ikonu: model kvadrat kanvasa sığdırılıb ortalanır.
+ * @param {HTMLCanvasElement} cn
+ * @param {string} type bölmə və ya bina
+ * @param {number|string} team 0/1 və ya fraksiya adı
+ * @returns {boolean} çəkildisə true (atlas hazır deyilsə false)
+ */
+export function drawIconSprite(cn, type, team = 0) {
+  const img = iconImage(type, team);
+  if (!img) return false;
+  const W = cn.width,
+    H = cn.height,
+    k = Math.min((W * 0.9) / img.width, (H * 0.86) / img.height);
+  const c = cn.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, W, H);
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(img, (W - img.width * k) / 2, (H - img.height * k) / 2, img.width * k, img.height * k);
+  return true;
+}
+
+/** Atlaslar yüklənəndə (və ya artıq yüklənibsə) fn çağırılır. */
+export const whenSprites = fn => (loading || loadSprites()).then(fn);

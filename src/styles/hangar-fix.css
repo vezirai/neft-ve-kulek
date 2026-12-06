@@ -89,8 +89,8 @@
 }
 /* Sandıqlar: bizim 4 yuva, açılma vaxtı */
 #menuScr .chest .chs {
-  width: 44px;
-  height: 38px;
+  width: 66px;
+  height: 44px;
 }
 #menuScr .chest.run small {
   color: var(--accent);

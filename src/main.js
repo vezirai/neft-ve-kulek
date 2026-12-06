@@ -18,11 +18,15 @@ import '@fontsource/nunito-sans/latin-ext-800.css';
 
 import './styles/style.css';
 import './styles/meta.css';
+import './styles/theme.css';
 import './styles/hangar.css';
 import './styles/hangar-fix.css';
+import './styles/loader.css';
 
 // Sıra vacibdir: app.js Intro, Game və Meta-dan istifadə edir.
 import './intro.js';
 import './game.js';
 import './meta.js';
 import './app.js';
+// Yükləmə ekranı HTML-də ilk kadrdan görünür; bu modul irəliləyişi izləyib onu bağlayır.
+import './loader.js';

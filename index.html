@@ -63,6 +63,39 @@
       </defs>
     </svg>
 
+    <section id="loadScr" aria-label="Yüklənir" aria-busy="true">
+      <div class="ld-art" aria-hidden="true"></div>
+      <header class="ld-brand">
+        <span class="ld-emblem"
+          ><svg><use href="#i-wind" /></svg
+        ></span>
+        <span><strong>NEFT VƏ KÜLƏK</strong><small>XƏZƏR SAHİLİ · 2049</small></span>
+      </header>
+      <div class="ld-bottom">
+        <div class="ld-tip" aria-live="polite">
+          <span class="ld-eyebrow"
+            ><svg><use href="#i-shield" /></svg>MƏSLƏHƏT</span
+          >
+          <p id="ldTip">Raketçilər tanklara və dronlara qarşı ən yaxşı seçimdir.</p>
+        </div>
+        <div class="ld-bar-row">
+          <span id="ldStage">Yüklənir</span>
+          <b id="ldPct">0%</b>
+        </div>
+        <div
+          class="ld-bar"
+          role="progressbar"
+          aria-label="Yükləmə"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          id="ldBar"
+        >
+          <i id="ldFill"></i>
+        </div>
+      </div>
+    </section>
+
     <div id="intro">
       <canvas id="introCv"></canvas>
       <div class="lb t"></div>

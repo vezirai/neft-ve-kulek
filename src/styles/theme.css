@@ -1,0 +1,578 @@
+/*
+ * Codex UI dili (ui-preview) bütün ekranlara: anqardan (hangar.css) sonra yüklənir və köhnə stillərin
+ * rəng, künc və şrift qərarlarını üstələyir. Quruluşa (grid, ölçülər) toxunmur.
+ *
+ * Əsas qaydalar: tünd yaşılımtıl-boz panellər, kəskin (kəsik) künclər, Barlow Condensed başlıqlar,
+ * qızılı əsas düymə, boz-yaşıl "eyebrow" etiketlər, seçilmiş element qızılı çərçivə ilə.
+ */
+:root {
+  --ink: #eeeade;
+  --muted: #9ca9a9;
+  --gold: #edbd68;
+  --line: #65747755;
+  --accent: #63c8b2;
+  --cx-panel: linear-gradient(135deg, #1c292ceb, #101a1deb);
+  --cx-card: linear-gradient(155deg, #26312d99, #101b1ddd);
+  --cx-edge: #6b797344;
+  --cx-gold: linear-gradient(115deg, #f4cd82, #dca243);
+  --cx-cut: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  --cx-cut-s: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  --cx-head: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+}
+
+/* ---------- düymələr ---------- */
+.pri,
+.gbtn,
+.offer .buy:not(.free) {
+  border: 1px solid #ffde9b;
+  border-radius: 0;
+  background: var(--cx-gold);
+  color: #211b12;
+  box-shadow:
+    inset 0 0 0 3px #73521c26,
+    0 3px 15px #0003;
+  font: 700 21px var(--cx-head);
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  clip-path: var(--cx-cut);
+  transition:
+    filter 0.2s,
+    transform 0.2s;
+}
+.pri:hover,
+.gbtn:hover:not(:disabled),
+.offer .buy:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+.pri:active,
+.gbtn:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 0 0 3px #73521c26;
+}
+.gbtn:disabled,
+.offer .buy:disabled {
+  background: #2a3332;
+  border-color: #4f5c5b;
+  color: #8d9a98;
+  box-shadow: none;
+}
+.offer .buy.free {
+  border-radius: 0;
+  clip-path: var(--cx-cut-s);
+  background: linear-gradient(115deg, #7fe0c8, #3fa88f);
+  color: #0b1c18;
+  box-shadow: none;
+  border: 1px solid #a5f0dd;
+  font-family: var(--cx-head);
+  text-transform: uppercase;
+}
+.sec,
+.back,
+.bk,
+#pauseScr .card .sec {
+  border-radius: 0;
+  border: 1px solid #7b8b8e70;
+  background: #172327;
+  color: var(--ink);
+  font: 700 18px var(--cx-head);
+  letter-spacing: 0.4px;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+.sec:hover,
+.back:hover,
+.bk:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.back {
+  font-size: 16px;
+  clip-path: var(--cx-cut-s);
+}
+.bk {
+  clip-path: var(--cx-cut-s);
+}
+
+/* Seçim düymələri (çətinlik, keyfiyyət ...) */
+.seg {
+  border-radius: 0;
+  background: #0c171bcc;
+  border: 1px solid var(--line);
+}
+.seg button {
+  border-radius: 0;
+  font: 700 16px var(--cx-head);
+  letter-spacing: 0.4px;
+  color: #c2c9c6;
+}
+.seg button.on {
+  background: var(--cx-gold);
+  color: #241c0e;
+  clip-path: var(--cx-cut-s);
+}
+#skMap,
+select,
+textarea {
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background: #0c171bcc;
+}
+input[type='range'] {
+  border-radius: 0;
+  background: #24302f;
+}
+input[type='range']::-webkit-slider-thumb {
+  border-radius: 0;
+  background: var(--gold);
+  transform: rotate(45deg);
+}
+
+/* ---------- ekran fonları: anqar şəkli bulanıq və tünd ---------- */
+.mscr,
+.sub2,
+.camp,
+.ed {
+  background: #0a1013;
+  isolation: isolate;
+}
+.mscr::before,
+.sub2::before,
+.camp::before,
+.ed::before {
+  content: '';
+  position: fixed;
+  inset: -24px;
+  z-index: -2;
+  background: #192024 url('../assets/ui/hangar.webp') center/cover no-repeat;
+  filter: blur(8px) brightness(0.34) saturate(0.85);
+}
+.mscr::after,
+.sub2::after,
+.camp::after,
+.ed::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #070c0ee6, #070c0e66 45%, #070c0e99),
+    radial-gradient(ellipse at 75% 65%, #f0b65910, transparent 65%);
+}
+
+/* ---------- panellər ---------- */
+.pnl,
+.card,
+.mdlg .mcard,
+.cdet,
+.glass,
+#side,
+.edbar {
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background: var(--cx-panel);
+  box-shadow:
+    inset 0 1px #ffffff08,
+    0 6px 25px #0003;
+}
+.pnl,
+.card,
+.mdlg .mcard,
+.cdet {
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+.pnl,
+.mdlg .mcard {
+  backdrop-filter: blur(15px);
+}
+
+/* Başlıqlar */
+.mhd {
+  background: linear-gradient(#0a1114f2 70%, #0a111400);
+}
+.mhd h2,
+.phead h2,
+.card h2,
+#cName,
+.ed h2 {
+  font-family: var(--cx-head);
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.mhd h2::before,
+.phead h2::before {
+  content: '';
+  display: inline-block;
+  width: 26px;
+  height: 2px;
+  margin: 0 12px 0 2px;
+  vertical-align: middle;
+  background: var(--gold);
+}
+.msec h3,
+.olbl,
+.clbl,
+.srow2 > label {
+  font: 700 13px var(--cx-head);
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.clbl {
+  color: var(--gold);
+}
+.note,
+.note2 {
+  color: #aab7b1;
+}
+.pill {
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background: var(--cx-panel);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+/* ---------- kartlar (Qoşunlar, Mağaza, xəritələr, tərəflər) ---------- */
+.ucard,
+.dslot,
+.offer,
+.maps .mcard,
+.slot,
+.udt .pic,
+.rwc {
+  border-radius: 0;
+  background: var(--cx-card);
+  border: 1px solid var(--cx-edge);
+  transition:
+    border-color 0.2s,
+    transform 0.2s,
+    background 0.2s;
+}
+.ucard {
+  border-top: 2px solid var(--rc, #55656f);
+}
+.ucard:hover,
+.offer:hover,
+.maps .mcard:hover,
+.dslot.f:hover {
+  border-color: #c3a76b88;
+  background: #2b3833;
+}
+.ucard b,
+.offer b,
+.maps .mcard b {
+  font-family: var(--cx-head);
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.ucard .rr,
+.offer .tag,
+.udt .rr {
+  font: 700 11px var(--cx-head);
+  letter-spacing: 1.4px;
+}
+.ucard .lv,
+.dslot em {
+  border-radius: 0;
+  font-family: var(--cx-head);
+  color: var(--gold);
+}
+.ucard .dk {
+  border-radius: 0;
+  background: var(--accent);
+  clip-path: var(--cx-cut-s);
+}
+.dslot {
+  border-style: dashed;
+}
+.dslot.f {
+  border-style: solid;
+  border-color: #c3a76b55;
+}
+.cbar {
+  border-radius: 0;
+  background: #0b1416;
+  height: 14px;
+}
+.cbar i {
+  background: linear-gradient(90deg, #3f8f80, var(--accent));
+}
+.cbar small {
+  font: 700 11px/14px var(--cx-head);
+  letter-spacing: 0.6px;
+}
+.ucard.up .cbar i {
+  background: var(--cx-gold);
+}
+.ucard.up {
+  border-color: var(--gold);
+  box-shadow: 0 0 18px #edbd6833;
+}
+.ucard.up::after {
+  border-radius: 0;
+  background: var(--cx-gold);
+  color: #241c0e;
+  font-family: var(--cx-head);
+  letter-spacing: 0.6px;
+}
+.offer .tag {
+  border-radius: 0;
+}
+.maps .mcard img,
+.maps .mcard .rnd {
+  border-radius: 0;
+}
+.maps .mcard.on,
+.ucard:focus-visible {
+  border-color: var(--gold);
+  background: #29342bdc;
+  box-shadow: inset 3px 0 var(--gold);
+}
+.maps .mcard i {
+  color: var(--accent);
+}
+
+/* Tərəf kartları (Sərbəst döyüş) */
+.fcard {
+  border-radius: 0;
+  clip-path: var(--cx-cut);
+}
+.fcard.g {
+  background: linear-gradient(135deg, #1d3a33ee, #0f1d1cee);
+  border: 1px solid #63c8b233;
+  border-left: 3px solid #63c8b2;
+}
+.fcard.r {
+  background: linear-gradient(135deg, #3a2520ee, #1c1311ee);
+  border: 1px solid #d2734f33;
+  border-left: 3px solid #d2734f;
+}
+.fcard.g.on,
+.fcard.r.on {
+  box-shadow: none;
+  transform: none;
+}
+.fcard.g.on {
+  border-color: #63c8b2;
+}
+.fcard.r.on {
+  border-color: #d2734f;
+}
+.ftx b {
+  font-family: var(--cx-head);
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+/* Parametrlər */
+.srow2 {
+  border-bottom-color: var(--line);
+}
+
+/* ---------- kampaniya ---------- */
+.ctabs {
+  border-radius: 0;
+  background: var(--cx-panel);
+  border: 1px solid var(--line);
+}
+.ctabs button {
+  border-radius: 0;
+  font-family: var(--cx-head);
+  letter-spacing: 0.5px;
+}
+.ctabs button.on {
+  background: var(--cx-gold);
+  color: #241c0e;
+  box-shadow: none;
+  clip-path: var(--cx-cut-s);
+}
+.cmap {
+  border-radius: 0;
+  border: 1px solid var(--line);
+}
+.ctag {
+  border-radius: 0;
+  border-color: var(--line);
+  font-family: var(--cx-head);
+  letter-spacing: 0.6px;
+}
+#cObj {
+  border-radius: 0;
+  border-color: var(--line);
+  background: #0c171b99;
+}
+
+/* ---------- pəncərələr ---------- */
+.mdlg {
+  background: #04080acc;
+  backdrop-filter: blur(4px);
+}
+.dim {
+  background: #04080ab8;
+  backdrop-filter: blur(3px);
+}
+.sts div i,
+.sts .bar {
+  border-radius: 0;
+}
+
+/* ---------- döyüş HUD-u ---------- */
+.ib,
+.stat,
+#acts button,
+.bbtn,
+.tabs,
+.tabs button,
+#miniTog,
+#selBtns button,
+#supBtn {
+  border-radius: 0;
+}
+.ib,
+#acts button,
+#miniTog {
+  background: #172327;
+  border: 1px solid #7b8b8e55;
+}
+.ib:hover,
+#acts button:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.stat {
+  background: #0c171bcc;
+  border: 1px solid var(--line);
+}
+.stat b,
+#clock,
+#acts button,
+.bbtn .nm,
+.bbtn .pr,
+#selName,
+#tipName {
+  font-family: var(--cx-head);
+  letter-spacing: 0.3px;
+}
+#acts button {
+  font-weight: 700;
+  font-size: 13px;
+}
+.bbtn {
+  background: var(--cx-card);
+  border: 1px solid var(--cx-edge);
+}
+.bbtn:hover {
+  border-color: #c3a76b88;
+}
+.bbtn .ic {
+  border-radius: 0;
+  background: radial-gradient(circle at 50% 45%, #2a3733, #0d1719);
+}
+.bbtn .pr {
+  color: var(--gold);
+}
+.tabs {
+  background: #0c171bcc;
+  border-color: var(--line);
+}
+#coach .cbody,
+#objs,
+#score,
+#tip,
+#toasts > * {
+  border-radius: 0;
+}
+#objs,
+#score,
+#tip {
+  border-color: var(--line);
+}
+
+/* ---------- sandıqlar (render şəkilləri) ---------- */
+img.chs {
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 8px #0007);
+  pointer-events: none;
+}
+#chOpen {
+  background: radial-gradient(circle at 50% 45%, #2b2617, #06090b 70%);
+}
+#chOpen .big {
+  width: min(300px, 52vh);
+  height: min(240px, 42vh);
+  pointer-events: auto;
+}
+#chOpen.on .big {
+  animation: cx-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+  filter: drop-shadow(0 0 40px #f3c16e55) drop-shadow(0 10px 30px #0009);
+}
+@keyframes cx-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+}
+#chOpen h2 {
+  font-family: var(--cx-head);
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+/* ---------- xəritə redaktoru ---------- */
+.edt b {
+  font-family: var(--cx-head);
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.tools button,
+.brush button,
+.edact button,
+.edact select {
+  border-radius: 0;
+  border: 1px solid var(--cx-edge);
+  background: #172327;
+  font: 700 15px var(--cx-head);
+  letter-spacing: 0.3px;
+}
+.tools button:hover,
+.brush button:hover,
+.edact button:hover {
+  border-color: #c3a76b88;
+}
+.tools button i {
+  border-radius: 0;
+  transform: rotate(45deg) scale(0.8);
+}
+.tools button.on {
+  border-color: var(--gold);
+  box-shadow: inset 3px 0 var(--gold);
+  background: #29342bdc;
+}
+.brush button.on {
+  background: var(--cx-gold);
+  border-color: #ffde9b;
+  color: #241c0e;
+}
+.edcv {
+  border-radius: 0;
+  border-color: var(--line);
+}
+
+/* Sərbəst döyüş: "Döyüşə başla" həmişə görünsün (xəritə siyahısı uzun olanda). */
+#skScr .pnl > #bStart {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  box-shadow:
+    inset 0 0 0 3px #73521c26,
+    0 -14px 24px #0d1719;
+}
+.maps .mcard img {
+  image-rendering: auto;
+}

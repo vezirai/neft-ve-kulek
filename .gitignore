@@ -16,3 +16,4 @@ __pycache__/
 3d-preview-v2/
 ui-preview/
 models/
+tools/render/.cache/

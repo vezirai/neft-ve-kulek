@@ -86,14 +86,20 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
   səhnə bəzəkləri `codex_extract.py`, döyüş meydanı `tools/maps/import_battlefield.py` → `src/game/data/map-kecid.js`.
 - Relyef Codex üslubundadır: qum/beton teksturası (Poly Haven, `overlay`), dərinliyə görə hamar dəniz, sahildə
   köpük (`S.coast`, `draw.js` → `drawSea`). Bəzəklərin yeri xana hash-i ilə seçilir — `r()` ardıcıllığı dəyişmir.
+- **UI üslubu** Codex-in `ui-preview`-indəndir: anqar `hangar.css` (skriptlə köçürülüb), qalan bütün ekranlar,
+  pəncərələr və döyüş HUD-u `src/styles/theme.css` ilə eyni dildədir (kəsik künclər, qızılı əsas düymə, Barlow başlıqlar).
+  Bölmə/bina ikonları `drawIcon` → render olunmuş sprite (`sprites.js` → `drawIconSprite`), atlas yoxdursa prosedur rəsm.
+- **Yükləmə ekranı** (`#loadScr`, `src/loader.js`): həqiqi irəliləyiş (`sprites.js` → `loadProgress`), ən azı 2.6 san,
+  altda məsləhətlər (`src/tips.js` — yalnız oyunun həqiqi qaydaları).
+- **Sandıq şəkilləri** Poly Haven CC0 modellərindən: `tools/render/chests.py` (modelləri `.cache`-ə özü yükləyir) →
+  `tools/ui/pack_chests.py` → `src/assets/ui/chests/`.
 - Oyun **iki dilli** olacaq (Azərbaycan + ingilis): UI mətnləri tərcümə cədvəlinə çıxarılmalıdır.
 - Orijinal telefon versiyası toxunulmaz şəkildə `C:\Users\Elşen İ\Desktop\N&K\neft-ve-kulek-backup-orijinal`-dadır.
 
 ## Məlum problemlər
 
 - `.mcard` sinfi iki yerdə işlənir: Sərbəst döyüşdəki xəritə kartları (`style.css`) və pəncərə kartı (`meta.css`) → xəritə kartları böyük görünür.
-- `app.js`-dəki `TIPS` (7 məsləhət) heç yerdə göstərilmir.
-- ESLint-in qalan 6 xəbərdarlığı (istifadə olunmayan dəyişənlər).
+- ESLint-in qalan 5 xəbərdarlığı (istifadə olunmayan dəyişənlər).
 
 ## Yoxlama
 

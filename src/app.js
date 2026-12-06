@@ -24,15 +24,6 @@
       })
   );
   Intro.idle();
-  const TIPS = [
-    'Raketçilər tanklara və dronlara qarşı ən yaxşı seçimdir.',
-    'Düşmən toplayıcısını partlatsan, yükünün yarısı sənin olur.',
-    'Qərargah dağılsa, Texnika zavodunda Səyyar qərargah hazırla.',
-    'Göz düyməsi ilə panelləri gizlədib xəritəni tam ekranda gör.',
-    'Freqatlar sahildəki binaları dənizdən bombalaya bilir.',
-    'Enerji çatmayanda istehsal yarıya düşür: stansiyaları unutma.',
-    'Mina görünməzdir: düşmənin gəldiyi yola qoy.'
-  ];
   function menuInfo() {
     Game.setFac(Meta.save.fac || 0);
     Meta.show();
@@ -263,11 +254,11 @@
       t = now / 1000;
     cx.setTransform(d, 0, 0, d, 0, 0);
     let g = cx.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, '#0d2a3d');
-    g.addColorStop(1, '#071722');
+    g.addColorStop(0, '#12262a');
+    g.addColorStop(1, '#0a171b');
     cx.fillStyle = g;
     cx.fillRect(0, 0, W, H);
-    cx.strokeStyle = 'rgba(120,180,210,.07)';
+    cx.strokeStyle = 'rgba(152,197,184,.07)';
     cx.lineWidth = 1;
     for (let x = 0; x < W; x += 40) {
       cx.beginPath();
@@ -282,7 +273,7 @@
       cx.stroke();
     }
     for (let k = 0; k < 3; k++) {
-      cx.strokeStyle = `rgba(140,200,230,${0.12 - k * 0.03})`;
+      cx.strokeStyle = `rgba(156,203,220,${0.12 - k * 0.03})`;
       cx.lineWidth = 1.5;
       cx.beginPath();
       LAND.forEach(([a, b], i) => {
@@ -293,17 +284,17 @@
       cx.stroke();
     }
     g = cx.createLinearGradient(0, 0, W * 0.6, H);
-    g.addColorStop(0, '#5d5236');
-    g.addColorStop(1, '#3e3a28');
+    g.addColorStop(0, '#4b4a39');
+    g.addColorStop(1, '#2f3229');
     cx.fillStyle = g;
     cx.beginPath();
     LAND.forEach(([a, b], i) => (i ? cx.lineTo(a * W, b * H) : cx.moveTo(a * W, b * H)));
     cx.closePath();
     cx.fill();
-    cx.strokeStyle = '#d8c38c';
-    cx.lineWidth = 2;
+    cx.strokeStyle = '#c9b27a';
+    cx.lineWidth = 1.5;
     cx.stroke();
-    cx.fillStyle = 'rgba(120,100,70,.5)';
+    cx.fillStyle = 'rgba(110,104,80,.35)';
     for (const [a, b, s] of [
       [0.2, 0.5, 0.12],
       [0.3, 0.15, 0.08],
@@ -313,28 +304,28 @@
       cx.ellipse(a * W, b * H, s * W, s * H * 0.5, 0.3, 0, 7);
       cx.fill();
     }
-    cx.font = '600 12px "Nunito Sans",sans-serif';
+    cx.font = '600 11px "Nunito Sans",sans-serif';
     cx.textAlign = 'center';
     if (W > 560)
       for (const [n, a, b] of CITY) {
-        cx.fillStyle = 'rgba(230,220,200,.5)';
-        cx.fillText(n, Math.min(W - 40, a * W), b * H + 30);
+        cx.fillStyle = 'rgba(230,224,206,.32)';
+        cx.fillText(n, Math.min(W - 40, a * W), b * H + 36);
       }
-    cx.font = 'italic 600 15px "Barlow Condensed",sans-serif';
-    cx.fillStyle = 'rgba(160,210,235,.45)';
+    cx.font = '700 15px "Barlow Condensed",sans-serif';
+    cx.fillStyle = 'rgba(156,203,220,.4)';
     cx.fillText('X Ə Z Ə R   D Ə N İ Z İ', W * 0.86, H * 0.85);
     const N = nodes(),
       done = prog(),
       un = Math.min(LS().length - 1, done.length);
-    cx.setLineDash([6, 7]);
-    cx.lineWidth = 2.5;
+    cx.setLineDash([5, 5]);
+    cx.lineWidth = 1.5;
     for (let i = 1; i < N.length; i++) {
       cx.strokeStyle =
         i <= un
           ? side === 'iron'
-            ? 'rgba(255,106,61,.85)'
-            : 'rgba(47,210,154,.8)'
-          : 'rgba(255,255,255,.18)';
+            ? 'rgba(210,115,79,.8)'
+            : 'rgba(99,200,178,.75)'
+          : 'rgba(237,189,104,.35)';
       cx.beginPath();
       cx.moveTo(N[i - 1].x, N[i - 1].y);
       cx.lineTo(N[i].x, N[i].y);
@@ -345,29 +336,43 @@
       const ok = done.includes(n.i),
         open = n.i <= un,
         cur = n.i === csel;
+      // Codex üslubu: düyün — 45° fırlanmış kvadrat, seçilmiş — qızılı çərçivə və halqa.
+      const fac = side === 'iron' ? '#d2734f' : '#63c8b2',
+        R = 15;
       if (cur) {
-        cx.strokeStyle = 'rgba(242,184,75,.9)';
-        cx.lineWidth = 2;
+        cx.fillStyle = `rgba(243,193,110,${0.1 + Math.sin(t * 3) * 0.04})`;
         cx.beginPath();
-        cx.arc(n.x, n.y, 18 + Math.sin(t * 4) * 3, 0, 7);
-        cx.stroke();
+        cx.moveTo(n.x, n.y - R - 9);
+        cx.lineTo(n.x + R + 9, n.y);
+        cx.lineTo(n.x, n.y + R + 9);
+        cx.lineTo(n.x - R - 9, n.y);
+        cx.fill();
       }
-      cx.fillStyle = ok ? (side === 'iron' ? '#ff6a3d' : '#2fd29a') : open ? '#f2b84b' : '#3a4651';
       cx.beginPath();
-      cx.arc(n.x, n.y, 13, 0, 7);
+      cx.moveTo(n.x, n.y - R);
+      cx.lineTo(n.x + R, n.y);
+      cx.lineTo(n.x, n.y + R);
+      cx.lineTo(n.x - R, n.y);
+      cx.closePath();
+      cx.fillStyle = ok ? fac : '#112025';
       cx.fill();
-      cx.strokeStyle = '#071722';
-      cx.lineWidth = 3;
+      cx.strokeStyle = cur ? '#edbd68' : ok ? fac : open ? '#bcc5b6aa' : '#bcc5b640';
+      cx.lineWidth = cur ? 2 : 1;
       cx.stroke();
-      cx.fillStyle = ok || open ? '#071722' : '#8a97a0';
-      cx.font = '800 14px "Barlow Condensed",sans-serif';
+      cx.fillStyle = ok ? '#0a171b' : cur ? '#edbd68' : open ? '#d9ddd2' : '#6f7d7a';
+      cx.font = '700 15px "Barlow Condensed",sans-serif';
       cx.textBaseline = 'middle';
-      cx.fillText(ok ? '✓' : String(n.i + 1), n.x, n.y + 1);
+      cx.fillText(ok ? '✓' : String(n.i + 1).padStart(2, '0'), n.x, n.y + 1);
       cx.textBaseline = 'alphabetic';
-      cx.font = '700 14px "Barlow Condensed",sans-serif';
-      cx.fillStyle = open ? '#fff' : '#7d8a93';
-      const tw = cx.measureText(LS()[n.i].name).width / 2 + 6;
-      cx.fillText(LS()[n.i].name, Math.max(tw, Math.min(W - tw, n.x)), n.y - 20);
+      cx.font = '700 15px "Barlow Condensed",sans-serif';
+      const name = LS()[n.i].name,
+        tw = cx.measureText(name).width / 2 + 8,
+        lx = Math.max(tw, Math.min(W - tw, n.x)),
+        ly = n.y - R - 14;
+      cx.fillStyle = 'rgba(10,25,31,.75)';
+      cx.fillRect(lx - tw, ly - 13, tw * 2, 19);
+      cx.fillStyle = cur ? '#edbd68' : open ? '#eeeade' : '#7d8a87';
+      cx.fillText(name, lx, ly + 1);
     }
   }
   function selCamp(i) {
