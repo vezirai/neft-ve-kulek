@@ -576,3 +576,8 @@ img.chs {
 .maps .mcard img {
   image-rendering: auto;
 }
+
+/* Dar ekranda xal paneli yığcam olur (ui.js → placeScore). */
+#score.compact .pts {
+  display: none;
+}

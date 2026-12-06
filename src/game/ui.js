@@ -147,7 +147,43 @@ function showTip(k) {
     st.appendChild(r);
   }
 }
+/**
+ * Xal paneli (bayraqlı nöqtələr): ekranın ortasındadır, amma dar ekranda soldakı göstəricilər (pul, ordu, enerji)
+ * və ya sağdakı saatla üst-üstə düşməməsi üçün aradakı boş yerə sürüşür; heç sığmırsa, sol panelin altına düşür.
+ */
+function placeScore() {
+  const sc = $('score'),
+    view = $('view');
+  if (sc.hidden) return;
+  const vr = view.getBoundingClientRect(),
+    L = document.querySelector('#hud .hbar').getBoundingClientRect(),
+    R = $('hudR').getBoundingClientRect(),
+    gap = 8,
+    left = L.width ? L.right - vr.left : 0,
+    right = R.width ? R.left - vr.left : vr.width;
+  // Əvvəl tam, sığmırsa yığcam (nöqtə hərfləri gizli), o da sığmırsa sol panelin altına.
+  for (const compact of [false, true]) {
+    sc.classList.toggle('compact', compact);
+    const w = sc.offsetWidth,
+      lo = left + gap + w / 2,
+      hi = right - gap - w / 2;
+    if (lo <= hi) {
+      sc.style.left = Math.min(Math.max(vr.width / 2, lo), hi) + 'px';
+      sc.style.top = '';
+      return;
+    }
+  }
+  sc.style.left = Math.max(vr.width / 2, sc.offsetWidth / 2 + gap) + 'px';
+  sc.style.top = L.bottom - vr.top + 6 + 'px';
+}
+let scoreObs = null;
 export function buildUI() {
+  if (!scoreObs && typeof ResizeObserver !== 'undefined') {
+    // Ölçü dəyişəndə (ekran, panellərin gizlənməsi, xal panelinin görünməsi) yenidən yerləşdir.
+    scoreObs = new ResizeObserver(placeScore);
+    for (const el of [$('score'), $('hudR'), $('view'), document.querySelector('#hud .hbar')])
+      scoreObs.observe(el);
+  }
   const box = $('bb');
   box.innerHTML = '';
   btnEls = {};
