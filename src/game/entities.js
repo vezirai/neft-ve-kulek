@@ -40,6 +40,44 @@ export function recalcPower() {
     p0.lowPow = low;
   }
 }
+/** Binanın yerindəki bölmələri ən yaxın boş xanaya çıxarır. */
+function pushOut(tx, ty, w, h) {
+  for (const u of S.ents)
+    if (
+      u.cat === 'u' &&
+      !u.dead &&
+      u.x > tx * T - 4 &&
+      u.x < (tx + w) * T + 4 &&
+      u.y > ty * T - 4 &&
+      u.y < (ty + h) * T + 4
+    ) {
+      const f = nearestFree((u.x / T) | 0, (u.y / T) | 0, (u.x / T) | 0, (u.y / T) | 0);
+      if (f) {
+        u.x = f[0] * T + 16;
+        u.y = f[1] * T + 16;
+        u.path = [];
+      }
+    }
+}
+/**
+ * Binanı yeni yerə köçürür: köhnə yer boşalır, yenisində bina tikinti vaxtının yarısı ərzində "qalxır"
+ * (bt < 1 olan bina işləmir: istehsal, gəlir, atəş dayanır). Pulsuzdur.
+ */
+export function relocB(b, tx, ty) {
+  for (let y = 0; y < b.h; y++)
+    for (let x = 0; x < b.w; x++) if (occ[I(b.tx + x, b.ty + y)] === b.id) occ[I(b.tx + x, b.ty + y)] = 0;
+  b.tx = tx;
+  b.ty = ty;
+  b.x = (tx + b.w / 2) * T;
+  b.y = (ty + b.h / 2) * T;
+  for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) occ[I(tx + x, ty + y)] = b.id;
+  pushOut(tx, ty, b.w, b.h);
+  b.bt = 0;
+  b.rbT = Math.max(4, B[b.type].time * 0.5);
+  b.repair = false;
+  b.rally = null;
+  S.dirty = true;
+}
 export function addB(team, type, tx, ty, anim) {
   const d = B[type],
     e = {
@@ -64,24 +102,10 @@ export function addB(team, type, tx, ty, anim) {
     };
   S.ents.push(e);
   byId.set(e.id, e);
-  if (!d.mine) for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) occ[I(tx + x, ty + y)] = e.id;
-  if (!d.mine)
-    for (const u of S.ents)
-      if (
-        u.cat === 'u' &&
-        !u.dead &&
-        u.x > tx * T - 4 &&
-        u.x < (tx + d.w) * T + 4 &&
-        u.y > ty * T - 4 &&
-        u.y < (ty + d.h) * T + 4
-      ) {
-        const f = nearestFree((u.x / T) | 0, (u.y / T) | 0, (u.x / T) | 0, (u.y / T) | 0);
-        if (f) {
-          u.x = f[0] * T + 16;
-          u.y = f[1] * T + 16;
-          u.path = [];
-        }
-      }
+  if (!d.mine) {
+    for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) occ[I(tx + x, ty + y)] = e.id;
+    pushOut(tx, ty, d.w, d.h);
+  }
   if (type === 'refinery') {
     const dk = dock(e),
       h = addU(team, 'harv', dk[0], dk[1]);

@@ -4,7 +4,7 @@ import { B, SUPT, U } from './data/rules.js';
 import { S } from './state.js';
 import { CAP, I, MW, T, WH, WW, col, ctx, expl, fogC, inb, mctx, mini, res, res0, ter } from './core.js';
 import { drawPts } from './points.js';
-import { canPlace } from './production.js';
+import { canPlaceHere } from './production.js';
 import { seen } from './vision.js';
 import { drawBuildingSprite, drawProp, drawUnitSprite } from './sprites.js';
 import { OPT } from './audio.js';
@@ -962,11 +962,13 @@ function drawFx(c, upright = false) {
       case 'tx':
         c.font = '800 14px "Nunito Sans",sans-serif';
         c.textAlign = 'center';
-        c.fillStyle = `rgba(255,215,110,${Math.min(1, k * 2)})`;
-        c.strokeStyle = `rgba(0,0,0,${Math.min(1, k * 2) * 0.6})`;
+        c.fillStyle = f.c || '#ffd76e';
+        c.globalAlpha = Math.min(1, k * 2);
+        c.strokeStyle = 'rgba(0,0,0,.6)';
         c.lineWidth = 3;
         c.strokeText(f.s, f.x - f.y, (f.x + f.y) / 2 - (1 - k) * 20);
         c.fillText(f.s, f.x - f.y, (f.x + f.y) / 2 - (1 - k) * 20);
+        c.globalAlpha = 1;
         break;
     }
   }
@@ -1170,7 +1172,7 @@ export function render(t) {
     const d = B[S.placing],
       tx = Math.round(S.hover.x / T - d.w / 2),
       ty = Math.round(S.hover.y / T - d.h / 2),
-      ok = canPlace(0, S.placing, tx, ty);
+      ok = canPlaceHere(S.placing, tx, ty);
     ctx.globalAlpha = 0.55;
     const ghost = {
       tx,

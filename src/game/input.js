@@ -3,10 +3,10 @@
 import { B, U } from './data/rules.js';
 import * as Voice from './voice.js';
 import { S } from './state.js';
-import { $, I, MH, MW, T, WH, WW, armOf, cam, canHit, cv, keys, mini, res } from './core.js';
-import { addB } from './entities.js';
+import { $, I, MH, MW, T, WH, WW, armOf, byId, cam, canHit, cv, keys, mini, nameOf, res } from './core.js';
+import { addB, relocB } from './entities.js';
 import { moveGroup, pathTo } from './pathfinding.js';
-import { canPlace } from './production.js';
+import { canPlaceHere } from './production.js';
 import { fireSuper } from './ai.js';
 import { seen } from './vision.js';
 import { showTab, toast } from './ui.js';
@@ -46,10 +46,18 @@ export function click(wx, wy, shift, touch) {
     const d = B[S.placing],
       tx = Math.round(wx / T - d.w / 2),
       ty = Math.round(wy / T - d.h / 2);
-    if (canPlace(0, S.placing, tx, ty)) {
-      addB(0, S.placing, tx, ty, true);
-      S.P[0].bq = null;
+    const mv = S.relocB ? byId.get(S.relocB) : null;
+    if (canPlaceHere(S.placing, tx, ty)) {
+      if (mv && !mv.dead && mv.type === S.placing) {
+        relocB(mv, tx, ty);
+        toast(nameOf(mv.type, 0) + ' köçürülür: ' + Math.round(mv.rbT) + ' saniyə');
+        S.sel = [mv];
+      } else {
+        addB(0, S.placing, tx, ty, true);
+        S.P[0].bq = null;
+      }
       S.placing = null;
+      S.relocB = 0;
       sfx('place');
     } else {
       toast('Bura tikmək olmaz. Öz binalarına yaxın, boş yer seç.');

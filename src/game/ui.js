@@ -3,7 +3,9 @@
 import { B, LIST, SUPT, TUPC, TUPT, U, UT } from './data/rules.js';
 import * as Voice from './voice.js';
 import { S } from './state.js';
-import { $, CAP, ROM, T, col, fmt, hqInc, nameOf, popCap, popOf, popUsed } from './core.js';
+import { $, CAP, ROM, T, armOf, byId, col, fmt, hqInc, nameOf, popCap, popOf, popUsed } from './core.js';
+import { moveGroup } from './pathfinding.js';
+import { toScreen } from './view.js';
 import { hasB, reqName, reqOk } from './entities.js';
 import { deployMCV, sellB } from './ai.js';
 import { drawBuilding, drawUnit } from './draw.js';
@@ -193,11 +195,18 @@ export function buildUI() {
     el.className = 'bbtn';
     el.type = 'button';
     el.innerHTML =
-      '<span class="ic"><canvas width="96" height="96"></canvas><i class="ring"></i><svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg><em class="q"></em></span><span class="nm"></span><span class="pr"></span><span class="st"></span>';
+      '<span class="ic"><canvas width="96" height="96"></canvas><i class="ring"></i><svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg><em class="q"></em></span><b class="cx" role="button" aria-label="Ləğv et">✕</b><span class="nm"></span><span class="pr"></span><span class="st"></span>';
     el.querySelector('.nm').textContent = nameOf(k, 0);
     el.querySelector('.pr').textContent = '₼' + d.cost;
     drawIcon(el.querySelector('canvas'), k);
     el.addEventListener('click', () => onBtn(k));
+    // Toxunuşlu ekranda sağ klik yoxdur: gedən/növbədəki istehsalı ✕ ilə ləğv et.
+    el.querySelector('.cx').addEventListener('click', e => {
+      e.stopPropagation();
+      onCancel(k);
+      sfx('click');
+      refreshUI();
+    });
     el.addEventListener('contextmenu', e => {
       e.preventDefault();
       onCancel(k);
@@ -212,12 +221,13 @@ export function buildUI() {
   $('tipName').textContent = 'Komandir, xoş gəldin';
   $('tipCost').textContent = '';
   $('tipText').textContent =
-    'Düyməyə toxun və ya üzərinə gəl: burada izah və göstəricilər görünəcək. Sağ klik tikintini ləğv edib pulu qaytarır.';
+    'Düyməyə toxun və ya üzərinə gəl: burada izah və göstəricilər görünəcək. Gedən tikintini və ya növbədəki bölməni kartın küncündəki ✕ ilə ləğv et: pul qaytarılır.';
   $('tipStats').innerHTML = '';
 }
-export function showTab(t) {
+/** Alt paneldə bölmə: 'b' (tikinti) və ya 'u' (ordu); from verilsə, yalnız o binanın bölmələri. */
+export function showTab(t, from = null) {
   tab = t;
-  for (const k in btnEls) btnEls[k].hidden = !BTN()[t].includes(k);
+  for (const k in btnEls) btnEls[k].hidden = !BTN()[t].includes(k) || (from && U[k] && U[k].from !== from);
   document.querySelectorAll('#side .tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
 }
 export function onBtn(k) {
@@ -229,6 +239,7 @@ export function onBtn(k) {
     if (pl.bq) {
       if (pl.bq.type === k && pl.bq.done) {
         S.placing = k;
+        S.relocB = 0;
         S.amode = false;
         toast('Yeri seç: xəritəyə toxun.');
         sfx('click');
@@ -396,6 +407,7 @@ export function refreshUI() {
     el.classList.toggle('lock', lock);
     el.classList.toggle('ready', ready);
     el.classList.toggle('busy', prog > 0 && !ready);
+    el.classList.toggle('hasq', q > 0 || (isB && !!pl.bq && pl.bq.type === k));
     el.classList.toggle(
       'poor',
       !lock && !ready && !(isB && pl.bq && pl.bq.type === k) && pl.credits < (isB ? B[k] : U[k]).cost
@@ -428,7 +440,9 @@ export function refreshUI() {
     key = 'pl' + S.placing;
     icon = S.placing;
     name = nameOf(S.placing, 0);
-    sub = 'Yeri seç: öz binalarına yaxın boş sahə. Ləğv üçün ✕.';
+    sub = S.relocB
+      ? 'Yeni yeri seç: öz binalarına yaxın boş sahə. Ləğv üçün ✕.'
+      : 'Yeri seç: öz binalarına yaxın boş sahə. Ləğv üçün ✕.';
   } else if (live.length === 1 && live[0].cat === 'b') {
     const b = live[0],
       pr = b.type === 'barracks' || b.type === 'factory',
@@ -436,7 +450,14 @@ export function refreshUI() {
     icon = b.type;
     name = nameOf(b.type, 0);
     hp = b.hp / b.maxhp;
-    sub = b.repair ? 'Təmir gedir…' : pr ? 'Toplanma nöqtəsi üçün xəritəyə toxun.' : '';
+    sub =
+      b.bt < 1 && b.rbT
+        ? 'Köçürülür… ' + Math.round(b.bt * 100) + '%'
+        : b.repair
+          ? 'Təmir gedir…'
+          : pr
+            ? 'Toplanma nöqtəsi üçün xəritəyə toxun.'
+            : '';
     key = 'b' + b.id + (b.repair ? 1 : 0) + (arm ? 1 : 0);
     const hqU = S.SKM && b.type === 'hq' && S.P[0].tier < 3;
     if (hqU) {
@@ -445,13 +466,7 @@ export function refreshUI() {
         ? 'Yüksəltmə gedir…'
         : 'Səviyyə ' + ROM[S.P[0].tier] + ' · gəlir +' + hqInc(0) + '/san · ordu ' + popCap(0);
     }
-    btns =
-      (hqU
-        ? S.P[0].tup
-          ? `<button data-sa="up" class="on">Ləğv et</button>`
-          : `<button data-sa="up" class="gold">Yüksəlt ${ROM[S.P[0].tier + 1]} · ₼${TUPC[S.P[0].tier]}</button>`
-        : '') +
-      `<button data-sa="rep" class="${b.repair ? 'on' : ''}">${b.repair ? 'Təmiri dayandır' : 'Təmir et'}</button><button data-sa="sell" class="${arm ? 'warn' : ''}">${arm ? 'Əminsən? Sat' : 'Sat'}</button>`;
+    // Binanın əmrləri kartda deyil, binanın üstündəki menyudadır (bCtx).
   } else if (live.length) {
     const c = {};
     for (const e of live) c[e.type] = (c[e.type] || 0) + 1;
@@ -460,8 +475,14 @@ export function refreshUI() {
     name = live.length === 1 ? U[main].n : live.length + ' birlik';
     hp = live.reduce((a, e) => a + e.hp / e.maxhp, 0) / live.length;
     rank = Math.max(...live.map(e => e.rank || 0));
+    const fighters = live.filter(e => e.type !== 'harv' && e.type !== 'mcv'),
+      low = fighters.some(e => e.hp < e.maxhp * 0.4);
     btns =
-      live.length === 1 && main === 'mcv' ? '<button data-sa="deploy" class="on">Yerləşdir</button>' : '';
+      live.length === 1 && main === 'mcv'
+        ? '<button data-sa="deploy" class="on">Yerləşdir</button>'
+        : fighters.length
+          ? `<button data-sa="back" class="${low ? 'warn' : ''}">${IC.back}Geri çək</button>`
+          : '';
     sub =
       live.length === 1
         ? main === 'mcv'
@@ -475,8 +496,9 @@ export function refreshUI() {
             .map(([k, v]) => v + ' ' + U[k].n)
             .join(', ');
     if (S.amode) sub += (sub ? ' · ' : '') + 'hücum rejimi';
-    key = 'u' + JSON.stringify(c);
+    key = 'u' + JSON.stringify(c) + (low ? 'l' : '');
   }
+  updCtx(live.length === 1 && live[0].cat === 'b' && live[0].team === 0 ? live[0] : null);
   card.hidden = !key;
   if (!key) card.dataset.k = '';
   if (key) {
@@ -520,9 +542,147 @@ $('selBtns').addEventListener('click', e => {
     refreshUI();
     return;
   }
-  if (!a || !b || b.cat !== 'b' || b.dead) return;
-  if (a === 'up' && b.type === 'hq' && S.SKM) {
-    const p = S.P[0];
+  if (a === 'back') retreat(S.sel.filter(u => u.cat === 'u' && !u.dead && u.team === 0));
+  refreshUI();
+});
+
+/** Seçilmiş bölmələri Qərargaha qaytarır: orada (son 3 san zərbə almayıbsa) canları dolur. */
+function retreat(units) {
+  const hq = S.ents.find(e => !e.dead && e.team === 0 && e.type === 'hq' && e.bt >= 1);
+  if (!hq) {
+    toast('Qərargah yoxdur: geri çəkiləcək yer yoxdur');
+    sfx('err');
+    return;
+  }
+  const land = units.filter(u => !U[u.type].nav && u.type !== 'harv' && u.type !== 'mcv'),
+    sea = units.filter(u => U[u.type].nav);
+  // Qərargahın önünə (ekranda aşağı), binanın içinə yox.
+  moveGroup(land, hq.x, hq.y + (hq.h * T) / 2 + T, 'move');
+  const yard = S.ents.find(e => !e.dead && e.team === 0 && e.type === 'shipyard' && e.bt >= 1);
+  if (sea.length && yard) moveGroup(sea, yard.x, yard.y, 'move');
+  for (const u of [...land, ...sea]) u.raid = false;
+  S.fx.push({ k: 'mk', x: hq.x, y: hq.y + (hq.h * T) / 2 + T, l: 0.6, m: 0.6, c: '#6dffa8' });
+  toast('Geri çəkilirlər: Qərargahın yanında canları dolacaq');
+  sfx('ack');
+  Voice.ack('move', land.length ? land : sea, armOf);
+}
+
+/* ---------- Bina menyusu: binaya toxunanda üstündə həmin binanın öz əmrləri ---------- */
+const IC = {
+  army: '<svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="16" cy="7" r="3"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M12 15.5c1-.9 2.4-1.5 4-1.5 3.3 0 6 2.7 6 6"/></svg>',
+  tank: '<svg viewBox="0 0 24 24"><path d="M3 15h18l-2 4H5zM6 15v-3h9v3M15 12.5h6"/><circle cx="7" cy="17" r="1"/><circle cx="17" cy="17" r="1"/></svg>',
+  ship: '<svg viewBox="0 0 24 24"><path d="M3 15h18l-3 5H6zM7 15V9h8v6M11 9V5"/></svg>',
+  harv: '<svg viewBox="0 0 24 24"><path d="M3 16V9h9v7M12 11h5l3 3v2H12"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="16.5" cy="17.5" r="1.6"/></svg>',
+  move: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',
+  rep: '<svg viewBox="0 0 24 24"><path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-3-1-1-3z"/></svg>',
+  sell: '<svg viewBox="0 0 24 24"><path d="M12 3v18M16.5 7.5C16 5.8 14.2 5 12 5c-2.6 0-4.5 1.3-4.5 3.3 0 4.6 9 2.6 9 7.4 0 2-1.9 3.3-4.5 3.3-2.3 0-4.1-.9-4.6-2.7"/></svg>',
+  up: '<svg viewBox="0 0 24 24"><path d="M12 4l7 7h-4v8H9v-8H5z"/></svg>',
+  fire: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>',
+  back: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M6 9.5V20h12V9.5"/><path d="M12 20v-6"/></svg>'
+};
+const PROD = { barracks: ['Ordu', 'army'], factory: ['Texnika', 'tank'], shipyard: ['Gəmilər', 'ship'] };
+
+function ctxItems(b) {
+  if (b.bt < 1) return []; // tikilir və ya köçürülür
+  const pl = S.P[0],
+    arm = b.sellT && S.time - b.sellT < 3,
+    it = [];
+  if (PROD[b.type]) it.push({ a: 'prod', n: PROD[b.type][0], i: PROD[b.type][1] });
+  if (b.type === 'refinery' && BTN().u.includes('harv')) it.push({ a: 'harv', n: 'Toplayıcı', i: 'harv' });
+  if (b.type === 'super') {
+    const r = pl.sup >= SUPT;
+    it.push({
+      a: 'fire',
+      n: r ? 'Atəş' : Math.floor((pl.sup / SUPT) * 100) + '%',
+      i: 'fire',
+      c: r ? 'gold' : '',
+      off: !r
+    });
+  }
+  if (b.type === 'hq' && S.SKM && pl.tier < 3)
+    it.push(
+      pl.tup
+        ? { a: 'up', n: 'Dayandır', i: 'up', c: 'on' }
+        : { a: 'up', n: 'Yüksəlt ₼' + TUPC[pl.tier], i: 'up', c: 'gold' }
+    );
+  if (!b.vip && b.type !== 'mine') it.push({ a: 'move', n: 'Yer dəyiş', i: 'move' });
+  it.push({
+    a: 'rep',
+    n: b.repair ? 'Dayandır' : 'Təmir et',
+    i: 'rep',
+    c: b.repair ? 'on' : '',
+    off: b.hp >= b.maxhp && !b.repair
+  });
+  if (b.type !== 'hq' && !b.vip)
+    it.push({ a: 'sell', n: arm ? 'Əminsən?' : 'Sat', i: 'sell', c: arm ? 'warn' : '' });
+  return it;
+}
+function updCtx(b) {
+  const m = $('bCtx');
+  const it = b && !S.placing && !S.targeting ? ctxItems(b) : [];
+  if (!it.length) {
+    m.hidden = true;
+    m.dataset.k = '';
+    return;
+  }
+  const k = b.id + JSON.stringify(it);
+  if (m.dataset.k !== k) {
+    m.dataset.k = k;
+    m.dataset.id = b.id;
+    m.innerHTML = it
+      .map(
+        o =>
+          `<button type="button" data-a="${o.a}" class="${o.c || ''}" ${o.off ? 'disabled' : ''}>${IC[o.i]}<span>${o.n}</span></button>`
+      )
+      .join('');
+  }
+  if (m.hidden) {
+    m.hidden = false;
+    placeCtx();
+  }
+}
+/** Menyunu binanın üstünə qoyur (hər kadr: kamera hərəkət edəndə də binanın üstündə qalsın). */
+export function placeCtx() {
+  const m = $('bCtx');
+  if (m.hidden) return;
+  const b = byId.get(+m.dataset.id);
+  if (!b || b.dead) {
+    m.hidden = true;
+    return;
+  }
+  // Binanın şimal küncü (ekranda ən yuxarı nöqtə) + təxmini hündürlük.
+  const top = toScreen(b.tx * T, b.ty * T),
+    mid = toScreen(b.x, b.y),
+    w = m.offsetWidth,
+    h = m.offsetHeight,
+    x = Math.max(w / 2 + 6, Math.min(S.VW - w / 2 - 6, mid.x)),
+    y = Math.max(h + 52, Math.min(S.VH - 120, top.y - 26));
+  m.style.transform = `translate(${Math.round(x - w / 2)}px,${Math.round(y - h)}px)`;
+}
+$('bCtx').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  const b = byId.get(+$('bCtx').dataset.id);
+  if (!btn || !b || b.dead || b.team !== 0) return;
+  audioInit();
+  bAct(btn.dataset.a, b);
+  $('bCtx').dataset.k = '';
+  refreshUI();
+});
+function bAct(a, b) {
+  const p = S.P[0];
+  if (a === 'prod') {
+    showTab('u', b.type);
+    if ($('sideTab').offsetParent) $('sideTab').click();
+    sfx('click');
+  } else if (a === 'harv') onBtn('harv');
+  else if (a === 'fire') $('supBtn').click();
+  else if (a === 'move') {
+    S.placing = b.type;
+    S.relocB = b.id;
+    S.amode = false;
+    toast('Yeni yeri seç: xəritəyə toxun');
+    sfx('click');
+  } else if (a === 'up' && b.type === 'hq' && S.SKM) {
     if (p.tup) {
       p.credits += p.tup.c;
       p.tup = null;
@@ -543,10 +703,7 @@ $('selBtns').addEventListener('click', e => {
       }
     }
     $('selCard').dataset.k = '';
-    refreshUI();
-    return;
-  }
-  if (a === 'rep') {
+  } else if (a === 'rep') {
     if (b.hp >= b.maxhp && !b.repair) {
       toast('Bina tamdır');
       return;
@@ -560,8 +717,7 @@ $('selBtns').addEventListener('click', e => {
       sfx('click');
     }
   }
-  refreshUI();
-});
+}
 $('supBtn').addEventListener('click', () => {
   audioInit();
   if (S.P[0].sup >= SUPT) {

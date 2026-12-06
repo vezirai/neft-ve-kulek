@@ -100,6 +100,9 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
   ElevenLabs musiqisinin şərti: oyun "Indie Game" həddində qalmalıdır (`CREDITS.md`).
 - **Sandıq şəkilləri** Poly Haven CC0 modellərindən: `tools/render/chests.py` (modelləri `.cache`-ə özü yükləyir) →
   `tools/ui/pack_chests.py` → `src/assets/ui/chests/`.
+- **Oynanış qaydaları (istifadəçinin qərarı)**: bölmələr yalnız əsas **Qərargahın** yanında sağalır (hər bina öz bölməsini
+  sağaltmır); "Geri çək" seçilmişləri Qərargaha aparır. Binanın əmrləri binanın üstündəki menyudadır (`#bCtx`, hər binaya
+  öz seçimləri). Bina köçürmə pulsuzdur, bina yeni yerdə tikinti vaxtının yarısı ərzində qalxır və bu vaxt işləmir.
 - Oyun **iki dilli** olacaq (Azərbaycan + ingilis): UI mətnləri tərcümə cədvəlinə çıxarılmalıdır.
 - **GitHub**: `vezirai/neft-ve-kulek` (remote URL-də `vezirai@` var — Git Credential Manager başqa hesab seçmir).
   `main`-ə hər push `.github/workflows/pages.yml` ilə build edib `vezirai.github.io/neft-ve-kulek`-ə yayır.

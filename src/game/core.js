@@ -88,6 +88,7 @@ S.specials = [];
 S.targeting = false;
 S.vetT = -99;
 S.placing = null;
+S.relocB = 0; // köçürülən binanın id-si (S.placing ilə birlikdə)
 S.amode = false;
 S.boxMode = false;
 S.hover = { x: 0, y: 0 };

@@ -46,10 +46,14 @@ import { updProd } from './production.js';
 import { aiInit, aiTarget, aiThink, fireSuper, sellB, updSpecials } from './ai.js';
 import { computeVis, seen } from './vision.js';
 import { drawUnit, render, renderMini, updFx } from './draw.js';
-import { DESC, buildUI, drawIcon, onBtn, refreshUI, toast } from './ui.js';
+import { DESC, buildUI, drawIcon, onBtn, placeCtx, refreshUI, toast } from './ui.js';
 import { center, clampCam, click, g } from './input.js';
 import { MUS, OPT, ac, audioInit, musG, nb, sfx, sfxG, voG } from './audio.js';
+
 import { loadSprites, spriteOpts, spriteStatus } from './sprites.js';
+
+const HEAL_R = 7 * T, // Qərargahın sağaltma radiusu (px)
+  HEAL_RATE = 0.05; // saniyədə canın 5%-i
 
 function update(dt) {
   S.time += dt;
@@ -80,11 +84,32 @@ function update(dt) {
   S.smT -= dt;
   const puff = S.smT <= 0;
   if (puff) S.smT = 0.15;
+  // Qərargahın yanında (HEAL_R) bölmələrin canı yavaş-yavaş dolur, son 3 saniyədə zərbə almayıbsa.
+  const hqs = S.ents.filter(e => !e.dead && e.type === 'hq' && e.bt >= 1);
   for (const e of S.ents) {
     if (e.dead) continue;
-    if (e.cat === 'u') updUnit(e, dt);
-    else {
-      if (e.bt < 1) e.bt = Math.min(1, e.bt + dt * 1.2);
+    if (e.cat === 'u') {
+      updUnit(e, dt);
+      if (!e.dead && e.hp < e.maxhp && S.time - (e.hitT ?? -99) > 3)
+        for (const h of hqs)
+          if (h.team === e.team && Math.hypot(e.x - h.x, e.y - h.y) < HEAL_R) {
+            e.hp = Math.min(e.maxhp, e.hp + e.maxhp * HEAL_RATE * dt);
+            if (puff && frand() < 0.25)
+              S.fx.push({ k: 'tx', x: e.x, y: e.y - 14, l: 0.7, m: 0.7, s: '+', c: '#6dffa8' });
+            break;
+          }
+    } else {
+      if (e.bt < 1) {
+        // Köçürülən bina yavaş qalxır (rbT saniyə), yeni tikilən isə dərhal.
+        e.bt = Math.min(1, e.bt + dt * (e.rbT ? 1 / e.rbT : 1.2));
+        if (e.bt >= 1 && e.rbT) {
+          e.rbT = 0;
+          if (e.team === 0) {
+            toast(nameOf(e.type, 0) + ' yeni yerində işə düşdü');
+            sfx('place');
+          }
+        }
+      }
       if ((e.type === 'turret' || e.type === 'laser') && e.bt >= 1) updTurret(e, dt);
       if (e.type === 'mine' && e.bt >= 1) {
         for (const o of S.ents)
@@ -738,6 +763,7 @@ function loop(now) {
   }
   clampCam();
   render(now / 1000);
+  placeCtx();
   if (TUT) tutTick(dt);
   S.uiT -= dt;
   if (S.uiT <= 0) {
@@ -818,6 +844,7 @@ function setup(M, custom, mapId) {
   S.over = false;
   S.paused = false;
   S.placing = null;
+  S.relocB = 0;
   S.amode = false;
   S.stats = { built: 0, lost: 0, killed: 0 };
   // Simulyasiya taymerləri: əvvəlki matçdan qalmasın.

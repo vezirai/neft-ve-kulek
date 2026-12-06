@@ -4,7 +4,7 @@ import { B, U } from './data/rules.js';
 import * as Voice from './voice.js';
 import { rand } from './rng.js';
 import { S } from './state.js';
-import { I, T, expl, inb, nameOf, occ, pass, res, ter } from './core.js';
+import { I, T, byId, expl, inb, nameOf, occ, pass, res, ter } from './core.js';
 import { addU, nearestFree } from './entities.js';
 import { pathTo } from './pathfinding.js';
 import { toast } from './ui.js';
@@ -101,6 +101,39 @@ function spawnFrom(b, type) {
     }
     sfx('ready');
   }
+}
+/** Oyunçunun yerləşdirmə yoxlaması: köçürülən bina öz köhnə yerinə mane olmasın. */
+export function canPlaceHere(type, tx, ty) {
+  const b = S.relocB ? byId.get(S.relocB) : null;
+  if (!b || b.dead || b.type !== type) return canPlace(0, type, tx, ty);
+  const cells = [];
+  for (let y = 0; y < b.h; y++)
+    for (let x = 0; x < b.w; x++) {
+      const i = I(b.tx + x, b.ty + y);
+      if (occ[i] === b.id) {
+        cells.push(i);
+        occ[i] = 0;
+      }
+    }
+  b.dead = true; // "öz binalarına yaxın" yoxlamasında özünü saymasın
+  const ok = canPlace(0, type, tx, ty) || nearOwn(b, tx, ty);
+  b.dead = false;
+  for (const i of cells) occ[i] = b.id;
+  return ok && !(b.tx === tx && b.ty === ty);
+}
+/** Tək bina köçürülürsə (başqa bina yoxdur), köhnə yerindən 5 xana içində yer seçmək olar. */
+function nearOwn(b, tx, ty) {
+  if (S.ents.some(e => e !== b && e.cat === 'b' && !e.dead && e.team === b.team)) return false;
+  const d = B[b.type];
+  for (let y = ty; y < ty + d.h; y++)
+    for (let x = tx; x < tx + d.w; x++) {
+      if (!inb(x, y)) return false;
+      const i = I(x, y);
+      if (occ[i] || ter[i] >= 2 || res[i]) return false;
+    }
+  const gx = Math.max(0, b.tx - (tx + d.w), tx - (b.tx + b.w)),
+    gy = Math.max(0, b.ty - (ty + d.h), ty - (b.ty + b.h));
+  return Math.max(gx, gy) <= 5;
 }
 export function canPlace(team, type, tx, ty, margin = 0) {
   const d = B[type];
