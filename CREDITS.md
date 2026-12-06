@@ -18,3 +18,15 @@ Yaradılma tarixi: 2026-12-06. Səsləri yenidən yaratmaq kommersiya hüququ ol
 | ---------------- | ----------- | --------- |
 | Barlow Condensed | @fontsource | SIL OFL   |
 | Nunito Sans      | @fontsource | SIL OFL   |
+
+## Qrafika
+
+| Fayllar                                                                                | Mənbə                                                                                                         | Lisenziya        |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `public/sprites/*` (öz modellər)                                                       | `tools/render/` — Blender-də Python ilə qurulub (piyada, texnika, binalar, bəzəklər)                          | Layihənin öz işi |
+| `tools/render/codex/*.glb` → `public/sprites/*`                                        | Codex (OpenAI) ilə hazırlanmış prosedur Three.js modelləri (`3d-preview`, `3d-preview-v2`)                    | Layihənin öz işi |
+| `tools/render/codex/{qaya-04-tank,vasaq-30-ifv,boran-155-artillery,neft-deposit*}.glb` | Codex ilə Blender-də prosedur modelləşdirmə (`models/`), xarici model yoxdur                                  | Layihənin öz işi |
+| `tools/render/codex/scene-props.glb`                                                   | Codex-in səhnəsindən (`scene-preview.glb`) `tools/render/codex_extract.py` ilə çıxarılıb                      | Layihənin öz işi |
+| `src/game/data/map-kecid.js`                                                           | Codex-in "Abşeron keçidləri" döyüş meydanı (`models/abseron-battlefield`), `tools/maps/import_battlefield.py` | Layihənin öz işi |
+| `public/textures/sand.jpg`                                                             | Poly Haven — [sand_01](https://polyhaven.com/a/sand_01) (512 px-ə kiçildilib)                                 | CC0              |
+| `public/textures/concrete.jpg`                                                         | Poly Haven — [worn_concrete_floor](https://polyhaven.com/a/worn_concrete_floor) (512 px)                      | CC0              |

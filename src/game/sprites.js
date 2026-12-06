@@ -15,6 +15,30 @@ const BASE = import.meta.env.BASE_URL + 'sprites/';
 const TAU = Math.PI * 2;
 
 let manifest = null;
+/**
+ * Fototeksturanı neytral boz detal xəritəsinə çevirir: orta parlaqlıq 128 olur (overlay rejimində rəngi
+ * dəyişmir), sapma k dəfə gücləndirilir. Rəngi xəritənin palitrası verir, tekstura yalnız dən/çat əlavə edir.
+ */
+function detailMap(img, k) {
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height),
+    px = d.data;
+  let mean = 0;
+  for (let i = 0; i < px.length; i += 4) mean += px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11;
+  mean /= px.length / 4;
+  for (let i = 0; i < px.length; i += 4) {
+    const v = 128 + (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11 - mean) * k;
+    px[i] = px[i + 1] = px[i + 2] = v < 0 ? 0 : v > 255 ? 255 : v;
+  }
+  g.putImageData(d, 0, 0);
+  return c;
+}
+/** Yer teksturaları (Poly Haven, CC0): xəritə qurulanda relyefə naxış kimi əlavə olunur. */
+export const textures = {};
 const atlases = {}; // 'tank_green' → [Image, ...] (bütün səhifələr yüklənəndə)
 let loading = null;
 export const spriteOpts = { on: true };
@@ -30,6 +54,13 @@ const loadImage = src =>
 /** Manifesti və atlasları bir dəfə yükləyir. Oyun gözləmir: hazır olan model dərhal istifadə olunur. */
 export function loadSprites() {
   if (loading) return loading;
+  for (const [name, k] of [
+    ['sand', 3.2],
+    ['concrete', 1.6]
+  ])
+    loadImage(`${import.meta.env.BASE_URL}textures/${name}.jpg`).then(img => {
+      if (img) textures[name] = detailMap(img, k);
+    });
   loading = fetch(BASE + 'sprites.json')
     .then(r => (r.ok ? r.json() : {}))
     .catch(() => ({}))

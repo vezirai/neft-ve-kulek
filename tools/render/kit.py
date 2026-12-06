@@ -37,38 +37,40 @@ def material(name, rgb, rough=0.6, metal=0.0, emit=0.0, alpha=1.0):
 
 
 # Fraksiyaların əsas rəngləri (src/game/data/rules.js → FAC.*.m)
-TEAM = {'green': lin('#2fd29a'), 'iron': lin('#e4532f'), 'neutral': lin('#8a8f94')}
+# Codex-in 3D nümunəsi ilə eyni sakit palitra (3d-preview-v2/models.js): bizim modellər onun binaları/tankları ilə
+# bir səhnədə yad görünməsin.
+TEAM = {'green': lin('#397d6c'), 'iron': lin('#a8462c'), 'neutral': lin('#6f7670')}
 
 
 def palette(fac):
     """Fraksiya üçün material dəsti. Gövdə və forma fraksiya rənginə çalır ki, bölmələr uzaqdan seçilsin."""
     team = TEAM[fac]
-    hull = mix((0.2, 0.21, 0.18), team, 0.45)
+    hull = mix(lin('#515747'), team, 0.3)
     uni = (0.13, 0.135, 0.09) if fac == 'green' else (0.15, 0.13, 0.1)  # forma neytraldır, jilet fraksiya rəngində
-    wall = (0.42, 0.43, 0.42) if fac == 'green' else (0.45, 0.41, 0.37)
+    wall = lin('#c6bfa4') if fac != 'iron' else lin('#bdb099')
     return {
         'hull': material('hull', hull, 0.55, 0.15),
         'hull_dark': material('hull_dark', mix(hull, (0, 0, 0), 0.45), 0.6, 0.1),
-        'track': material('track', (0.05, 0.05, 0.05), 0.85),
+        'track': material('track', lin('#252a28'), 0.9),
         'wheel': material('wheel', (0.18, 0.18, 0.17), 0.5, 0.4),
         'tire': material('tire', (0.03, 0.03, 0.03), 0.8),
-        'steel': material('steel', (0.35, 0.36, 0.36), 0.35, 0.8),
-        'dark': material('dark', (0.06, 0.065, 0.07), 0.5, 0.3),
+        'steel': material('steel', lin('#747f7e'), 0.4, 0.7),
+        'dark': material('dark', lin('#303c3d'), 0.6, 0.6),
         'team': material('team', team, 0.4, 0.05),
         'team_dark': material('team_dark', mix(team, (0, 0, 0), 0.5), 0.5),
         'glow': material('glow', team, 0.3, 0, emit=2.5),
         'light': material('light', (1.0, 0.85, 0.5), 0.3, 0, emit=2),
-        'glass': material('glass', (0.25, 0.45, 0.6), 0.1, 0.2),
+        'glass': material('glass', lin('#29494e'), 0.2, 0.65),
         'skin': material('skin', lin('#c08a63'), 0.7),
         'uniform': material('uniform', uni, 0.8),
         'uniform_dark': material('uniform_dark', mix(uni, (0, 0, 0), 0.4), 0.8),
         'boot': material('boot', (0.04, 0.035, 0.03), 0.7),
         'wall': material('wall', wall, 0.8),
         'wall_dark': material('wall_dark', mix(wall, (0, 0, 0), 0.4), 0.85),
-        'concrete': material('concrete', (0.32, 0.32, 0.31), 0.9),
-        'roof': material('roof', mix(wall, team, 0.12), 0.6, 0.3),
-        'hazard': material('hazard', lin('#e8b92e'), 0.5),
-        'white': material('white', (0.8, 0.82, 0.83), 0.5),
+        'concrete': material('concrete', lin('#b4ac95'), 0.97),
+        'roof': material('roof', mix(lin('#657769'), team, 0.15), 0.7, 0.5),
+        'hazard': material('hazard', lin('#dab368'), 0.58),
+        'white': material('white', lin('#deded0'), 0.5),
         'oil': material('oil', (0.01, 0.01, 0.012), 0.15, 0.2),
         'flame': material('flame', (1.0, 0.45, 0.08), 0.5, 0, emit=4),
         'sand': material('sand', (0.45, 0.36, 0.22), 0.95),

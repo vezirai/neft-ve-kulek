@@ -1,6 +1,6 @@
 /* Bölmə məntiqi: əmrlər, toplayıcı, qüllələr, mərmilər. */
 
-import { B, MULT, U } from './data/rules.js';
+import { B, MULT, TURRET_U, U } from './data/rules.js';
 import { frand } from './rng.js';
 import { S } from './state.js';
 import { CAP, MW, T, adiff, armOf, byId, canHit, collide, dist, passW, res, turn } from './core.js';
@@ -82,15 +82,11 @@ export function updUnit(u, dt) {
     const e = findEnemy(u, d.sight * T);
     if (e) u.order = { t: 'attack', id: e.id, guard: true };
   }
-  if (
-    (u.type === 'tank' || u.type === 'arty' || u.type === 'flame' || u.type === 'frigate') &&
-    o.t !== 'attack'
-  )
-    u.ta = turn(u.ta, u.a, 2.5 * dt);
+  if (TURRET_U.has(u.type) && o.t !== 'attack') u.ta = turn(u.ta, u.a, 2.5 * dt);
 }
 function aim(u, tg, dt) {
   const ang = Math.atan2(tg.y - u.y, tg.x - u.x);
-  if (u.type === 'tank' || u.type === 'arty' || u.type === 'flame' || u.type === 'frigate') {
+  if (TURRET_U.has(u.type)) {
     u.ta = turn(u.ta, ang, 3.5 * dt);
     if (Math.abs(adiff(u.ta, ang)) < 0.12 && u.cool <= 0) fire(u, tg);
   } else {

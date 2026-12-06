@@ -1,0 +1,271 @@
+"""Codex-in 3D modelləri (ui-preview yanındakı 3d-preview, 3d-preview-v2 nümunələri) sprite borusu üçün.
+
+Mənbə GLB-lər tools/render/codex/-dədir: tank-v1.glb (3d-preview), tank-v2.glb, drone.glb, base.glb (3d-preview-v2).
+Modellər Codex-in prosedur işidir (Three.js ilə qurulub, GLB kimi ixrac olunub).
+
+İdxaldan sonra hər hissənin dünya matrisi mesh-ə "bişirilir" (valideyndən asılılıq qalmır), sonra model
+oyunun ölçüsünə sığdırılır: bölmələr — uzunluğa görə, binalar — yer planına görə. Codex-də irəli = Blender −Y,
+bizdə +X: 90° fırladılır. Fraksiya rəngi 'team' materialındadır.
+"""
+import math
+import os
+
+import bpy
+from mathutils import Matrix, Vector
+
+from kit import TEAM, empty
+
+DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'codex')
+# Codex-in palitrasına uyğun (tutqun) fraksiya rəngləri
+TEAM_COL = TEAM  # kit.py-dakı ortaq palitra
+FORWARD = Matrix.Rotation(math.pi / 2, 4, 'Z')  # Codex −Y → bizim +X
+
+
+def load(fname, fac, recolor=('team',)):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(DIR, fname))
+    for m in bpy.data.materials:
+        base = m.name.split('.')[0].lower()
+        p = m.node_tree.nodes.get('Principled BSDF') if m.node_tree else None
+        if not p:
+            continue
+        if base in recolor:
+            p.inputs['Base Color'].default_value = (*TEAM_COL[fac], 1)
+        elif '77cea9' in base:  # dronun yaşıl işığı
+            p.inputs['Base Color'].default_value = (*TEAM_COL[fac], 1)
+            p.inputs['Emission Color'].default_value = (*TEAM_COL[fac], 1)
+    return [o for o in bpy.data.objects if o not in before]
+
+
+def tree(o):
+    out = [o]
+    for c in o.children:
+        out += tree(c)
+    return out
+
+
+def meshes_of(o):
+    return [x for x in tree(o) if x.type == 'MESH']
+
+
+def node(objs, name):
+    return next(o for o in objs if o.name == name)
+
+
+def bake(meshes):
+    """Dünya matrisini mesh-ə köçürür və valideyni açır."""
+    mats = {o: o.matrix_world.copy() for o in meshes}
+    for o in meshes:
+        o.data = o.data.copy()
+        o.data.transform(mats[o])
+        o.parent = None
+        o.matrix_world = Matrix.Identity(4)
+    return meshes
+
+
+def remove_except(objs, keep):
+    """İdxal olunanlardan (objs) keep-də olmayanları silir (kamera, işıq, yer toxunulmur)."""
+    keep = set(keep)
+    for o in list(objs):
+        if o not in keep:
+            bpy.data.objects.remove(o, do_unlink=True)
+
+
+def bbox(meshes):
+    # bound_box mesh dəyişəndən (data.transform) sonra depsgraph yenilənənə qədər köhnə qalır: təpələrdən hesablanır.
+    pts = [o.matrix_world @ v.co for o in meshes for v in o.data.vertices]
+    mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    return mn, mx
+
+
+def transform(meshes, M):
+    for o in meshes:
+        o.data.transform(M)
+
+
+def split_loose(o):
+    """Birləşdirilmiş (batched) mesh-i ayrı hissələrə bölür."""
+    bpy.ops.object.select_all(action='DESELECT')
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.separate(type='LOOSE')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    return list(bpy.context.selected_objects)
+
+
+# --------------------------------------------------------------------------- bölmələr
+
+
+def tank(fname, fac, length=0.92):
+    objs = load(fname, fac)
+    hm, tm = meshes_of(node(objs, 'Hull')), meshes_of(node(objs, 'Turret'))
+    pivot = node(objs, 'Turret').matrix_world.translation.copy()
+    bake(hm + tm)
+    remove_except(objs, hm + tm)
+    mn, mx = bbox(hm)
+    s = length / (mx.y - mn.y)
+    M = FORWARD @ Matrix.Scale(s, 4) @ Matrix.Translation((-(mn.x + mx.x) / 2, -(mn.y + mx.y) / 2, -mn.z))
+    transform(hm + tm, M)
+    pv = M @ pivot
+    body, tur = empty('body'), empty('turret')
+    for o in hm:
+        o.parent = body
+    for o in tm:
+        o.data.transform(Matrix.Translation((-pv.x, -pv.y, 0)))
+        o.parent = tur
+    # Qüllənin oxu gövdənin mərkəzində deyil: oyunda gövdəyə görə offset ilə çəkilir (oyunun y-i = −Blender Y).
+    return {'groups': {'body': body, 'turret': tur}, 'offsets': {'turret': [round(pv.x, 4), round(-pv.y, 4)]}}
+
+
+def drone(fac, span=0.62, altitude=0.5):
+    objs = load('drone.glb', fac)
+    ms = [o for o in objs if o.type == 'MESH']
+    bake(ms)
+    remove_except(objs, ms)
+    mn, mx = bbox(ms)
+    s = span / (mx.x - mn.x)
+    M = Matrix.Translation((0, 0, altitude)) @ FORWARD @ Matrix.Scale(s, 4) @ Matrix.Translation(
+        (-(mn.x + mx.x) / 2, -(mn.y + mx.y) / 2, -(mn.z + mx.z) / 2))
+    transform(ms, M)
+    body = empty('body')
+    for o in ms:
+        o.parent = body
+    return {'groups': {'body': body}}
+
+
+# --------------------------------------------------------------------------- binalar
+
+
+def building(node_name, fac, w, h, rot=0.0, margin=0.8, fill=0.96, height=None):
+    """Codex bazasından bir binanı (və yaxınlığındakı V2 əlavələrini: panellər, kabellər, işıqlar) ayırır,
+    w × h xanalıq yer planına sığdırır. Turbin pərləri ayrıca pivotlardadır (rig['rotors'])."""
+    objs = load('base.glb', fac)
+    root = node(objs, node_name)
+    parts = meshes_of(root)
+    mn, mx = bbox(parts)
+    rotors = [r for r in tree(root) if r.name.startswith('Animated rotor')]
+    rotor_info = [(r.matrix_world.translation.copy(), set(meshes_of(r))) for r in rotors]
+    v2 = meshes_of(node(objs, 'V2 architecture and logistics'))
+    bake(v2)
+    near, pieces = [], []
+    for o in v2:
+        for piece in split_loose(o):
+            pieces.append(piece)
+            a, b = bbox([piece])
+            c = (a + b) / 2
+            if mn.x - margin < c.x < mx.x + margin and mn.y - margin < c.y < mx.y + margin:
+                near.append(piece)
+    bake(parts)
+    keep = parts + near
+    remove_except(set(objs) | set(pieces), keep)
+    mn, mx = bbox(keep)
+    c = (mn + mx) / 2
+    R = Matrix.Rotation(rot, 4, 'Z')
+    sx, sy = mx.x - mn.x, mx.y - mn.y
+    if round(rot / (math.pi / 2)) % 2:
+        sx, sy = sy, sx
+    # height verilsə (turbin: pərlər yer planından çıxır) miqyas hündürlüyə görədir.
+    s = height / (mx.z - mn.z) if height else min(w * fill / sx, h * fill / sy)
+    M = R @ Matrix.Scale(s, 4) @ Matrix.Translation((-c.x, -c.y, -mn.z))
+    transform(keep, M)
+    base = empty('base')
+    rig = {'groups': {'base': base}, 'rotors': []}
+    rotor_meshes = set().union(*[m for _, m in rotor_info]) if rotor_info else set()
+    for o in keep:
+        if o not in rotor_meshes:
+            o.parent = base
+    for p, ms in rotor_info:
+        pw = M @ p
+        spin = empty('spin', pw, base)
+        spin.rotation_mode = 'AXIS_ANGLE'
+        axis = R @ Vector((0, -1, 0))
+        spin['axis'] = tuple(axis)
+        for o in ms:
+            o.data.transform(Matrix.Translation(-pw))
+            o.parent = spin
+        rig['rotors'].append(spin)
+    return rig
+
+
+def spin_rotors(rig, f, n, blades=3):
+    for s in rig.get('rotors', []):
+        ax = s['axis']
+        s.rotation_axis_angle = (f / n * 2 * math.pi / blades, ax[0], ax[1], ax[2])
+
+
+def tank_for(fac):
+    """Yaşıl Cəbhə — Codex-in birinci tankı (3d-preview), Dəmir Birlik — ikinci (3d-preview-v2)."""
+    return tank('tank-v1.glb' if fac == 'green' else 'tank-v2.glb', fac)
+
+
+# --------------------------------------------------------------------------- səhnə bəzəkləri
+
+PROP_SCALE = 0.125  # Codex metri → xana: 8 m = 1 xana (onun döyüş meydanındakı kimi)
+
+
+def scene_prop(name, fac='neutral', scale=PROP_SCALE):
+    """scene-props.glb-dən (codex_extract.py çıxarır) bir bəzək obyekti."""
+    if name == 'container':  # səhnədə material üzrə birləşməyib, bazada ayrıca qovşaqdır
+        objs = load('base.glb', fac)
+        ms = meshes_of(node(objs, 'Təchizat konteyneri'))
+    else:
+        objs = load('scene-props.glb', fac)
+        ms = [o for o in objs if o.type == 'MESH' and o.name.split('.')[0] == name]
+    bake(ms)
+    remove_except(objs, ms)
+    mn, mx = bbox(ms)
+    transform(ms, FORWARD @ Matrix.Scale(scale, 4) @ Matrix.Translation((-(mn.x + mx.x) / 2, -(mn.y + mx.y) / 2, -mn.z)))
+    base = empty('base')
+    for o in ms:
+        o.parent = base
+    return {'groups': {'base': base}}
+
+
+# --------------------------------------------------------------------------- Codex-in ikinci dəsti (models/)
+# Qaya-04, Vaşaq-30, Boran-155, neft yatağı: metrlə, irəli +X (bizim oxla eyni), qüllə "Turret_Yaw" qovşağındadır.
+
+METRE = 0.125  # Codex-in döyüş meydanında xana 8 m-dir (battlefield.json: cell_size_m)
+
+
+def vehicle_glb(fname, fac, turret='Turret_Yaw', scale=METRE, recolor=('team',)):
+    objs = load(fname, fac, recolor)
+    root = next(o for o in objs if o.parent is None and o.type == 'EMPTY')
+    all_m = meshes_of(root)
+    tn = next((o for o in objs if o.name == turret), None) if turret else None
+    tm = meshes_of(tn) if tn else []
+    hm = [o for o in all_m if o not in tm]
+    pivot = tn.matrix_world.translation.copy() if tn else Vector()
+    bake(all_m)
+    remove_except(objs, all_m)
+    mn, mx = bbox(hm)
+    # Gövdənin mərkəzi (top lüləsi önə çıxır — mərkəz gövdəyə görə hesablanır).
+    M = Matrix.Scale(scale, 4) @ Matrix.Translation((-(mn.x + mx.x) / 2, -(mn.y + mx.y) / 2, -mn.z))
+    transform(all_m, M)
+    pv = M @ pivot
+    body = empty('body')
+    for o in hm:
+        o.parent = body
+    rig = {'groups': {'body': body}}
+    if tm:
+        tur = empty('turret')
+        for o in tm:
+            o.data.transform(Matrix.Translation((-pv.x, -pv.y, 0)))
+            o.parent = tur
+        rig['groups']['turret'] = tur
+        rig['offsets'] = {'turret': [round(pv.x, 4), round(-pv.y, 4)]}
+    return rig
+
+
+def deposit(fac='neutral', depleted=False, scale=METRE):
+    objs = load('neft-deposit-depleted.glb' if depleted else 'neft-deposit.glb', fac)
+    ms = [o for o in objs if o.type == 'MESH']
+    bake(ms)
+    remove_except(objs, ms)
+    transform(ms, Matrix.Scale(scale, 4))
+    base = empty('base')
+    for o in ms:
+        o.parent = base
+    return {'groups': {'base': base}}

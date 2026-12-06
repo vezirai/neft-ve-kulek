@@ -24,7 +24,8 @@ window.Meta = (() => {
     'frigate',
     'drone',
     'flame',
-    'arty'
+    'arty',
+    'heavy'
   ];
   const UNL = {
     rifle: 0,
@@ -36,7 +37,8 @@ window.Meta = (() => {
     frigate: 2,
     drone: 3,
     flame: 3,
-    arty: 4
+    arty: 4,
+    heavy: 4
   };
   const RAR = {
     rifle: 0,
@@ -48,7 +50,8 @@ window.Meta = (() => {
     frigate: 1,
     drone: 2,
     flame: 2,
-    arty: 2
+    arty: 2,
+    heavy: 2
   };
   const RN = ['Adi', 'Nadir', 'Epik'],
     RW = [3, 2, 1];
@@ -172,6 +175,7 @@ window.Meta = (() => {
     arty: 1.05,
     drone: 1.55,
     flame: 1.2,
+    heavy: 1.1,
     gunboat: 1.25,
     frigate: 0.9,
     harv: 1.1,

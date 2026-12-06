@@ -77,7 +77,15 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
   `python tools/render/pack.py <tmp> public/sprites [model ...]` (kadrları kəsir, WebP atlas + `sprites.json`).
   `--factory-startup` mütləqdir (Tripo addonu port xətası verir). GPU: OptiX (RTX 2050); hamısı ~20 dəq.
   Oyunda `src/game/sprites.js`; atlas yoxdursa köhnə prosedur çəkmə işləyir (`Game._dbg.sprites.on = false` ilə müqayisə).
-  Üslub hələ yekun deyil: Codex-in `ui-preview/`, `3d-preview/` nümunələri ilə müqayisə edilib istifadəçi seçəcək.
+- **Codex modelləri** (istifadəçinin seçimi): tank (yaşıl — v1, dəmir — v2), ağır tank Qaya-04 (`heavy`), Vaşaq-30
+  (`scout`), Boran-155 (`arty`), dron, qərargah/zavod/emal/kazarma/turbin, neft yatağı və səhnə bəzəkləri
+  (`container`, `crane`, `pole`, `jersey`, `solar`, `barrier`, `gate`). GLB-lər `tools/render/codex/`-dədir,
+  yükləyici `codex.py`, siyahı `models.py`-ın sonunda. Piyada, digər texnika, evlər, nasoslar — bizim modellər.
+  Palitra Codex-inkidir (`kit.py`: zireh #515747, komanda #397d6c / #a8462c). Codex-in iş qovluqları
+  (`3d-preview*`, `ui-preview`, `models/`) repoya düşmür; oradan yalnız lazım olan fayllar köçürülür:
+  səhnə bəzəkləri `codex_extract.py`, döyüş meydanı `tools/maps/import_battlefield.py` → `src/game/data/map-kecid.js`.
+- Relyef Codex üslubundadır: qum/beton teksturası (Poly Haven, `overlay`), dərinliyə görə hamar dəniz, sahildə
+  köpük (`S.coast`, `draw.js` → `drawSea`). Bəzəklərin yeri xana hash-i ilə seçilir — `r()` ardıcıllığı dəyişmir.
 - Oyun **iki dilli** olacaq (Azərbaycan + ingilis): UI mətnləri tərcümə cədvəlinə çıxarılmalıdır.
 - Orijinal telefon versiyası toxunulmaz şəkildə `C:\Users\Elşen İ\Desktop\N&K\neft-ve-kulek-backup-orijinal`-dadır.
 

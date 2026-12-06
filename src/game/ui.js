@@ -38,6 +38,7 @@ export function drawIcon(cn, k) {
       rocket: 4.2,
       scout: 3.4,
       tank: 2.9,
+      heavy: 2.6,
       harv: 2.6,
       mcv: 2,
       flame: 2.9,
@@ -83,6 +84,7 @@ export const DESC = {
   rocket: 'Texnikaya və dronlara qarşı güclü, piyadaya qarşı zəif.',
   scout: 'Sürətli kəşfiyyat maşını. Piyadanı tez təmizləyir.',
   tank: 'Əsas döyüş texnikası. Dronları vura bilmir.',
+  heavy: 'Qalın zirehli ağır tank. Yavaşdır, amma texnikanı və binaları tez dağıdır.',
   drone: 'Uçur, qayalardan keçir. Tanklar və qüllələr onu vura bilmir.',
   flame: 'Yaxın məsafədə piyadanı və binaları yandırır.',
   harv: 'Neft toplayıb emal zavoduna daşıyır.'

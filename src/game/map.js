@@ -4,9 +4,81 @@ import { PALS } from './data/palettes.js';
 import { S } from './state.js';
 import { I, MH, MW, N, T, WH, WW, inb, res, res0, rng, ter, vnoise } from './core.js';
 import { deco, isW } from './named-maps.js';
-import { hasSprites } from './sprites.js';
+import { hasSprites, textures } from './sprites.js';
 
 const PROP_MODELS = ['rock', 'tree', 'pine', 'house', 'bush', 'pumpjack'];
+const CODEX_PROPS = ['container', 'crane', 'pole', 'jersey'];
+const QUARTER = Math.PI / 2,
+  snap4 = a => Math.round(a / QUARTER) * QUARTER;
+
+/**
+ * Codex səhnəsinin bəzəkləri (görünüş üçün, simulyasiyaya təsir etmir; hamısı xana hash-i ilə — r() toxunulmur):
+ * suya yaxın qayalıq xanalar liman olur (konteyner, suya baxan kran), yolların kənarında elektrik dirəkləri,
+ * nəzarət nöqtələrinin ətrafında beton səddlər.
+ */
+function placeCodexProps() {
+  const hash = i => Math.imul(i + 7, 2654435761) >>> 0,
+    near = (tx, ty, R) => {
+      let best = null;
+      for (let dy = -R; dy <= R; dy++)
+        for (let dx = -R; dx <= R; dx++) {
+          const x = tx + dx,
+            y = ty + dy;
+          if (inb(x, y) && isW(I(x, y)) && (!best || dx * dx + dy * dy < best[0]))
+            best = [dx * dx + dy * dy, dx, dy];
+        }
+      return best;
+    };
+  for (const q of S.props) {
+    if (q.k !== 'rock') continue;
+    const tx = (q.x / T) | 0,
+      ty = (q.y / T) | 0,
+      w = near(tx, ty, 2);
+    if (!w) continue;
+    const h = hash(I(tx, ty));
+    q.x = tx * T + 16;
+    q.y = ty * T + 16;
+    if (h % 5 === 0) {
+      q.k = 'crane';
+      q.v = 0;
+      q.a = snap4(Math.atan2(w[2], w[1]) + QUARTER); // modelin oxu −y istiqamətindədir
+    } else if (h % 4 !== 0) {
+      q.k = 'container';
+      q.v = 0;
+      q.a = (h >>> 4) % 2 ? QUARTER : 0;
+    }
+  }
+  for (const rd of S.ROADS) {
+    let acc = 2.5;
+    for (let k = 1; k < rd.length; k++) {
+      const [ax, ay] = rd[k - 1],
+        [bx, by] = rd[k],
+        L = Math.hypot(bx - ax, by - ay);
+      for (; acc < L; acc += 6) {
+        const f = acc / L,
+          side = (k + Math.round(acc)) % 2 ? 1 : -1,
+          x = ax + (bx - ax) * f - ((by - ay) / L) * 1.05 * side,
+          y = ay + (by - ay) * f + ((bx - ax) / L) * 1.05 * side,
+          i = I(x | 0, y | 0);
+        if (inb(x | 0, y | 0) && ter[i] === 0 && !res[i])
+          S.props.push({ k: 'pole', v: 0, x: x * T, y: y * T, a: snap4(Math.atan2(by - ay, bx - ax)) });
+      }
+      acc -= L;
+    }
+  }
+  for (const pt of S.PTS) {
+    if (pt.sea) continue;
+    const h = hash(pt.tx * 131 + pt.ty);
+    for (let j = 0; j < 3; j++) {
+      const th = (h % 628) / 100 + (j * 2 * Math.PI) / 3,
+        x = pt.x + Math.cos(th) * pt.r * 1.08,
+        y = pt.y + Math.sin(th) * pt.r * 1.08,
+        i = I((x / T) | 0, (y / T) | 0);
+      if (inb((x / T) | 0, (y / T) | 0) && ter[i] === 0)
+        S.props.push({ k: 'jersey', v: 0, x, y, a: snap4(th) });
+    }
+  }
+}
 
 export function genMap(seed, rock = 0.66) {
   const n1 = vnoise(seed),
@@ -117,6 +189,8 @@ export function renderTerrain(seed) {
     g.fillStyle = r() < 0.5 ? p.speck[0] : p.speck[1];
     g.fillRect(r() * WW, r() * WH, 1 + r() * 2, 1 + r() * 2);
   }
+  // Qum teksturası (Poly Haven, CC0): neytral detal xəritəsi overlay rejimində — rəng palitradan qalır.
+  overlayTexture(g, textures.sand, 0.5, 0.5, () => g.fillRect(0, 0, WW, WH));
   if (p.city)
     for (let i = 0; i < N; i++)
       if (deco[i] === 9 && ter[i] === 0) {
@@ -203,6 +277,10 @@ export function renderTerrain(seed) {
         g.stroke();
       }
     }
+    overlayTexture(g, textures.concrete, 0.5, 0.7, () => {
+      g.lineWidth = 22;
+      for (const rd of S.ROADS) roadPath(g, rd);
+    });
     g.strokeStyle = 'rgba(110,86,52,.3)';
     g.lineWidth = 2;
     g.setLineDash([10, 14]);
@@ -311,27 +389,88 @@ export function renderTerrain(seed) {
       }
     }
   }
-  const circ = (i, rad, col) => {
-    g.fillStyle = col;
-    g.beginPath();
-    g.arc((i % MW) * T + 16, ((i / MW) | 0) * T + 16, rad, 0, 7);
-    g.fill();
+  // Dəniz (Codex üslubu): dairələrdən yalnız sahil xəttinin forması qalır, rəng isə dərinliyə görə hamar
+  // qradiyentdir (xana başına 1 piksel, bilinear böyüdülür). Çimərlik və yaş qum yumşaq keçidlə.
+  const circ = (c, i, rad, col) => {
+    c.fillStyle = col;
+    c.beginPath();
+    c.arc((i % MW) * T + 16, ((i / MW) | 0) * T + 16, rad, 0, 7);
+    c.fill();
   };
-  for (let i = 0; i < N; i++) if (ter[i] === 1 || isW(i)) circ(i, T * 0.95, '#d8c38c');
-  for (let i = 0; i < N; i++) if (ter[i] === 1) circ(i, T * 0.6, '#e2cf9a');
-  for (let i = 0; i < N; i++) if (isW(i)) circ(i, T * 0.82, '#2f7aa3');
-  for (let i = 0; i < N; i++) if (isW(i) && depth[i] >= 2) circ(i, T * 0.8, '#286b92');
-  for (let i = 0; i < N; i++) if (isW(i) && depth[i] >= 4) circ(i, T * 0.8, '#1f5a7e');
-  for (let i = 0; i < N; i++) if (isW(i) && depth[i] >= 7) circ(i, T * 0.8, '#194c6c');
-  g.strokeStyle = 'rgba(255,255,255,.35)';
-  g.lineWidth = 2;
+  const layer = () => {
+      const c = document.createElement('canvas');
+      c.width = WW;
+      c.height = WH;
+      return c;
+    },
+    beach = layer(),
+    bg = beach.getContext('2d');
+  for (let i = 0; i < N; i++) if (ter[i] === 1 || isW(i)) circ(bg, i, T * 1.0, '#b9ab86');
+  for (let i = 0; i < N; i++) if (ter[i] === 1) circ(bg, i, T * 0.62, '#c6b994');
+  for (let i = 0; i < N; i++) if (isW(i)) circ(bg, i, T * 0.9, '#8f8467');
+  g.save();
+  g.filter = 'blur(5px)';
+  g.drawImage(beach, 0, 0);
+  g.restore();
+  overlayTexture(g, textures.sand, 0.5, 0.7, () => {
+    g.beginPath();
+    for (let i = 0; i < N; i++)
+      if (ter[i] === 1 || isW(i)) {
+        g.moveTo((i % MW) * T + 16 + T, ((i / MW) | 0) * T + 16);
+        g.arc((i % MW) * T + 16, ((i / MW) | 0) * T + 16, T, 0, 7);
+      }
+    g.fill();
+  });
+  const SEA = [
+      [0, 92, 132, 128],
+      [2, 60, 106, 110],
+      [5, 40, 86, 95],
+      [10, 28, 68, 78]
+    ],
+    seaCol = d => {
+      let k = 0;
+      while (k < SEA.length - 2 && d > SEA[k + 1][0]) k++;
+      const a = SEA[k],
+        b = SEA[k + 1],
+        f = Math.min(1, Math.max(0, (d - a[0]) / (b[0] - a[0])));
+      return [1, 2, 3].map(j => a[j] + (b[j] - a[j]) * f);
+    },
+    dc = document.createElement('canvas');
+  dc.width = MW;
+  dc.height = MH;
+  const dgx = dc.getContext('2d'),
+    img = dgx.createImageData(MW, MH);
+  for (let i = 0; i < N; i++) {
+    const c = seaCol(isW(i) ? depth[i] - 1 + (n((i % MW) / 3, ((i / MW) | 0) / 3) - 0.5) * 1.2 : 0);
+    img.data.set([c[0], c[1], c[2], 255], i * 4);
+  }
+  dgx.putImageData(img, 0, 0);
+  const sea = layer(),
+    sg = sea.getContext('2d');
+  for (let i = 0; i < N; i++) if (isW(i)) circ(sg, i, T * 0.82, '#000');
+  sg.globalCompositeOperation = 'source-in';
+  sg.imageSmoothingEnabled = true;
+  sg.drawImage(dc, 0, 0, WW, WH);
+  g.save();
+  g.filter = 'blur(1.2px)';
+  g.drawImage(sea, 0, 0);
+  g.restore();
+  // Sahil xanaları (köpük üçün, draw.js-də animasiya): suyun quruya baxan istiqaməti.
+  S.coast = [];
   for (let i = 0; i < N; i++)
     if (isW(i) && depth[i] === 1) {
-      const x = (i % MW) * T + 16,
-        y = ((i / MW) | 0) * T + 16;
-      g.beginPath();
-      g.arc(x - 6, y, 10 + r() * 4, -1, 1);
-      g.stroke();
+      const x = i % MW,
+        y = (i / MW) | 0;
+      let nx = 0,
+        ny = 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++)
+          if ((dx || dy) && inb(x + dx, y + dy) && !isW(I(x + dx, y + dy))) {
+            nx += dx;
+            ny += dy;
+          }
+      const l = Math.hypot(nx, ny) || 1;
+      S.coast.push([x * T + 16, y * T + 16, nx / l, ny / l, ((i * 2654435761) % 628) / 100]);
     }
   // bridges
   for (let i = 0; i < N; i++)
@@ -583,7 +722,24 @@ export function renderTerrain(seed) {
           q = hv % 100,
           v = hv % 13 === 0 ? 4 : q >= 30 && q < 65 ? 3 : q >= 65 && q < 85 ? 2 : (hv >>> 3) % 2;
         S.props.push({ k: 'house', v, x, y });
-      }
+      } else if (deco[i] === 3) S.props.push({ k: 'house', v: 4, x, y });
+      else if (deco[i] === 4) S.props.push({ k: 'container', v: 0, x, y, a: (h >>> 5) % 2 ? QUARTER : 0 });
+    }
+  if (!flat && hasSprites(CODEX_PROPS)) placeCodexProps();
+  S.deposits = [];
+  if (hasSprites(['deposit', 'deposit_dry']))
+    for (const f of S.FIELDS) {
+      const tiles = S.resTiles.filter(i => Math.hypot((i % MW) - f[0], ((i / MW) | 0) - f[1]) < f[2] + 0.5);
+      if (tiles.length)
+        S.deposits.push({
+          k: 'deposit',
+          v: 0,
+          tx: f[0],
+          ty: f[1],
+          x: f[0] * T + 16,
+          y: f[1] * T + 16,
+          tiles
+        });
     }
   S.miniT = document.createElement('canvas');
   S.miniT.width = 192;
@@ -593,11 +749,43 @@ export function renderTerrain(seed) {
     // Mini xəritədə bəzəklər rəngli nöqtələrdir (yer kanvasında artıq yoxdurlar).
     const mg = S.miniT.getContext('2d'),
       k = 192 / WW,
-      MC = { rock: '#8a8070', tree: '#3f5a26', pine: '#24402c', house: '#b3a68c' };
+      MC = {
+        rock: '#8a8070',
+        tree: '#3f5a26',
+        pine: '#24402c',
+        house: '#b3a68c',
+        container: '#95614a',
+        crane: '#dab368'
+      };
     for (const q of S.props)
       if (MC[q.k]) {
         mg.fillStyle = MC[q.k];
         mg.fillRect(q.x * k - 1.5, q.y * k - 1.5, 3, 3);
       }
   }
+}
+
+/** Teksturanı (detal xəritəsi) overlay rejimində çəkir; shape() doldurulacaq formanı çəkir (fill/stroke). */
+function overlayTexture(g, tex, scale, alpha, shape) {
+  if (!tex) return;
+  const pat = g.createPattern(tex, 'repeat');
+  pat.setTransform(new DOMMatrix().scale(scale));
+  g.save();
+  g.globalCompositeOperation = 'overlay';
+  g.globalAlpha = alpha;
+  g.fillStyle = g.strokeStyle = pat;
+  shape();
+  g.restore();
+}
+function roadPath(g, rd) {
+  g.beginPath();
+  g.moveTo(rd[0][0] * T, rd[0][1] * T);
+  for (let k = 1; k < rd.length - 1; k++) {
+    const mx = (rd[k][0] + rd[k + 1][0]) / 2,
+      my = (rd[k][1] + rd[k + 1][1]) / 2;
+    g.quadraticCurveTo(rd[k][0] * T, rd[k][1] * T, mx * T, my * T);
+  }
+  const L = rd[rd.length - 1];
+  g.lineTo(L[0] * T, L[1] * T);
+  g.stroke();
 }

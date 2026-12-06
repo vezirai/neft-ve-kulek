@@ -170,6 +170,21 @@ export const U = {
     sight: 6,
     r: 12
   },
+  heavy: {
+    n: 'Ağır tank',
+    hp: 760,
+    cost: 1400,
+    spd: 34,
+    range: 5.5,
+    dmg: 72,
+    rof: 2.1,
+    arm: 'veh',
+    wpn: 'shell',
+    from: 'factory',
+    time: 18,
+    sight: 6,
+    r: 15
+  },
   harv: {
     n: 'Toplayıcı',
     hp: 650,
@@ -298,16 +313,44 @@ export const MULT = {
 export const LIST = {
   green: {
     b: ['power', 'refinery', 'barracks', 'factory', 'shipyard', 'turret', 'laser', 'super'],
-    u: ['rifle', 'rocket', 'sniper', 'scout', 'tank', 'drone', 'arty', 'gunboat', 'frigate', 'harv', 'mcv']
+    u: [
+      'rifle',
+      'rocket',
+      'sniper',
+      'scout',
+      'tank',
+      'heavy',
+      'drone',
+      'arty',
+      'gunboat',
+      'frigate',
+      'harv',
+      'mcv'
+    ]
   },
   iron: {
     b: ['power', 'refinery', 'barracks', 'factory', 'shipyard', 'turret', 'mine', 'super'],
-    u: ['rifle', 'rocket', 'sniper', 'scout', 'tank', 'flame', 'arty', 'gunboat', 'frigate', 'harv', 'mcv']
+    u: [
+      'rifle',
+      'rocket',
+      'sniper',
+      'scout',
+      'tank',
+      'heavy',
+      'flame',
+      'arty',
+      'gunboat',
+      'frigate',
+      'harv',
+      'mcv'
+    ]
   }
 };
 export const SUPT = 240;
-export const UT = { sniper: 2, tank: 2, drone: 2, flame: 2, frigate: 2, arty: 3 },
-  POPU = { frigate: 3, arty: 3, harv: 0, mcv: 0 },
+/** Qülləsi gövdədən ayrı dönən bölmələr (u.ta ilə nişan alır). */
+export const TURRET_U = new Set(['tank', 'heavy', 'arty', 'flame', 'frigate']);
+export const UT = { sniper: 2, tank: 2, drone: 2, flame: 2, frigate: 2, arty: 3, heavy: 3 },
+  POPU = { frigate: 3, arty: 3, heavy: 2, harv: 0, mcv: 0 },
   CAPS = [15, 30, 50],
   HQI = [3, 5, 8],
   TUPC = [0, 1000, 2000],

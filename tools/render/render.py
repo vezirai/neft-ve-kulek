@@ -118,6 +118,10 @@ for name in names:
     for fac in factions:
         scene, ground, device = reset_scene(spec)
         rig = spec['build'](fac)
+        # Qüllənin yeri modeldən hesablanırsa (Codex tankları), meta-ya yazılır.
+        for ML in meta['layers']:
+            if ML['name'] in rig.get('offsets', {}):
+                ML['offset'] = rig['offsets'][ML['name']]
         d = os.path.join(out_dir, name, fac)
         os.makedirs(d, exist_ok=True)
         count = 0

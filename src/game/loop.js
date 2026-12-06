@@ -1107,6 +1107,9 @@ export const api = {
     get PTS() {
       return S.PTS;
     },
+    get coast() {
+      return S.coast;
+    },
     get AI() {
       return S.AI;
     },

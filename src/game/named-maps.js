@@ -5,6 +5,7 @@ import { PALS } from './data/palettes.js';
 import { S } from './state.js';
 import { I, MH, MW, N, T, inb, res, res0, ter, vnoise } from './core.js';
 import { carve, genMap, reach } from './map.js';
+import * as KECID from './data/map-kecid.js';
 
 export const deco = new Uint8Array(N);
 S.PAL = null;
@@ -48,6 +49,13 @@ export const MAPS = [
     pal: 'mount',
     gen: genQafqaz,
     nonav: true
+  },
+  {
+    id: 'kecid',
+    n: 'Abşeron keçidləri',
+    d: 'Üç geniş yol və iki diaqonal keçid, 8 neft yatağı. Şimalda Xəzər.',
+    pal: 'sand',
+    gen: genKecid
   },
   {
     id: 'seher',
@@ -423,6 +431,41 @@ function genSeher(seed) {
   addPt('Neft buruğu', 31, 31, false);
   addPt('Liman platforması', 12, 46, true);
   addPt('Liman platforması', 52, 46, true);
+  finishMap();
+}
+/**
+ * Codex-in Blender-də qurduğu döyüş meydanı (models/abseron-battlefield → tools/maps/import_battlefield.py).
+ * Xanalar birbaşa GRID-dən gəlir; dənizə bitişik quru çimərlikdir. Deco: 3 xarabalıq, 4 neft çəni.
+ */
+function genKecid() {
+  const [w, e] = KECID.SPAWNS;
+  S.EB = [w[0] - 1, w[1] - 1];
+  S.PB = [e[0] - 1, e[1] - 1];
+  S.FIELDS = KECID.FIELDS.map(([x, y]) => [Math.round(x), Math.round(y), 2.4, 320]);
+  const KIND = { '~': [2, 0], '.': [0, 0], '#': [3, 0], '^': [3, 0], r: [3, 3], o: [3, 4] };
+  for (let y = 0; y < MH; y++)
+    for (let x = 0; x < MW; x++) {
+      const [t, d] = KIND[KECID.GRID[y][x]] || KIND['.'];
+      setT(x, y, t, d);
+    }
+  for (let y = 0; y < MH; y++)
+    for (let x = 0; x < MW; x++)
+      if (ter[I(x, y)] === 0)
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1]
+        ])
+          if (inb(x + dx, y + dy) && ter[I(x + dx, y + dy)] === 2) ter[I(x, y)] = 1;
+  // Codex quyu başını maneə kimi işarələyib; oyunda yatağın ortası boş olmalıdır (toplayıcı girsin).
+  for (const f of S.FIELDS)
+    for (let y = f[1] - 3; y <= f[1] + 3; y++)
+      for (let x = f[0] - 3; x <= f[0] + 3; x++)
+        if (inb(x, y) && Math.hypot(x - f[0], y - f[1]) <= f[2] + 0.5 && ter[I(x, y)] === 3) setT(x, y, 0);
+  S.ROADS = KECID.ROADS;
+  addPt('Neft buruğu', 31, 17, false);
+  addPt('Neft buruğu', 33, 31, false);
   finishMap();
 }
 export function genNamed(id, seed) {

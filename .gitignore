@@ -12,3 +12,7 @@ android/.gradle/
 *.jks
 
 __pycache__/
+3d-preview/
+3d-preview-v2/
+ui-preview/
+models/

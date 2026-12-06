@@ -598,6 +598,7 @@ export function drawUnit(c, u, t) {
       c.fill();
       break;
     }
+    case 'heavy':
     case 'tank': {
       c.fillStyle = 'rgba(0,0,0,.28)';
       c.beginPath();
@@ -852,23 +853,30 @@ export function drawUnit(c, u, t) {
   }
   c.restore();
 }
-function drawRes(c, i) {
+// soft: yatağın modeli varsa ləkə yalnız neftə hopmuş torpaq kimi zəif çəkilir (tükəndikcə kiçilir).
+function drawRes(c, i, soft = false) {
   const x = (i % MW) * T + 16 + ((i * 73) % 9) - 4,
     y = ((i / MW) | 0) * T + 16 + ((i * 37) % 9) - 4,
     f = res[i] / res0[i],
     rad = 8 + 14 * Math.sqrt(f),
     a = (i % 7) * 0.4;
-  c.fillStyle = '#17121a';
+  // Yumşaq kənarlı ləkə: qonşu xanalarınkı bir-birinə qarışıb vahid neft gölməçəsi olur.
+  const st = c.createRadialGradient(x, y, rad * 0.2, x, y, rad * 1.35);
+  st.addColorStop(0, soft ? 'rgba(30,24,18,.38)' : 'rgba(18,15,16,.92)');
+  st.addColorStop(0.55, soft ? 'rgba(34,28,20,.22)' : 'rgba(24,20,18,.7)');
+  st.addColorStop(1, 'rgba(40,32,24,0)');
+  c.fillStyle = st;
   c.beginPath();
-  c.ellipse(x, y, rad, rad * 0.78, a, 0, 7);
+  c.ellipse(x, y, rad * 1.35, rad * 1.05, a, 0, 7);
   c.fill();
+  if (soft) return;
   const g = c.createLinearGradient(x - rad, y - rad, x + rad, y + rad);
-  g.addColorStop(0, 'rgba(140,70,200,0)');
-  g.addColorStop(0.5, 'rgba(90,200,210,.4)');
-  g.addColorStop(1, 'rgba(220,130,60,0)');
+  g.addColorStop(0, 'rgba(140,90,200,0)');
+  g.addColorStop(0.5, 'rgba(120,170,180,.16)');
+  g.addColorStop(1, 'rgba(210,150,80,0)');
   c.fillStyle = g;
   c.beginPath();
-  c.ellipse(x - rad * 0.15, y - rad * 0.15, rad * 0.65, rad * 0.4, a, 0, 7);
+  c.ellipse(x - rad * 0.2, y - rad * 0.2, rad * 0.5, rad * 0.28, a, 0, 7);
   c.fill();
 }
 // upright=false: yer qatı (dünya koordinatları); true: şaquli qat (yalnız uçan mətnlər, proyeksiya koordinatları).
@@ -985,6 +993,49 @@ export function updFx(dt) {
   const cap = OPT.fxq ? 900 : 350;
   if (S.fx.length > cap) S.fx.splice(0, S.fx.length - cap);
 }
+/**
+ * Dənizin canlı qatı (Codex üslubu): sahilə gələn köpük xətləri və açıq suda günəş parıltıları.
+ * Statik dərinlik rəngi relyef kanvasındadır (map.js), burada yalnız zamanla dəyişən hissə çəkilir.
+ */
+function drawSea(t, x0, y0, x1, y1) {
+  ctx.lineCap = 'round';
+  for (const [x, y, nx, ny, ph] of S.coast) {
+    if (x < x0 - T || x > x1 + T || y < y0 - T || y > y1 + T) continue;
+    for (let k = 0; k < 2; k++) {
+      // Dalğa sahilə doğru irəliləyir və sönür; iki dalğa yarım faza ilə.
+      const f = (t * 0.22 + ph * 0.16 + k * 0.5) % 1,
+        d = T * (0.05 + f * 0.45),
+        cx = x + nx * d,
+        cy = y + ny * d,
+        a = Math.sin(f * Math.PI) * (0.38 - k * 0.08);
+      ctx.strokeStyle = `rgba(214,226,214,${a.toFixed(3)})`;
+      ctx.lineWidth = 1.6 + (1 - f) * 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - ny * T * 0.62, cy + nx * T * 0.62);
+      ctx.quadraticCurveTo(cx + nx * 4, cy + ny * 4, cx + ny * T * 0.62, cy - nx * T * 0.62);
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = 'rgba(255,246,220,.22)';
+  for (let ty = (y0 / T) | 0; ty <= y1 / T; ty++)
+    for (let tx = (x0 / T) | 0; tx <= x1 / T; tx++) {
+      if (!inb(tx, ty) || ter[I(tx, ty)] !== 2) continue;
+      const s = Math.sin(t * 1.1 + tx * 1.7 + ty * 2.3);
+      if (s > 0.9) {
+        const gx = tx * T + ((tx * 7) % 19),
+          gy = ty * T + ((ty * 5) % 17),
+          w = 2 + (s - 0.9) * 40;
+        // Ekranda üfüqi qısa parıltı: dünyada (1,-1) istiqaməti izometrik ekranda üfüqidir.
+        ctx.fillRect(gx, gy, 1.4, 1.4);
+        ctx.beginPath();
+        ctx.moveTo(gx - w / 2, gy + w / 2);
+        ctx.lineTo(gx + w / 2, gy - w / 2);
+        ctx.strokeStyle = ctx.fillStyle;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+}
 export function render(t) {
   ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
   ctx.fillStyle = '#05070a';
@@ -995,13 +1046,7 @@ export function render(t) {
   const { x0, y0, x1, y1 } = viewWorldRect();
   if (x1 > x0 && y1 > y0) ctx.drawImage(S.terrC, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
   const inV = (x, y, m) => inView(x, y, m);
-  ctx.fillStyle = 'rgba(255,255,255,.22)';
-  for (let ty = (y0 / T) | 0; ty <= y1 / T; ty++)
-    for (let tx = (x0 / T) | 0; tx <= x1 / T; tx++) {
-      if (!inb(tx, ty) || ter[I(tx, ty)] !== 2) continue;
-      if (Math.sin(t * 1.4 + tx * 1.7 + ty * 2.3) > 0.8)
-        ctx.fillRect(tx * T + 6 + ((tx * 7) % 13), ty * T + 10 + ((ty * 5) % 11), 9, 1.5);
-    }
+  drawSea(t, x0, y0, x1, y1);
   for (const s of S.scorch)
     if (inV(s.x, s.y, s.r)) {
       const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r);
@@ -1014,7 +1059,13 @@ export function render(t) {
     if (res[i] && expl[i]) {
       const x = (i % MW) * T + 16,
         y = ((i / MW) | 0) * T + 16;
-      if (inV(x, y, 24)) drawRes(ctx, i);
+      if (inV(x, y, 24)) drawRes(ctx, i, S.deposits.length > 0);
+    }
+  // Neft yatağı (Codex modeli): yastı olduğu üçün yer qatındadır — üstündən keçən bölmələr örtülməsin.
+  for (const q of S.deposits)
+    if (expl[I(q.tx, q.ty)] && inV(q.x, q.y, 96)) {
+      q.k = q.tiles.some(i => res[i]) ? 'deposit' : 'deposit_dry';
+      drawProp(ctx, q);
     }
   drawPts(ctx, t);
   const selSet = new Set(S.sel);

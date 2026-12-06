@@ -1,6 +1,6 @@
 /* Döyüş: hədəf seçimi, atəş, zərər, ölüm. */
 
-import { B, MULT, U } from './data/rules.js';
+import { B, MULT, TURRET_U, U } from './data/rules.js';
 import { frand, rand } from './rng.js';
 import * as Voice from './voice.js';
 import { S } from './state.js';
@@ -37,14 +37,14 @@ export function fire(s, tg) {
   const d = s.cat === 'u' ? U[s.type] : B[s.type],
     pl = S.P[s.team];
   s.cool = d.rof * (s.cat === 'b' && pl.use > pl.pow ? 2 : 1) * (0.9 + rand() * 0.2);
-  const turr =
-      s.type === 'tank' || s.type === 'arty' || s.type === 'flame' || s.type === 'frigate' || s.cat === 'b',
+  const turr = TURRET_U.has(s.type) || s.cat === 'b',
     a = turr ? s.ta : s.a,
     ml =
       {
         arty: 27,
         sniper: 12,
         tank: 16,
+        heavy: 20,
         flame: 14,
         turret: 18,
         laser: 12,
