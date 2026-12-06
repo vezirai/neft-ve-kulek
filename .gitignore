@@ -19,3 +19,4 @@ models/
 tools/render/.cache/
 tools/audio/.cache/
 tools/maps/.cache/
+tools/voice/.cache/

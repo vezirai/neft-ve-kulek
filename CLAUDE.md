@@ -66,7 +66,8 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
   Səslər build vaxtı skriptlə yaradılıb fayl kimi saxlanılır; oyun API-yə müraciət etmir. Kommersiya üçün ElevenLabs-in pullu planı lazımdır.
 - **Səsləndirmə**: hələlik yalnız ingilis dilində (`public/audio/voice/en`). Baza kompüteri qadın səsidir (Lily), əsgərlər
   kişi (Hale). Azərbaycan dilində TTS (ElevenLabs, bütün səslər sınandı) keyfiyyətsiz çıxdı → dayandırıldı; sonra
-  insan ifası (öz səs + radio effekti, və ya aktyor) ilə ediləcək. Sətirlər `tools/voice/lines.json`-da (`az` mətni də var),
+  insan ifası (öz səs + radio effekti, və ya aktyor) ilə ediləcək. "Tikinti" sözü işlənmir (söyüş kimi eşidilir) →
+  "İnşaat"; "Hücuma" vurğusu sonda olmalıdır (TTS hu-CU-ma deyirdi). Sınaq nümunələri `tools/voice/.cache/az-test/`. Sətirlər `tools/voice/lines.json`-da (`az` mətni də var),
   oyunda `src/game/voice.js` (növbə, prioritet, cooldown; seçilmiş dildə fayl yoxdursa `en`).
   Yeni sətir: `lines.json`-a əlavə et → `node --env-file=.env.local tools/voice/generate.mjs` (mövcudları ötürür).
 - **Sprite borusu** (`tools/render/`, hamısı Blender-də Python ilə qurulur, xarici model yoxdur):
