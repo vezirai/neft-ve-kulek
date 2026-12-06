@@ -111,7 +111,7 @@ function update(dt) {
           }
         }
       }
-      if ((e.type === 'turret' || e.type === 'laser') && e.bt >= 1) updTurret(e, dt);
+      if (B[e.type].wpn && e.bt >= 1) updTurret(e, dt);
       if (e.type === 'mine' && e.bt >= 1) {
         for (const o of S.ents)
           if (

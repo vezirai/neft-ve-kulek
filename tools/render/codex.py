@@ -269,3 +269,97 @@ def deposit(fac='neutral', depleted=False, scale=METRE):
     for o in ms:
         o.parent = base
     return {'groups': {'base': base}}
+
+
+# --------------------------------------------------------------------------- Codex-in üçüncü dəsti (genişlənmə)
+# Şahin, Şimşək, Ceyran-8, Qartal, təmir maşını, raket kateri, hoverkraft, radar, ZRK, meydança, bunker.
+# Metrlə, irəli +X; binalarda xana 8 m. Fırlanan hissələr (pərlər, radar lövhəsi) öz pivotlarında qalır.
+
+
+def _tint(fac, names, k):
+    """Komanda materialı olmayan modellərdə boyanı fraksiya rənginə doğru çəkir (k: 0 — dəyişməz, 1 — tam)."""
+    t = TEAM_COL[fac]
+    for m in bpy.data.materials:
+        p = m.node_tree.nodes.get('Principled BSDF') if m.node_tree else None
+        if p and m.name.split('.')[0].lower() in names:
+            c = p.inputs['Base Color'].default_value
+            p.inputs['Base Color'].default_value = (*[c[i] * (1 - k) + t[i] * k for i in range(3)], 1)
+
+
+def _cut_below(meshes, z=0.0):
+    """Su xəttindən aşağı qalan hissəni kəsir (katerin gövdəsi suda görünməsin)."""
+    import bmesh
+    for o in meshes:
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, z), plane_no=(0, 0, 1), clear_inner=True)
+        bm.to_mesh(o.data)
+        bm.free()
+
+
+def glb(fname, fac, scale=METRE, turret='Turret_Yaw', spins=(), recolor=('team', 'mark'), tint=(), tint_k=0.45,
+        lift=0.0, waterline=False, building=False):
+    """Ümumi yükləyici. spins: [(qovşaq, yerli ox, pər sayı)] — spin_rotors ilə kadr-kadr fırlanır.
+    building: qrup 'base', mərkəz yer planının ortası; yoxsa 'body', mərkəz gövdənin ortası.
+    waterline: z=0 su xəttidir (aşağısı kəsilir, model qaldırılmır). lift: hündürlük (xana; helikopter)."""
+    objs = load(fname, fac, recolor)
+    if tint:
+        _tint(fac, tint, tint_k)
+    root = next(o for o in objs if o.parent is None and o.type == 'EMPTY')
+    all_m = meshes_of(root)
+    tn = next((o for o in objs if o.name == turret), None) if turret else None
+    tm = meshes_of(tn) if tn else []
+    pivot = tn.matrix_world.translation.copy() if tn else Vector()
+    spin_info = []
+    for name, axis, blades in spins:
+        sn = node(objs, name)
+        ax = (sn.matrix_world.to_3x3() @ Vector(axis)).normalized()
+        spin_info.append([sn.matrix_world.translation.copy(), ax, set(meshes_of(sn)), blades])
+    # Bir pər digərinin içindədirsə (iç-içə qovşaqlar), hər mesh ən yaxın (ən kiçik) qrupa düşür.
+    for i, a in enumerate(spin_info):
+        for j, b in enumerate(spin_info):
+            if i != j and b[2] < a[2]:
+                a[2] -= b[2]
+    spun = set().union(*[s[2] for s in spin_info]) if spin_info else set()
+    hm = [o for o in all_m if o not in tm and o not in spun]
+    bake(all_m)
+    remove_except(objs, all_m)
+    if waterline:
+        _cut_below(all_m)
+    mn, mx = bbox(hm)
+    z0 = 0 if (waterline or building) else mn.z
+    M = Matrix.Translation((0, 0, lift)) @ Matrix.Scale(scale, 4) @ Matrix.Translation(
+        (-(mn.x + mx.x) / 2, -(mn.y + mx.y) / 2, -z0))
+    transform(all_m, M)
+    gname = 'base' if building else 'body'
+    body = empty(gname)
+    for o in hm:
+        o.parent = body
+    rig = {'groups': {gname: body}, 'rotors': []}
+    for p, ax, ms, blades in spin_info:
+        pw = M @ p
+        spin = empty('spin', pw, body)
+        spin.rotation_mode = 'AXIS_ANGLE'
+        spin['axis'] = tuple(ax)
+        spin['blades'] = blades
+        for o in ms:
+            o.data.transform(Matrix.Translation(-pw))
+            o.parent = spin
+        rig['rotors'].append(spin)
+    if tm:
+        pv = M @ pivot
+        tur = empty('turret')
+        for o in tm:
+            o.data.transform(Matrix.Translation((-pv.x, -pv.y, 0)))
+            o.parent = tur
+        rig['groups']['turret'] = tur
+        rig['offsets'] = {'turret': [round(pv.x, 4), round(-pv.y, 4)]}
+    return rig
+
+
+def spin_parts(rig, f, n):
+    """spin_rotors kimi, amma hər pivotun öz pər sayı var (radar lövhəsi: 1 — tam dövrə)."""
+    for s in rig.get('rotors', []):
+        ax = s['axis']
+        s.rotation_axis_angle = (f / n * 2 * math.pi / s['blades'], ax[0], ax[1], ax[2])

@@ -4,7 +4,7 @@ import { B, U } from './data/rules.js';
 import * as Voice from './voice.js';
 import { rand } from './rng.js';
 import { S } from './state.js';
-import { I, T, byId, expl, inb, nameOf, occ, pass, res, ter } from './core.js';
+import { I, T, byId, expl, inb, nameOf, navOf, occ, pass, res, ter } from './core.js';
 import { addU, nearestFree } from './entities.js';
 import { pathTo } from './pathfinding.js';
 import { toast } from './ui.js';
@@ -24,7 +24,7 @@ export function updProd(pl, dt) {
       }
     }
   }
-  for (const k of ['barracks', 'factory', 'shipyard']) {
+  for (const k of ['barracks', 'factory', 'shipyard', 'helipad']) {
     const q = pl.q[k];
     if (!q.length) continue;
     const prod = S.ents.find(e => !e.dead && e.team === pl.team && e.type === k && e.bt >= 1);
@@ -38,8 +38,8 @@ export function updProd(pl, dt) {
   }
 }
 function spawnFrom(b, type) {
-  if (U[type].nav) {
-    S.NAV = true;
+  if (U[type].nav || U[type].amph) {
+    S.NAV = navOf(type);
     let q = null;
     for (let r = 1; r < 6 && !q; r++)
       for (let y = b.ty - r; y < b.ty + b.h + r && !q; y++)
@@ -65,16 +65,19 @@ function spawnFrom(b, type) {
   }
   let best = null,
     bd = 1e9;
-  for (let y = b.ty - 1; y <= b.ty + b.h; y++)
-    for (let x = b.tx - 1; x <= b.tx + b.w; x++) {
-      if (x >= b.tx && x < b.tx + b.w && y >= b.ty && y < b.ty + b.h) continue;
-      if (!pass(x, y)) continue;
-      const d = Math.abs(x - (b.tx + b.w / 2 - 0.5)) + Math.abs(y - (b.ty + b.h)) * 0.5;
-      if (d < bd) {
-        bd = d;
-        best = [x, y];
+  if (U[type].fly)
+    best = [b.tx + ((b.w - 1) >> 1), b.ty + ((b.h - 1) >> 1)]; // helikopter meydançanın ortasından qalxır
+  else
+    for (let y = b.ty - 1; y <= b.ty + b.h; y++)
+      for (let x = b.tx - 1; x <= b.tx + b.w; x++) {
+        if (x >= b.tx && x < b.tx + b.w && y >= b.ty && y < b.ty + b.h) continue;
+        if (!pass(x, y)) continue;
+        const d = Math.abs(x - (b.tx + b.w / 2 - 0.5)) + Math.abs(y - (b.ty + b.h)) * 0.5;
+        if (d < bd) {
+          bd = d;
+          best = [x, y];
+        }
       }
-    }
   if (!best) best = nearestFree(b.tx + 1, b.ty + b.h, b.tx + 1, b.ty + b.h) || [b.tx, b.ty + b.h];
   const u = addU(b.team, type, best[0] * T + 16, best[1] * T + 16);
   u.a = Math.PI / 2;

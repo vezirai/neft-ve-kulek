@@ -55,7 +55,14 @@ window.Meta = (() => {
     'drone',
     'flame',
     'arty',
-    'heavy'
+    'heavy',
+    'apc',
+    'aa',
+    'repair',
+    'mboat',
+    'hover',
+    'heli',
+    'mlrs'
   ];
   const UNL = {
     rifle: 0,
@@ -68,7 +75,14 @@ window.Meta = (() => {
     drone: 3,
     flame: 3,
     arty: 4,
-    heavy: 4
+    heavy: 4,
+    apc: 1,
+    aa: 2,
+    repair: 2,
+    mboat: 2,
+    hover: 3,
+    heli: 4,
+    mlrs: 5
   };
   const RAR = {
     rifle: 0,
@@ -81,7 +95,14 @@ window.Meta = (() => {
     drone: 2,
     flame: 2,
     arty: 2,
-    heavy: 2
+    heavy: 2,
+    apc: 0,
+    aa: 1,
+    repair: 1,
+    mboat: 1,
+    hover: 1,
+    heli: 2,
+    mlrs: 2
   };
   const RN = ['Adi', 'Nadir', 'Epik'],
     RW = [3, 2, 1];
@@ -157,6 +178,8 @@ window.Meta = (() => {
     for (const k in f) if (S[k] === undefined) S[k] = f[k];
     // Köhnə yaddaş: artıq çatılmış rütbələrə görə mükafat yenidən verilməsin.
     S.best = Math.max(S.best, rankIx(S.kub));
+    // Sonradan əlavə olunan bölmələr: artıq çatılmış rütbəyə aiddirsə, kartı verilir.
+    unlockTo(rankIx(S.kub));
     sync();
   }
   function save() {

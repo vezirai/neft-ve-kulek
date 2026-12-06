@@ -6,6 +6,7 @@ import * as Voice from './voice.js';
 import { S } from './state.js';
 import { I, T, armOf, byId, canHit, col, dist, occ } from './core.js';
 import { recalcPower } from './entities.js';
+import { disembark } from './units.js';
 import { toast } from './ui.js';
 import { MUS, OPT, sfx } from './audio.js';
 
@@ -17,6 +18,10 @@ export function edgeDist(a, b) {
   }
   return Math.max(0, dist(a, b) - b.r * 0.5);
 }
+const aaFirst = s => {
+  const w = (s.cat === 'u' ? U[s.type] : B[s.type]).wpn;
+  return w === 'flak' || w === 'sam';
+};
 export function findEnemy(s, r) {
   let best = null,
     bd = 1e9;
@@ -26,6 +31,8 @@ export function findEnemy(s, r) {
     if (d > r) continue;
     if (e.cat === 'b') d += r * 0.6;
     if (e.type === 'harv') d += r * 0.3;
+    // Zenit silahı əvvəlcə havadakı hədəfi seçir (yer hədəfini yalnız hava boşdursa vurur).
+    if (aaFirst(s) && armOf(e) !== 'air') d += r * 2;
     if (d < bd) {
       bd = d;
       best = e;
@@ -51,12 +58,44 @@ export function fire(s, tg) {
         scout: 9,
         drone: 6,
         frigate: 20,
-        gunboat: 12
+        gunboat: 12,
+        aa: 12,
+        mlrs: 10,
+        apc: 8,
+        heli: 14,
+        mboat: 10,
+        sam: 10,
+        bunker: 10
       }[s.type] || 8,
     mx = s.x + Math.cos(a) * ml,
     my = s.y + Math.sin(a) * ml;
   const dmg = d.dmg * (1 + (s.rank || 0) * 0.25) * (s.lvm || 1) * MULT[d.wpn][armOf(tg)];
-  if (d.wpn === 'bullet') {
+  if (d.salvo) {
+    // Raket yaylımı: hədəfin ətrafına səpələnir, özünü yönəltmir, hər raket ətrafa da zərər verir.
+    for (let i = 0; i < d.salvo; i++) {
+      const sx = tg.x + (rand() - 0.5) * 56,
+        sy = tg.y + (rand() - 0.5) * 56;
+      S.proj.push({
+        k: 'rocket',
+        x: mx + (frand() - 0.5) * 6,
+        y: my + (frand() - 0.5) * 6,
+        tx: sx,
+        ty: sy,
+        id: tg.id,
+        sp: 230,
+        dmg,
+        src: s.id,
+        a,
+        spl: d.dmg * (s.lvm || 1),
+        free: true,
+        dl: i * 0.12,
+        tm: s.team
+      });
+    }
+    sfx('rocket', s.x, s.y);
+    return;
+  }
+  if (d.wpn === 'bullet' || d.wpn === 'flak') {
     S.fx.push({
       k: 'tr',
       x: mx,
@@ -101,13 +140,13 @@ export function fire(s, tg) {
     sfx('flame', s.x, s.y);
   } else {
     S.proj.push({
-      k: d.wpn,
+      k: d.wpn === 'sam' ? 'rocket' : d.wpn,
       x: mx,
       y: my,
       tx: tg.x,
       ty: tg.y,
       id: tg.id,
-      sp: d.wpn === 'shell' ? (s.type === 'arty' ? 300 : 440) : 250,
+      sp: d.wpn === 'shell' ? (s.type === 'arty' ? 300 : 440) : d.wpn === 'sam' ? 380 : 250,
       dmg,
       src: s.id,
       a,
@@ -226,6 +265,19 @@ export function kill(e, src) {
       S.fx.push({ k: 'tx', x: e.x, y: e.y - 16, l: 1.6, m: 1.6, s: '+₼' + v });
       toast('Düşmən toplayıcısından ₼' + v + ' qənimət!');
       sfx('cash');
+    }
+  }
+  if (e.pass && e.pass.length) {
+    // Nəqliyyat partlayanda sərnişinlər yaralı çıxır; quru yoxdursa (dənizdə) onunla birlikdə məhv olur.
+    const ps = e.pass;
+    for (const p of ps) p.hp = Math.max(1, p.hp * 0.5);
+    if (!disembark(e)) {
+      e.pass = [];
+      for (const p of ps) {
+        p.x = e.x;
+        p.y = e.y;
+        kill(p, src);
+      }
     }
   }
   if (e.team === 0) {

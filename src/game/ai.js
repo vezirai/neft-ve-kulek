@@ -18,7 +18,23 @@ export function aiInit() {
   const X = S.fac[1] === 'green' ? 'laser' : 'turret';
   S.AI = {
     i: 0,
-    order: ['factory', 'power', 'turret', 'refinery', 'power', X, 'turret', 'power', 'super', X, 'power', X],
+    // Sərbəst döyüşdə yeni binalar da tikilir (kampaniya missiyalarının balansı dəyişməsin deyə yalnız orada).
+    order: S.SKM
+      ? [
+          'factory',
+          'power',
+          'turret',
+          'refinery',
+          'power',
+          X,
+          'bunker',
+          'turret',
+          'power',
+          'radar',
+          'super',
+          X
+        ].concat(['power', 'sam', 'helipad', X, 'power', 'bunker'])
+      : ['factory', 'power', 'turret', 'refinery', 'power', X, 'turret', 'power', 'super', X, 'power', X],
     next: S.D.first,
     wave: S.D.wave,
     rally: { x: 16 * T, y: 15 * T },
@@ -92,23 +108,38 @@ export function aiThink() {
   }
   if (!saving && !S.AI.noTrain && has('factory') && pl.q.factory.length < 2) {
     const rr = rand(),
+      // Oyunçunun havada bölməsi varsa zenit maşını da hazırlanır.
+      air =
+        S.SKM && pl.tier >= 2 && S.ents.some(e => !e.dead && e.team === 0 && e.cat === 'u' && U[e.type].fly),
       ty =
         S.SKM && pl.tier >= 3 && rr < 0.14
-          ? 'arty'
-          : S.fac[1] === 'green'
-            ? rr < 0.5
-              ? 'tank'
-              : rr < 0.78
-                ? 'drone'
-                : 'scout'
-            : rr < 0.55
-              ? 'tank'
-              : rr < 0.85
-                ? 'flame'
-                : 'scout';
+          ? rr < 0.07
+            ? 'mlrs'
+            : 'arty'
+          : air && rr < 0.3
+            ? 'aa'
+            : S.SKM && rr > 0.92
+              ? 'apc'
+              : S.fac[1] === 'green'
+                ? rr < 0.5
+                  ? 'tank'
+                  : rr < 0.78
+                    ? 'drone'
+                    : 'scout'
+                : rr < 0.55
+                  ? 'tank'
+                  : rr < 0.85
+                    ? 'flame'
+                    : 'scout';
     if (pl.credits >= U[ty].cost + reserve) {
       pl.credits -= U[ty].cost;
       pl.q.factory.push({ type: ty, p: 0 });
+    }
+  }
+  if (S.SKM && !saving && !S.AI.noTrain && pl.tier >= 2 && has('helipad') && !pl.q.helipad.length) {
+    if (pl.credits >= U.heli.cost + reserve) {
+      pl.credits -= U.heli.cost;
+      pl.q.helipad.push({ type: 'heli', p: 0 });
     }
   }
   if (!has('hq') && !S.AI.noBuild) {
@@ -206,7 +237,7 @@ export function aiThink() {
     if (sp) {
       pl.credits -= S.MAPID ? 1200 : 1900;
       const tg = aiTarget({ x: sp[0] * T, y: sp[1] * T });
-      for (const t of ['gunboat', 'gunboat', 'frigate']) {
+      for (const t of S.SKM ? ['gunboat', 'mboat', 'frigate'] : ['gunboat', 'gunboat', 'frigate']) {
         S.NAV = true;
         const q = nearestFree(sp[0], sp[1] + 1, sp[0], sp[1] + 1) || sp;
         S.NAV = false;

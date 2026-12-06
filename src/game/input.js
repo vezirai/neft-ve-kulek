@@ -3,10 +3,29 @@
 import { B, U } from './data/rules.js';
 import * as Voice from './voice.js';
 import { S } from './state.js';
-import { $, I, MH, MW, T, WH, WW, armOf, byId, cam, canHit, cv, keys, mini, nameOf, res } from './core.js';
+import {
+  $,
+  I,
+  MH,
+  MW,
+  T,
+  WH,
+  WW,
+  armOf,
+  byId,
+  cam,
+  canHit,
+  cv,
+  keys,
+  mini,
+  nameOf,
+  navOf,
+  res
+} from './core.js';
 import { addB, relocB } from './entities.js';
 import { moveGroup, pathTo } from './pathfinding.js';
 import { canPlaceHere } from './production.js';
+import { fits } from './units.js';
 import { fireSuper } from './ai.js';
 import { seen } from './vision.js';
 import { showTab, toast } from './ui.js';
@@ -68,6 +87,21 @@ export function click(wx, wy, shift, touch) {
   }
   const e = pickAt(wx, wy, touch),
     units = S.sel.filter(s => s.cat === 'u' && !s.dead);
+  // Seçilmiş piyadanı (hoverkraftda texnikanı da) öz nəqliyyatına toxunanda mindirir.
+  if (e && e.team === 0 && e.cat === 'u' && U[e.type].cargo && !shift) {
+    const ride = units.filter(u => fits(u, e));
+    if (ride.length) {
+      for (const u of ride) {
+        u.order = { t: 'board', id: e.id };
+        u.repath = 0;
+        u.path = [];
+      }
+      S.fx.push({ k: 'mk', x: e.x, y: e.y, l: 0.5, m: 0.5, c: '#7dffc0' });
+      sfx('ack');
+      Voice.ack('move', ride, armOf);
+      return;
+    }
+  }
   if (e && e.team === 0) {
     const now = performance.now();
     if (e.cat === 'u' && now - S.lastClick.t < 380 && S.lastClick.type === e.type) {
@@ -104,25 +138,21 @@ export function click(wx, wy, shift, touch) {
         pathTo(h, (ti % MW) * T + 16, ((ti / MW) | 0) * T + 16);
       }
     } else moveGroup(harvs, wx, wy, 'move');
-    moveGroup(
-      fight.filter(u => !U[u.type].nav),
-      wx,
-      wy,
-      S.amode ? 'amove' : 'move'
-    );
-    moveGroup(
-      fight.filter(u => U[u.type].nav),
-      wx,
-      wy,
-      S.amode ? 'amove' : 'move'
-    );
+    // Quru, dəniz və suda-quruda gedənlər ayrı qruplardır: hər birinin keçə bildiyi xanalar başqadır.
+    for (const nv of [false, true, 'amph'])
+      moveGroup(
+        fight.filter(u => navOf(u.type) === nv),
+        wx,
+        wy,
+        S.amode ? 'amove' : 'move'
+      );
     S.fx.push({ k: 'mk', x: wx, y: wy, l: 0.5, m: 0.5, c: S.amode ? '#ffb347' : '#7dffc0' });
     sfx('ack');
     Voice.ack(S.amode ? 'attack' : 'move', units, armOf);
     return;
   }
   const sb = S.sel.length === 1 && S.sel[0].cat === 'b' && !S.sel[0].dead ? S.sel[0] : null;
-  if (sb && (sb.type === 'barracks' || sb.type === 'factory')) {
+  if (sb && (sb.type === 'barracks' || sb.type === 'factory' || sb.type === 'helipad')) {
     sb.rally = { x: wx, y: wy };
     S.fx.push({ k: 'mk', x: wx, y: wy, l: 0.5, m: 0.5, c: '#7dffc0' });
     sfx('ack');

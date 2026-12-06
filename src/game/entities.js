@@ -19,7 +19,7 @@ export function mkPlayer(team, c) {
     pow: 0,
     use: 0,
     bq: null,
-    q: { barracks: [], factory: [], shipyard: [] },
+    q: { barracks: [], factory: [], shipyard: [], helipad: [] },
     shown: c
   };
 }

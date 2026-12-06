@@ -5,6 +5,7 @@ import * as Voice from './voice.js';
 import { S } from './state.js';
 import { $, CAP, ROM, T, armOf, byId, col, fmt, hqInc, nameOf, popCap, popOf, popUsed } from './core.js';
 import { moveGroup } from './pathfinding.js';
+import { cargoText, disembark } from './units.js';
 import { toScreen } from './view.js';
 import { hasB, reqName, reqOk } from './entities.js';
 import { deployMCV, sellB } from './ai.js';
@@ -104,7 +105,18 @@ export const DESC = {
   heavy: 'Qalın zirehli ağır tank. Yavaşdır, amma texnikanı və binaları tez dağıdır.',
   drone: 'Uçur, qayalardan keçir. Tanklar və qüllələr onu vura bilmir.',
   flame: 'Yaxın məsafədə piyadanı və binaları yandırır.',
-  harv: 'Neft toplayıb emal zavoduna daşıyır.'
+  harv: 'Neft toplayıb emal zavoduna daşıyır.',
+  aa: 'Zenit topu: dronları və helikopterləri tez vurur. Yer hədəflərinə qarşı zəifdir.',
+  mlrs: 'Çox uzaqdan 6 raketlik yaylım atır, ərazini örtür. Yaxın döyüşdə müdafiəsizdir.',
+  apc: 'Sürətli zirehli maşın: 5 piyada daşıyır. Piyadanı seçib maşına toxun, sonra Düşür.',
+  repair: 'Yaxındakı öz texnikanı döyüş meydanında təmir edir. Silahı yoxdur.',
+  heli: 'Hücum helikopteri: texnikanı raketlə vurur. Tanklar onu vura bilmir.',
+  mboat: 'Raketli katər: gəmiləri, sahil hədəflərini və hava hədəflərini vurur.',
+  hover: 'Suda və quruda gedir: 8 yer (piyada 1, texnika 2). Sahilə çıxıb qoşun düşürür.',
+  radar: 'Ətrafı çox uzağa qədər görür. Zenit-raket qurğusu və helikopter meydançası üçün lazımdır.',
+  sam: 'Yalnız hava hədəflərini vurur, amma çox uzaqdan və güclü.',
+  bunker: 'Qalın betonlu atəş nöqtəsi: piyadanı pulemyotla saxlayır.',
+  helipad: 'Hücum helikopterləri hazırlayır.'
 };
 function descOf(k) {
   if (k === 'super')
@@ -445,7 +457,7 @@ export function refreshUI() {
       : 'Yeri seç: öz binalarına yaxın boş sahə. Ləğv üçün ✕.';
   } else if (live.length === 1 && live[0].cat === 'b') {
     const b = live[0],
-      pr = b.type === 'barracks' || b.type === 'factory',
+      pr = b.type === 'barracks' || b.type === 'factory' || b.type === 'helipad',
       arm = b.sellT && S.time - b.sellT < 3;
     icon = b.type;
     name = nameOf(b.type, 0);
@@ -477,26 +489,30 @@ export function refreshUI() {
     rank = Math.max(...live.map(e => e.rank || 0));
     const fighters = live.filter(e => e.type !== 'harv' && e.type !== 'mcv'),
       low = fighters.some(e => e.hp < e.maxhp * 0.4);
+    const loaded = live.filter(e => e.pass && e.pass.length);
     btns =
       live.length === 1 && main === 'mcv'
         ? '<button data-sa="deploy" class="on">Yerləşdir</button>'
         : fighters.length
           ? `<button data-sa="back" class="${low ? 'warn' : ''}">${IC.back}Geri çək</button>`
           : '';
+    if (loaded.length) btns = `<button data-sa="unload" class="on">${IC.out}Düşür</button>` + btns;
     sub =
       live.length === 1
         ? main === 'mcv'
           ? 'Boş sahəyə sür və yerləşdir.'
           : main === 'harv'
             ? 'Yük: ' + Math.round((live[0].cargo / CAP) * 100) + '%'
-            : live[0].kills
-              ? live[0].kills + ' düşmən məhv edib'
-              : ''
+            : U[main].cargo
+              ? 'Daxildə: ' + cargoText(live[0]) + ' · mindirmək üçün piyadanı seçib buna toxun'
+              : live[0].kills
+                ? live[0].kills + ' düşmən məhv edib'
+                : ''
         : Object.entries(c)
             .map(([k, v]) => v + ' ' + U[k].n)
             .join(', ');
     if (S.amode) sub += (sub ? ' · ' : '') + 'hücum rejimi';
-    key = 'u' + JSON.stringify(c) + (low ? 'l' : '');
+    key = 'u' + JSON.stringify(c) + (low ? 'l' : '') + loaded.length;
   }
   updCtx(live.length === 1 && live[0].cat === 'b' && live[0].team === 0 ? live[0] : null);
   card.hidden = !key;
@@ -543,6 +559,15 @@ $('selBtns').addEventListener('click', e => {
     return;
   }
   if (a === 'back') retreat(S.sel.filter(u => u.cat === 'u' && !u.dead && u.team === 0));
+  if (a === 'unload') {
+    const trs = S.sel.filter(u => u.cat === 'u' && !u.dead && u.pass && u.pass.length);
+    let n = 0;
+    for (const t of trs) n += disembark(t);
+    if (!n) {
+      toast('Burada düşmək olmaz: sahilə yaxınlaş');
+      sfx('err');
+    }
+  }
   refreshUI();
 });
 
@@ -578,9 +603,16 @@ const IC = {
   sell: '<svg viewBox="0 0 24 24"><path d="M12 3v18M16.5 7.5C16 5.8 14.2 5 12 5c-2.6 0-4.5 1.3-4.5 3.3 0 4.6 9 2.6 9 7.4 0 2-1.9 3.3-4.5 3.3-2.3 0-4.1-.9-4.6-2.7"/></svg>',
   up: '<svg viewBox="0 0 24 24"><path d="M12 4l7 7h-4v8H9v-8H5z"/></svg>',
   fire: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>',
+  heli: '<svg viewBox="0 0 24 24"><path d="M3 6h18M12 6v3M5 13c0-2.2 2.5-4 6-4h3c2.8 0 5 1.8 5 4s-2.2 3-5 3H9M19 13h3M9 19h8M11 16v3"/></svg>',
+  out: '<svg viewBox="0 0 24 24"><path d="M4 4h10v16H4zM14 12h7M18 8.5l3.5 3.5-3.5 3.5"/></svg>',
   back: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M6 9.5V20h12V9.5"/><path d="M12 20v-6"/></svg>'
 };
-const PROD = { barracks: ['Ordu', 'army'], factory: ['Texnika', 'tank'], shipyard: ['Gəmilər', 'ship'] };
+const PROD = {
+  barracks: ['Ordu', 'army'],
+  factory: ['Texnika', 'tank'],
+  shipyard: ['Gəmilər', 'ship'],
+  helipad: ['Helikopter', 'heli']
+};
 
 function ctxItems(b) {
   if (b.bt < 1) return []; // tikilir və ya köçürülür

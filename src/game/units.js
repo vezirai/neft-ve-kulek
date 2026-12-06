@@ -3,7 +3,22 @@
 import { B, MULT, TURRET_U, U } from './data/rules.js';
 import { frand } from './rng.js';
 import { S } from './state.js';
-import { CAP, MW, T, adiff, armOf, byId, canHit, collide, dist, passW, res, turn } from './core.js';
+import {
+  CAP,
+  MW,
+  T,
+  adiff,
+  armOf,
+  byId,
+  canHit,
+  collide,
+  dist,
+  navOf,
+  pass,
+  passW,
+  res,
+  turn
+} from './core.js';
 import { dock } from './entities.js';
 import { moveAlong, pathTo } from './pathfinding.js';
 import { boom, edgeDist, findEnemy, fire, hurt } from './combat.js';
@@ -20,8 +35,31 @@ export function updUnit(u, dt) {
     updHarv(u, dt);
     return;
   }
+  if (d.fix) fixNear(u, d, dt);
   const o = u.order;
   u.scanT -= dt;
+  if (o.t === 'board') {
+    const tr = byId.get(o.id);
+    if (!tr || tr.dead || tr.team !== u.team || !fits(u, tr)) {
+      u.order = { t: 'idle' };
+      u.path = [];
+      return;
+    }
+    if (dist(u, tr) < tr.r + u.r + 14) {
+      embark(u, tr);
+      return;
+    }
+    u.repath -= dt;
+    if (u.repath <= 0 || !u.path.length) {
+      u.repath = 1;
+      pathTo(u, tr.x, tr.y, tr);
+      // Yol nəqliyyatın xanasına qədər çatmırsa (xananın kənarında dayanır), son addım düz ona doğru.
+      const L = u.path[u.path.length - 1];
+      if (!L || Math.hypot(L[0] - tr.x, L[1] - tr.y) > 8) u.path.push([tr.x, tr.y]);
+    }
+    moveAlong(u, dt);
+    return;
+  }
   if (o.t === 'attack') {
     const tg = byId.get(o.id);
     if (!tg || tg.dead) {
@@ -84,6 +122,97 @@ export function updUnit(u, dt) {
   }
   if (TURRET_U.has(u.type) && o.t !== 'attack') u.ta = turn(u.ta, u.a, 2.5 * dt);
 }
+/* ---------- Nəqliyyat: Ceyran-8 piyada, hoverkraft piyada və texnika daşıyır ---------- */
+
+/** Yer tutumu: piyada 1, texnika 2. */
+export const slotOf = k => (U[k].arm === 'inf' ? 1 : 2);
+const used = tr => (tr.pass || []).reduce((n, p) => n + slotOf(p.type), 0);
+/** Bu bölmə bu nəqliyyata minə bilərmi (növ və boş yer)? */
+export function fits(u, tr) {
+  const t = U[tr.type],
+    d = U[u.type];
+  if (!t.cargo || u === tr || u.team !== tr.team) return false;
+  const ok =
+    d.arm === 'inf' ||
+    (t.carryVeh && d.arm === 'veh' && !d.cargo && !d.amph && u.type !== 'harv' && u.type !== 'mcv');
+  return ok && used(tr) + slotOf(u.type) <= t.cargo;
+}
+export const cargoText = tr => used(tr) + '/' + U[tr.type].cargo;
+function embark(u, tr) {
+  (tr.pass ||= []).push(u);
+  // Sərnişin dünyadan çıxır (S.ents süzgəcindən keçmir), nəqliyyat düşürəndə geri qayıdır.
+  u.dead = true;
+  u.aboard = tr.id;
+  u.path = [];
+  u.order = { t: 'idle' };
+  byId.delete(u.id);
+  S.sel = S.sel.filter(s => s !== u);
+  if (tr.team === 0) sfx('click', tr.x, tr.y);
+}
+/**
+ * Sərnişinləri yaxındakı quru xanalara düşürür. Quru 2 xanadan uzaqdırsa (hoverkraft dənizdədir) düşmür.
+ * Qaytarır: düşənlərin sayı (heç kim düşmədisə 0).
+ */
+export function disembark(tr) {
+  if (!tr.pass || !tr.pass.length) return 0;
+  const cx = (tr.x / T) | 0,
+    cy = (tr.y / T) | 0,
+    cells = [];
+  S.NAV = false;
+  for (let r = 0; r <= 2 && cells.length < 6; r++)
+    for (let y = cy - r; y <= cy + r; y++)
+      for (let x = cx - r; x <= cx + r; x++)
+        if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r && pass(x, y)) cells.push([x, y]);
+  if (!cells.length) return 0;
+  const out = tr.pass;
+  tr.pass = [];
+  out.forEach((p, i) => {
+    const [x, y] = cells[i % cells.length],
+      k = (i / cells.length) | 0;
+    p.dead = false;
+    p.aboard = 0;
+    p.x = x * T + 16 + ((k % 2) - 0.5) * 10 * Math.min(k, 1);
+    p.y = y * T + 16 + (((k >> 1) % 2) - 0.5) * 10 * Math.min(k, 1);
+    p.lx = p.x;
+    p.ly = p.y;
+    p.path = [];
+    p.order = { t: 'idle' };
+    p.guard = { x: p.x, y: p.y };
+    p.ghost = 1;
+    S.ents.push(p);
+    byId.set(p.id, p);
+  });
+  if (tr.team === 0) sfx('ack', tr.x, tr.y);
+  return out.length;
+}
+
+/* ---------- Təmir maşını: ətrafdakı texnikanı təmir edir, boşdursa zədəliyə yaxınlaşır ---------- */
+function fixNear(u, d, dt) {
+  const R = d.fix * T;
+  u.fixT = (u.fixT ?? 0) - dt;
+  const look = u.fixT <= 0 && u.order.t === 'idle';
+  if (look) u.fixT = 1;
+  let need = null,
+    nd = 1e9;
+  for (const o of S.ents) {
+    if (o.dead || o.team !== u.team || o.cat !== 'u' || o === u || U[o.type].arm !== 'veh' || o.hp >= o.maxhp)
+      continue;
+    const dd = dist(u, o);
+    if (dd < R) {
+      o.hp = Math.min(o.maxhp, o.hp + o.maxhp * FIX_RATE * dt);
+      if (frand() < dt * 2) S.fx.push({ k: 'tx', x: o.x, y: o.y - 14, l: 0.7, m: 0.7, s: '+', c: '#ffd36b' });
+    } else if (look && dd < d.sight * T && dd < nd) {
+      nd = dd;
+      need = o;
+    }
+  }
+  if (need) {
+    u.order = { t: 'move', x: need.x, y: need.y };
+    pathTo(u, need.x, need.y, need);
+  }
+}
+const FIX_RATE = 0.04; // saniyədə canın 4%-i
+
 function aim(u, tg, dt) {
   const ang = Math.atan2(tg.y - u.y, tg.x - u.x);
   if (TURRET_U.has(u.type)) {
@@ -248,8 +377,12 @@ export function updTurret(b, dt) {
 }
 export function updProj(dt) {
   for (const p of S.proj) {
+    if (p.dl > 0) {
+      p.dl -= dt; // yaylımda raketlər bir-bir çıxır
+      continue;
+    }
     const tg = byId.get(p.id);
-    if (p.k === 'rocket' && tg && !tg.dead) {
+    if (p.k === 'rocket' && !p.free && tg && !tg.dead) {
       p.tx = tg.x;
       p.ty = tg.y;
     }
@@ -277,7 +410,7 @@ export function updProj(dt) {
             !(o.cat === 'u' && U[o.type].fly) &&
             Math.hypot(o.x - p.tx, o.y - p.ty) < 40
           )
-            hurt(o, p.spl * 0.45 * MULT.shell[armOf(o)], byId.get(p.src));
+            hurt(o, p.spl * 0.45 * MULT[p.k][armOf(o)], byId.get(p.src));
       }
     } else {
       p.x += (dx / d) * st;
@@ -301,7 +434,7 @@ export function separate() {
     }
   for (const e of S.ents) {
     if (e.cat !== 'u' || e.dead) continue;
-    S.NAV = !!U[e.type].nav;
+    S.NAV = navOf(e.type);
     const cx = (e.x / cell) | 0,
       cy = (e.y / cell) | 0;
     for (let oy = -1; oy <= 1; oy++)

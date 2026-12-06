@@ -89,6 +89,15 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
   Palitra Codex-inkidir (`kit.py`: zireh #515747, komanda #397d6c / #a8462c). Codex-in iş qovluqları
   (`3d-preview*`, `ui-preview`, `models/`) repoya düşmür; oradan yalnız lazım olan fayllar köçürülür:
   səhnə bəzəkləri `codex_extract.py`, döyüş meydanı `tools/maps/import_battlefield.py` → `src/game/data/map-kecid.js`.
+- **Genişlənmə dəsti** (Codex, `models/build_expansion.py`): Şahin ZSU (`aa`, `flak` silahı — əvvəlcə hava hədəfi),
+  Şimşək RSZO (`mlrs`, `salvo`: 6 səpələnən raket), Ceyran-8 (`apc`, 5 piyada daşıyır), Təmir maşını (`repair`, `fix`:
+  ətrafdakı texnikanı təmir edir), Qartal helikopteri (`heli`, `fly`, Helikopter meydançasından), Raket kateri (`mboat`),
+  Hoverkraft (`hover`, `amph`: suda-quruda, `S.NAV === 'amph'`, 8 yer, texnika da daşıyır); binalar: Radar (`radar`, uzaq
+  görmə, ZRK və meydança üçün lazımdır), ZRK (`sam`, yalnız hava), Beton bunker (`bunker`), Helikopter meydançası (`helipad`,
+  öz növbəsi `q.helipad`). Yükləyici `codex.glb()` (pərlər `spins`, su xətti `waterline`, boyanın fraksiya rənginə
+  çəkilməsi `tint`). Nəqliyyat: piyadanı seçib öz maşınına toxun → `order.t = 'board'`; sərnişin `S.ents`-dən çıxır
+  (`tr.pass`), "Düşür" (`disembark`) geri qaytarır; maşın partlasa sərnişinlər yaralı çıxır (dənizdə ölür).
+  AI yeni binaları və bölmələri yalnız Sərbəst döyüşdə işlədir (kampaniya balansı dəyişməsin).
 - Relyef Codex üslubundadır: qum/beton teksturası (Poly Haven, `overlay`), dərinliyə görə hamar dəniz, sahildə
   köpük (`S.coast`, `draw.js` → `drawSea`). Bəzəklərin yeri xana hash-i ilə seçilir — `r()` ardıcıllığı dəyişmir.
 - **UI üslubu** Codex-in `ui-preview`-indəndir: anqar `hangar.css` (skriptlə köçürülüb), qalan bütün ekranlar,

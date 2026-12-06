@@ -41,6 +41,20 @@ function tank3(c, x, y, r, tc) {
   c.arc(x, y, r * 0.35, 0, 7);
   c.fill();
 }
+/** Sprite atlası yoxdursa yeni modellər oxşar köhnə prosedur rəsmlə çəkilir. */
+const FB = {
+  aa: 'tank',
+  mlrs: 'arty',
+  apc: 'scout',
+  repair: 'harv',
+  heli: 'drone',
+  mboat: 'gunboat',
+  hover: 'gunboat',
+  radar: 'power',
+  sam: 'turret',
+  bunker: 'turret',
+  helipad: 'factory'
+};
 export function drawBuilding(c, b, t) {
   const x0 = b.tx * T,
     y0 = b.ty * T,
@@ -59,7 +73,7 @@ export function drawBuilding(c, b, t) {
     rr(c, x0 + 7, y0 + 8, w - 4, h - 4, 6);
     c.fill();
   }
-  switch (b.type) {
+  switch (FB[b.type] || b.type) {
     case 'hq': {
       slab(c, x0, y0, w, h, red ? '#5c524c' : '#555c63', '#6c737a');
       c.fillStyle = red ? '#8a7c72' : '#848b92';
@@ -450,7 +464,7 @@ export function drawUnit(c, u, t) {
   const tc = col(u.team);
   c.save();
   c.translate(u.x, u.y);
-  switch (u.type) {
+  switch (FB[u.type] || u.type) {
     case 'rifle':
     case 'rocket': {
       const bob = u.moving ? Math.sin(u.anim * 12) * 1.4 : 0;
@@ -1125,6 +1139,7 @@ export function render(t) {
   for (const u of air) drawU(u);
   const us = items.filter(e => e.cat === 'u').concat(air);
   for (const p of S.proj) {
+    if (p.dl > 0) continue;
     if (p.k === 'shell') {
       ctx.strokeStyle = 'rgba(255,220,140,.6)';
       ctx.lineWidth = 2;

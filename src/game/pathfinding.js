@@ -3,7 +3,7 @@
 import { U } from './data/rules.js';
 import { frand } from './rng.js';
 import { S } from './state.js';
-import { I, MH, MW, N, T, WH, WW, adiff, collide, pass, passW, turn } from './core.js';
+import { I, MH, MW, N, T, WH, WW, adiff, collide, navOf, pass, passW, ter, turn } from './core.js';
 import { nearestFree } from './entities.js';
 
 const gS = new Float32Array(N),
@@ -136,7 +136,7 @@ function los(ax, ay, bx, by) {
   return true;
 }
 export function pathTo(u, x, y, tgt) {
-  S.NAV = !!(U[u.type] && U[u.type].nav);
+  S.NAV = U[u.type] ? navOf(u.type) : false;
   try {
     return pathTo0(u, x, y, tgt);
   } finally {
@@ -179,10 +179,14 @@ function pathTo0(u, x, y, tgt) {
   return true;
 }
 export function moveAlong(u, dt) {
-  S.NAV = !!U[u.type].nav;
+  S.NAV = navOf(u.type);
   try {
     const r = moveAlong0(u, dt);
-    if (S.NAV && u.moving && frand() < 0.25)
+    if (
+      (S.NAV === true || (S.NAV === 'amph' && ter[I((u.x / T) | 0, (u.y / T) | 0)] === 2)) &&
+      u.moving &&
+      frand() < 0.25
+    )
       S.fx.push({
         k: 'wk',
         x: u.x - Math.cos(u.a) * u.r,
@@ -274,7 +278,7 @@ function blocker(u, ang) {
 }
 export function moveGroup(us, wx, wy, kind) {
   if (!us.length) return;
-  S.NAV = !!U[us[0].type].nav;
+  S.NAV = navOf(us[0].type);
   try {
     moveGroup0(us, wx, wy, kind);
   } finally {

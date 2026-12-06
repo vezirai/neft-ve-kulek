@@ -23,7 +23,11 @@ S.SKM = false;
 export const popOf = k => POPU[k] ?? (U[k].arm === 'inf' ? 1 : 2);
 export function popUsed(t) {
   let n = 0;
-  for (const e of S.ents) if (!e.dead && e.team === t && e.cat === 'u') n += popOf(e.type);
+  for (const e of S.ents)
+    if (!e.dead && e.team === t && e.cat === 'u') {
+      n += popOf(e.type);
+      if (e.pass) for (const p of e.pass) n += popOf(p.type);
+    }
   for (const k in S.P[t].q) for (const q of S.P[t].q[k]) n += popOf(q.type);
   return n;
 }
@@ -118,8 +122,11 @@ S.NAV = false;
 export const pass = (x, y) => {
   if (!inb(x, y)) return false;
   const t = ter[I(x, y)];
+  if (S.NAV === 'amph') return (t <= 2 || t === 4) && !occ[I(x, y)];
   return S.NAV ? t === 2 || t === 4 : (t < 2 || t === 4) && !occ[I(x, y)];
 };
+/** Yol tapma rejimi: quru (false), dəniz (true), suda-quruda (hoverkraft: 'amph'). */
+export const navOf = k => (U[k].amph ? 'amph' : !!U[k].nav);
 export const passW = (x, y) => x >= 0 && y >= 0 && x < WW && y < WH && pass((x / T) | 0, (y / T) | 0);
 export const collide = (a, b) =>
   !!U[a.type].fly === !!U[b.type].fly &&

@@ -65,7 +65,7 @@ function waveSpawns() {
 
 function wavePool(n) {
   const sp = S.fac[1] === 'green' ? 'drone' : 'flame',
-    order = ['rifle', 'rocket', 'scout', 'tank', sp, 'sniper', 'arty', 'heavy'];
+    order = ['rifle', 'rocket', 'scout', 'apc', 'tank', sp, 'sniper', 'heli', 'arty', 'heavy'];
   return order.slice(0, Math.min(order.length, 2 + n));
 }
 

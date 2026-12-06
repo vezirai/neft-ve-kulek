@@ -168,7 +168,8 @@ export function drawUnitSprite(c, u) {
         x += dx - dy;
         y += (dx + dy) / 2;
       }
-      blit(c, m, imgs, name, 0, a, x, y);
+      // Çoxkadrlı qat (helikopterin pərləri) vaxta görə fırlanır; fasilədə dayanır.
+      blit(c, m, imgs, name, L.frames > 1 ? Math.floor(S.time * L.fps + u.id) : 0, a, x, y);
     }
   }
   c.restore();
@@ -200,7 +201,11 @@ export function drawBuildingSprite(c, b, t) {
     c.clip();
   }
   blit(c, m, imgs, 'base', frame, 0, px, py);
-  if (m.layers.turret) blit(c, m, imgs, 'turret', 0, b.ta, px, py);
+  if (m.layers.turret) {
+    // Qüllənin oxu yer planının ortasında olmaya bilər (ZRK): offset xana ilə, bina fırlanmır.
+    const [ox, oy] = m.layers.turret.offset || [0, 0];
+    blit(c, m, imgs, 'turret', 0, b.ta, px + (ox - oy) * T, py + ((ox + oy) * T) / 2);
+  }
   c.restore();
   return true;
 }
