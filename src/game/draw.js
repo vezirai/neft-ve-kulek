@@ -2,12 +2,13 @@
 
 import { B, SUPT, U } from './data/rules.js';
 import { S } from './state.js';
-import { CAP, I, MW, T, WH, WW, cam, col, ctx, expl, fogC, inb, mctx, res, res0, ter } from './core.js';
+import { CAP, I, MW, T, WH, WW, col, ctx, expl, fogC, inb, mctx, mini, res, res0, ter } from './core.js';
 import { drawPts } from './points.js';
 import { canPlace } from './production.js';
 import { seen } from './vision.js';
 import { OPT } from './audio.js';
 import { drawWeather } from './loop.js';
+import { inView, miniMatrix, screenMatrix, toMini, viewCorners, viewWorldRect, worldMatrix } from './view.js';
 
 function rr(c, x, y, w, h, r) {
   c.beginPath();
@@ -869,9 +870,11 @@ function drawRes(c, i) {
   c.ellipse(x - rad * 0.15, y - rad * 0.15, rad * 0.65, rad * 0.4, a, 0, 7);
   c.fill();
 }
-function drawFx(c) {
+// upright=false: yer qatı (dünya koordinatları); true: şaquli qat (yalnız uçan mətnlər, proyeksiya koordinatları).
+function drawFx(c, upright = false) {
   for (const f of S.fx) {
     if (f.w > 0) continue;
+    if ((f.k === 'tx') !== upright) continue;
     const k = f.l / f.m;
     switch (f.k) {
       case 'fl': {
@@ -953,8 +956,8 @@ function drawFx(c) {
         c.fillStyle = `rgba(255,215,110,${Math.min(1, k * 2)})`;
         c.strokeStyle = `rgba(0,0,0,${Math.min(1, k * 2) * 0.6})`;
         c.lineWidth = 3;
-        c.strokeText(f.s, f.x, f.y - (1 - k) * 20);
-        c.fillText(f.s, f.x, f.y - (1 - k) * 20);
+        c.strokeText(f.s, f.x - f.y, (f.x + f.y) / 2 - (1 - k) * 20);
+        c.fillText(f.s, f.x - f.y, (f.x + f.y) / 2 - (1 - k) * 20);
         break;
     }
   }
@@ -972,7 +975,7 @@ export function updFx(dt) {
       f.vx *= 0.94;
       f.vy *= 0.94;
       if (f.k === 'sm') {
-        f.x += 6 * dt;
+        f.x -= 4 * dt;
         f.y -= 10 * dt;
       }
     }
@@ -985,16 +988,12 @@ export function render(t) {
   ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
   ctx.fillStyle = '#05070a';
   ctx.fillRect(0, 0, S.VW, S.VH);
-  const z = cam.z;
-  ctx.setTransform(S.dpr * z, 0, 0, S.dpr * z, -cam.x * S.dpr * z, -cam.y * S.dpr * z);
-  const vx1 = cam.x + S.VW / z,
-    vy1 = cam.y + S.VH / z,
-    x0 = Math.max(0, cam.x),
-    y0 = Math.max(0, cam.y),
-    x1 = Math.min(WW, vx1),
-    y1 = Math.min(WH, vy1);
+
+  /* ---- 1. Yer qatı: dünya koordinatlarında, izometrik matrislə ---- */
+  worldMatrix(ctx);
+  const { x0, y0, x1, y1 } = viewWorldRect();
   if (x1 > x0 && y1 > y0) ctx.drawImage(S.terrC, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
-  const inV = (x, y, m) => x > cam.x - m && x < vx1 + m && y > cam.y - m && y < vy1 + m;
+  const inV = (x, y, m) => inView(x, y, m);
   ctx.fillStyle = 'rgba(255,255,255,.22)';
   for (let ty = (y0 / T) | 0; ty <= y1 / T; ty++)
     for (let tx = (x0 / T) | 0; tx <= x1 / T; tx++) {
@@ -1018,9 +1017,11 @@ export function render(t) {
     }
   drawPts(ctx, t);
   const selSet = new Set(S.sel);
+  // Dərinlik: izometrikdə arxada olan (x + y kiçik) əvvəl çəkilir.
+  const depth = e => e.x + e.y;
   const bs = S.ents
-    .filter(e => e.cat === 'b' && !e.dead && inV(e.x, e.y, e.w * T) && seen(e))
-    .sort((a, b) => a.y - b.y);
+    .filter(e => e.cat === 'b' && !e.dead && inV(e.x, e.y, (e.w + e.h) * T) && seen(e))
+    .sort((a, b) => depth(a) - depth(b));
   for (const b of bs) drawBuilding(ctx, b, t);
   const sb = S.sel.length === 1 && S.sel[0].cat === 'b' ? S.sel[0] : null;
   if (sb && sb.rally) {
@@ -1032,38 +1033,19 @@ export function render(t) {
     ctx.lineTo(sb.rally.x, sb.rally.y);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = '#7dffc0';
-    ctx.fillRect(sb.rally.x - 1, sb.rally.y - 14, 2, 14);
-    ctx.fillRect(sb.rally.x, sb.rally.y - 14, 8, 5);
   }
   const us = S.ents
-    .filter(e => e.cat === 'u' && !e.dead && inV(e.x, e.y, 20) && seen(e))
-    .sort((a, b) => a.y - b.y);
-  us.sort((a, b) => (U[a.type].fly ? 1 : 0) - (U[b.type].fly ? 1 : 0));
+    .filter(e => e.cat === 'u' && !e.dead && inV(e.x, e.y, 30) && seen(e))
+    .sort((a, b) => (U[a.type].fly ? 1 : 0) - (U[b.type].fly ? 1 : 0) || depth(a) - depth(b));
   for (const u of us) {
     if (selSet.has(u)) {
       ctx.strokeStyle = 'rgba(120,255,190,.95)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.ellipse(u.x, u.y + 2, u.r + 3, (u.r + 3) * 0.7, 0, 0, 7);
+      ctx.arc(u.x, u.y, u.r + 3, 0, 7);
       ctx.stroke();
     }
     drawUnit(ctx, u, t);
-    if (u.rank) {
-      ctx.fillStyle = '#f2b84b';
-      for (let k = 0; k < u.rank; k++) {
-        const cx = u.x + u.r - 2,
-          cy = u.y - u.r - 2 - k * 4;
-        ctx.beginPath();
-        ctx.moveTo(cx - 4, cy);
-        ctx.lineTo(cx, cy + 3);
-        ctx.lineTo(cx + 4, cy);
-        ctx.lineTo(cx + 4, cy + 1.8);
-        ctx.lineTo(cx, cy + 4.8);
-        ctx.lineTo(cx - 4, cy + 1.8);
-        ctx.fill();
-      }
-    }
   }
   for (const p of S.proj) {
     if (p.k === 'shell') {
@@ -1091,28 +1073,9 @@ export function render(t) {
     }
   }
   drawFx(ctx);
-  for (const s of S.specials) {
-    if (s.k === 'tor') {
-      const gc = S.fac[s.team] === 'green' ? '190,235,220' : '200,190,170';
-      for (let i = 0; i < 44; i++) {
-        const h = i / 44,
-          a = t * 7 + i * 0.7,
-          r = 8 + h * 46;
-        ctx.fillStyle = `rgba(${gc},${0.35 * (1 - h * 0.5)})`;
-        ctx.beginPath();
-        ctx.ellipse(
-          s.x + Math.cos(a) * r,
-          s.y - h * 34 + Math.sin(a) * r * 0.4,
-          4 + h * 6,
-          3 + h * 4,
-          0,
-          0,
-          7
-        );
-        ctx.fill();
-      }
-    } else {
-      const k = Math.max(0, s.t / 3.2);
+  // Super silah: yerdəki hədəf dairələri (raket və tornado özləri şaquli qatda).
+  for (const s of S.specials)
+    if (s.k !== 'tor') {
       ctx.strokeStyle = `rgba(255,60,40,${0.5 + 0.5 * Math.sin(t * 12)})`;
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -1121,40 +1084,13 @@ export function render(t) {
       ctx.beginPath();
       ctx.arc(s.x, s.y, 18, 0, 7);
       ctx.stroke();
-      const my = s.y - k * 520;
-      ctx.fillStyle = '#e6e6e6';
-      ctx.fillRect(s.x - 3.5, my - 18, 7, 18);
-      ctx.fillStyle = '#c0392b';
-      ctx.fillRect(s.x - 3.5, my - 18, 7, 4);
-      ctx.fillStyle = 'rgba(255,170,60,.9)';
-      ctx.beginPath();
-      ctx.arc(s.x, my - 22, 4.5, 0, 7);
-      ctx.fill();
     }
-  }
-  for (const e of [...bs, ...us]) {
-    const s = selSet.has(e);
-    if (!s && !(e.hp < e.maxhp && S.time - (e.hitT ?? -99) < 4)) continue;
-    const f = Math.max(0, e.hp / e.maxhp),
-      w = e.cat === 'b' ? e.w * T - 10 : 22,
-      x = e.cat === 'b' ? e.tx * T + 5 : e.x - 11,
-      y = e.cat === 'b' ? e.ty * T - 7 : e.y - e.r - 9;
-    ctx.fillStyle = 'rgba(0,0,0,.6)';
-    ctx.fillRect(x - 1, y - 1, w + 2, 5);
-    ctx.fillStyle = f > 0.5 ? '#4be08f' : f > 0.25 ? '#f2c14b' : '#ef5a3c';
-    ctx.fillRect(x, y, w * f, 3);
-    if (s && e.cat === 'b') {
+  for (const e of bs)
+    if (selSet.has(e)) {
       ctx.strokeStyle = 'rgba(120,255,190,.8)';
       ctx.lineWidth = 1.5;
       ctx.strokeRect(e.tx * T + 1, e.ty * T + 1, e.w * T - 2, e.h * T - 2);
     }
-    if (e.type === 'harv' && s) {
-      ctx.fillStyle = 'rgba(0,0,0,.6)';
-      ctx.fillRect(x - 1, y + 4, w + 2, 4);
-      ctx.fillStyle = '#b88cff';
-      ctx.fillRect(x, y + 5, (w * e.cargo) / CAP, 2);
-    }
-  }
   if (S.placing) {
     const d = B[S.placing],
       tx = Math.round(S.hover.x / T - d.w / 2),
@@ -1188,6 +1124,90 @@ export function render(t) {
   ctx.strokeStyle = 'rgba(0,0,0,.6)';
   ctx.lineWidth = 4;
   ctx.strokeRect(0, 0, WW, WH);
+
+  /* ---- 2. Şaquli qat: proyeksiya koordinatlarında (px = x − y, py = (x + y) / 2) ---- */
+  screenMatrix(ctx);
+  if (sb && sb.rally) {
+    const px = sb.rally.x - sb.rally.y,
+      py = (sb.rally.x + sb.rally.y) / 2;
+    ctx.fillStyle = '#7dffc0';
+    ctx.fillRect(px - 1, py - 14, 2, 14);
+    ctx.fillRect(px, py - 14, 8, 5);
+  }
+  for (const s of S.specials) {
+    const px = s.x - s.y,
+      py = (s.x + s.y) / 2;
+    if (s.k === 'tor') {
+      const gc = S.fac[s.team] === 'green' ? '190,235,220' : '200,190,170';
+      for (let i = 0; i < 44; i++) {
+        const h = i / 44,
+          a = t * 7 + i * 0.7,
+          r = 8 + h * 46;
+        ctx.fillStyle = `rgba(${gc},${0.35 * (1 - h * 0.5)})`;
+        ctx.beginPath();
+        ctx.ellipse(px + Math.cos(a) * r, py - h * 60 + Math.sin(a) * r * 0.4, 4 + h * 6, 3 + h * 4, 0, 0, 7);
+        ctx.fill();
+      }
+    } else {
+      const k = Math.max(0, s.t / 3.2),
+        my = py - k * 520;
+      ctx.fillStyle = '#e6e6e6';
+      ctx.fillRect(px - 3.5, my - 18, 7, 18);
+      ctx.fillStyle = '#c0392b';
+      ctx.fillRect(px - 3.5, my - 18, 7, 4);
+      ctx.fillStyle = 'rgba(255,170,60,.9)';
+      ctx.beginPath();
+      ctx.arc(px, my - 22, 4.5, 0, 7);
+      ctx.fill();
+    }
+  }
+  drawFx(ctx, true);
+  for (const u of us) {
+    if (!u.rank) continue;
+    const px = u.x - u.y,
+      py = (u.x + u.y) / 2;
+    ctx.fillStyle = '#f2b84b';
+    for (let k = 0; k < u.rank; k++) {
+      const cx = px + u.r - 2,
+        cy = py - u.r * 0.5 - 6 - k * 4;
+      ctx.beginPath();
+      ctx.moveTo(cx - 4, cy);
+      ctx.lineTo(cx, cy + 3);
+      ctx.lineTo(cx + 4, cy);
+      ctx.lineTo(cx + 4, cy + 1.8);
+      ctx.lineTo(cx, cy + 4.8);
+      ctx.lineTo(cx - 4, cy + 1.8);
+      ctx.fill();
+    }
+  }
+  for (const e of [...bs, ...us]) {
+    const s = selSet.has(e);
+    if (!s && !(e.hp < e.maxhp && S.time - (e.hitT ?? -99) < 4)) continue;
+    const f = Math.max(0, e.hp / e.maxhp);
+    let w, x, y;
+    if (e.cat === 'b') {
+      // Binanın rombunun yuxarı küncünün üstü
+      w = Math.min(90, (e.w + e.h) * T * 0.45);
+      x = e.x - e.y - w / 2;
+      y = ((e.tx + e.ty) * T) / 2 - 10;
+    } else {
+      w = 22;
+      x = e.x - e.y - 11;
+      y = (e.x + e.y) / 2 - e.r * 0.6 - 10;
+    }
+    ctx.fillStyle = 'rgba(0,0,0,.6)';
+    ctx.fillRect(x - 1, y - 1, w + 2, 5);
+    ctx.fillStyle = f > 0.5 ? '#4be08f' : f > 0.25 ? '#f2c14b' : '#ef5a3c';
+    ctx.fillRect(x, y, w * f, 3);
+    if (e.type === 'harv' && s) {
+      ctx.fillStyle = 'rgba(0,0,0,.6)';
+      ctx.fillRect(x - 1, y + 4, w + 2, 4);
+      ctx.fillStyle = '#b88cff';
+      ctx.fillRect(x, y + 5, (w * e.cargo) / CAP, 2);
+    }
+  }
+
+  /* ---- 3. Ekran qatı ---- */
   ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
   drawWeather(t);
   if (S.dragBox) {
@@ -1203,26 +1223,34 @@ export function render(t) {
   }
 }
 export function renderMini() {
-  const s = 192 / WW;
-  mctx.drawImage(S.miniT, 0, 0);
-  for (const i of S.resTiles)
-    if (res[i] && expl[i]) {
-      mctx.fillStyle = '#1a1020';
-      mctx.fillRect((i % MW) * 3, ((i / MW) | 0) * 3, 3, 3);
-    }
+  mctx.setTransform(1, 0, 0, 1, 0, 0);
+  mctx.fillStyle = '#05070a';
+  mctx.fillRect(0, 0, mini.width, mini.height);
+  // Relyef və duman: dünya koordinatlarında, romb matrisi ilə
+  miniMatrix(mctx);
+  mctx.imageSmoothingEnabled = false;
+  mctx.drawImage(S.miniT, 0, 0, WW, WH);
+  mctx.fillStyle = '#1a1020';
+  for (const i of S.resTiles) if (res[i] && expl[i]) mctx.fillRect((i % MW) * T, ((i / MW) | 0) * T, T, T);
   for (const e of S.ents) {
-    if (e.dead || !seen(e)) continue;
+    if (e.dead || !seen(e) || e.cat !== 'b') continue;
     mctx.fillStyle = col(e.team).m;
-    if (e.cat === 'b') mctx.fillRect(e.tx * 3, e.ty * 3, e.w * 3, e.h * 3);
-    else mctx.fillRect(e.x * s - 1.5, e.y * s - 1.5, 3, 3);
+    mctx.fillRect(e.tx * T, e.ty * T, e.w * T, e.h * T);
   }
   mctx.imageSmoothingEnabled = true;
-  mctx.drawImage(fogC, 0, 0, 192, 144);
-  for (const p of S.PTS) {
-    if (!expl[I(p.tx, p.ty)]) continue;
-    const x = p.tx * 3 + 1.5,
-      y = p.ty * 3 + 1.5;
-    mctx.fillStyle = p.own >= 0 ? col(p.own).m : '#fff';
+  mctx.drawImage(fogC, 0, 0, WW, WH);
+  // Bölmələr, nöqtələr, siqnallar: mini xəritə piksellərində
+  mctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (const e of S.ents) {
+    if (e.dead || !seen(e) || e.cat !== 'u') continue;
+    const p = toMini(e.x, e.y);
+    mctx.fillStyle = col(e.team).m;
+    mctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+  }
+  for (const pt of S.PTS) {
+    if (!expl[I(pt.tx, pt.ty)]) continue;
+    const { x, y } = toMini(pt.tx * T + 16, pt.ty * T + 16);
+    mctx.fillStyle = pt.own >= 0 ? col(pt.own).m : '#fff';
     mctx.strokeStyle = '#000';
     mctx.lineWidth = 1;
     mctx.beginPath();
@@ -1235,15 +1263,23 @@ export function renderMini() {
     mctx.stroke();
   }
   S.pings = S.pings.filter(p => S.time - p.t < 3);
-  for (const p of S.pings) {
-    const a = (S.time - p.t) % 1;
+  for (const pg of S.pings) {
+    const a = (S.time - pg.t) % 1,
+      p = toMini(pg.x, pg.y);
     mctx.strokeStyle = `rgba(255,80,60,${1 - a})`;
     mctx.lineWidth = 2;
     mctx.beginPath();
-    mctx.arc(p.x * s, p.y * s, 4 + a * 14, 0, 7);
+    mctx.arc(p.x, p.y, 4 + a * 14, 0, 7);
     mctx.stroke();
   }
+  // Görünən sahə: ekranın dörd küncü
   mctx.strokeStyle = '#fff';
   mctx.lineWidth = 1.5;
-  mctx.strokeRect(cam.x * s, cam.y * s, (S.VW / cam.z) * s, (S.VH / cam.z) * s);
+  mctx.beginPath();
+  for (const c of viewCorners()) {
+    const p = toMini(c.x, c.y);
+    mctx.lineTo(p.x, p.y);
+  }
+  mctx.closePath();
+  mctx.stroke();
 }

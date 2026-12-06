@@ -12,33 +12,11 @@ import { seen } from './vision.js';
 import { showTab, toast } from './ui.js';
 import { audioInit, sfx } from './audio.js';
 import { togglePause } from './loop.js';
+import { centerOn, clampCam, fromMini, inView, toScreen, toWorld, zoomAt } from './view.js';
 
-const world = (sx, sy) => ({ x: cam.x + sx / cam.z, y: cam.y + sy / cam.z });
-export function clampCam() {
-  const vw = S.VW / cam.z,
-    vh = S.VH / cam.z,
-    mx = Math.max(140, vw * 0.3),
-    my = Math.max(140, vh * 0.35);
-  let lo = -mx,
-    hi = WW - vw + mx;
-  cam.x = hi < lo ? (WW - vw) / 2 : Math.max(lo, Math.min(hi, cam.x));
-  lo = -my;
-  hi = WH - vh + my;
-  cam.y = hi < lo ? (WH - vh) / 2 : Math.max(lo, Math.min(hi, cam.y));
-}
-function zoomAt(sx, sy, nz) {
-  nz = Math.max(0.35, Math.min(1.8, nz));
-  const w = world(sx, sy);
-  cam.z = nz;
-  cam.x = w.x - sx / nz;
-  cam.y = w.y - sy / nz;
-  clampCam();
-}
-export function center(x, y) {
-  cam.x = x - S.VW / cam.z / 2;
-  cam.y = y - S.VH / cam.z / 2;
-  clampCam();
-}
+const world = toWorld;
+export { clampCam };
+export const center = centerOn;
 function pickAt(wx, wy, touch) {
   const tol = touch ? 12 : 5;
   let best = null,
@@ -85,16 +63,7 @@ export function click(wx, wy, shift, touch) {
   if (e && e.team === 0) {
     const now = performance.now();
     if (e.cat === 'u' && now - S.lastClick.t < 380 && S.lastClick.type === e.type) {
-      S.sel = S.ents.filter(
-        o =>
-          !o.dead &&
-          o.team === 0 &&
-          o.type === e.type &&
-          o.x > cam.x &&
-          o.x < cam.x + S.VW / cam.z &&
-          o.y > cam.y &&
-          o.y < cam.y + S.VH / cam.z
-      );
+      S.sel = S.ents.filter(o => !o.dead && o.team === 0 && o.type === e.type && inView(o.x, o.y));
     } else if (shift) {
       S.sel = S.sel.includes(e) ? S.sel.filter(s => s !== e) : [...S.sel, e];
     } else S.sel = [e];
@@ -154,11 +123,16 @@ export function click(wx, wy, shift, touch) {
   S.sel = [];
 }
 function boxSelect(b, shift) {
-  const a = world(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1)),
-    c = world(Math.max(b.x0, b.x1), Math.max(b.y0, b.y1));
-  let got = S.ents.filter(
-    e => !e.dead && e.team === 0 && e.cat === 'u' && e.x >= a.x && e.x <= c.x && e.y >= a.y && e.y <= c.y
-  );
+  // Ekrandakı düzbucaqlı dünyada rombdur: bölmələri ekrana proyeksiya edib yoxlayırıq.
+  const x0 = Math.min(b.x0, b.x1),
+    x1 = Math.max(b.x0, b.x1),
+    y0 = Math.min(b.y0, b.y1),
+    y1 = Math.max(b.y0, b.y1);
+  let got = S.ents.filter(e => {
+    if (e.dead || e.team !== 0 || e.cat !== 'u') return false;
+    const p = toScreen(e.x, e.y);
+    return p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1;
+  });
   if (got.some(e => e.type !== 'harv')) got = got.filter(e => e.type !== 'harv');
   S.sel = shift ? [...new Set([...S.sel, ...got])] : got;
   if (got.length) {
@@ -281,8 +255,12 @@ cv.addEventListener(
 );
 cv.addEventListener('contextmenu', e => e.preventDefault());
 const miniGo = e => {
-  const r = mini.getBoundingClientRect();
-  center(((e.clientX - r.left) / r.width) * WW, ((e.clientY - r.top) / r.height) * WH);
+  const r = mini.getBoundingClientRect(),
+    w = fromMini(
+      ((e.clientX - r.left) / r.width) * mini.width,
+      ((e.clientY - r.top) / r.height) * mini.height
+    );
+  center(Math.max(0, Math.min(WW, w.x)), Math.max(0, Math.min(WH, w.y)));
 };
 mini.addEventListener('pointerdown', e => {
   try {

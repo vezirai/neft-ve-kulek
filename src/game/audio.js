@@ -119,7 +119,7 @@ export function sfx(k, x, y) {
   if (x !== undefined) {
     const cx = cam.x + S.VW / cam.z / 2,
       cy = cam.y + S.VH / cam.z / 2;
-    v = Math.max(0, 1 - Math.hypot(x - cx, y - cy) / ((S.VW / cam.z) * 1.1));
+    v = Math.max(0, 1 - Math.hypot(x - y - cx, (x + y) / 2 - cy) / ((S.VW / cam.z) * 1.1));
     if (v < 0.05) return;
   }
   sl[k] = now;

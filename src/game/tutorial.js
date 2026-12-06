@@ -2,7 +2,7 @@
 
 import { B, DIFF } from './data/rules.js';
 import { S } from './state.js';
-import { $, I, T, cam, dist, expl, inb } from './core.js';
+import { $, I, T, dist, expl, inb } from './core.js';
 import { hasB } from './entities.js';
 import { canPlace } from './production.js';
 import { computeVis } from './vision.js';
@@ -10,6 +10,7 @@ import { btnEls, tab } from './ui.js';
 import { center } from './input.js';
 import { sfx } from './audio.js';
 import { begin, endGame, theme } from './loop.js';
+import { toScreen } from './view.js';
 
 S.TUT_OUT = null;
 export let TUT = null;
@@ -193,15 +194,13 @@ export function tutTick(dt) {
     y = r.top + r.height * 0.55 - vr.top;
     tg.el.classList.add('tutHi');
   } else {
-    x = (tg.w.x - cam.x) * cam.z;
-    y = (tg.w.y - cam.y) * cam.z;
+    ({ x, y } = toScreen(tg.w.x, tg.w.y));
     const sm = S.VH < 520,
       key = Math.round(tg.w.x / 64) + ',' + Math.round(tg.w.y / 64);
     if ((x < 90 || x > S.VW - 90 || y < (sm ? 120 : 170) || y > S.VH - (sm ? 95 : 120)) && TUT.cKey !== key) {
       TUT.cKey = key;
       center(tg.w.x, tg.w.y + (sm ? 10 : 20));
-      x = (tg.w.x - cam.x) * cam.z;
-      y = (tg.w.y - cam.y) * cam.z;
+      ({ x, y } = toScreen(tg.w.x, tg.w.y));
     }
   }
   h.hidden = false;

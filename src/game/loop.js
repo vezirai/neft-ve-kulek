@@ -536,16 +536,19 @@ export function drawWeather(t) {
     n.globalCompositeOperation = 'destination-out';
     const k = S.dpr * cam.z,
       hole = (x, y, r) => {
-        const sx = (x - cam.x) * k,
-          sy = (y - cam.y) * k,
-          R = r * k;
+        // Dünyada dairə = ekranda 2:1 ellips
+        const sx = (x - y - cam.x) * k,
+          sy = ((x + y) / 2 - cam.y) * k,
+          R = r * k * 1.41;
         if (sx < -R || sy < -R || sx > S.nightC.width + R || sy > S.nightC.height + R) return;
-        const g = n.createRadialGradient(sx, sy, 0, sx, sy, R);
+        n.setTransform(1, 0, 0, 0.5, sx, sy);
+        const g = n.createRadialGradient(0, 0, 0, 0, 0, R);
         g.addColorStop(0, 'rgba(0,0,0,1)');
         g.addColorStop(0.6, 'rgba(0,0,0,.7)');
         g.addColorStop(1, 'rgba(0,0,0,0)');
         n.fillStyle = g;
-        n.fillRect(sx - R, sy - R, R * 2, R * 2);
+        n.fillRect(-R, -R, R * 2, R * 2);
+        n.setTransform(1, 0, 0, 1, 0, 0);
       };
     for (const e of S.ents) {
       if (e.dead || e.type === 'mine') continue;
