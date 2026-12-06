@@ -81,7 +81,6 @@ if (!args.dry && !args.out) {
         .filter(f => f.endsWith('.mp3'))
         .map(f => f.slice(0, -4))
         .sort();
-  fs.writeFileSync(path.join(base, 'voice.json'), JSON.stringify(man) + '
-');
+  fs.writeFileSync(path.join(base, 'voice.json'), JSON.stringify(man) + String.fromCharCode(10));
 }
 console.log(`Hazır: ${made} yeni, ${skipped} mövcud ötürüldü, ${chars} simvol → ${path.relative(root, out)}`);
