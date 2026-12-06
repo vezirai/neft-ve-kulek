@@ -10,6 +10,7 @@ const FALLBACK = 'en';
 // cd: eyni elanın minimum təkrar intervalı (san), pri: prioritet (böyük olan qabağa keçir).
 const RULES = {
   construction_complete: { cd: 1, pri: 1 },
+  defense_ready: { cd: 1, pri: 1 },
   unit_ready: { cd: 1.5, pri: 0 },
   insufficient_funds: { cd: 4, pri: 0 },
   cannot_deploy: { cd: 2, pri: 0 },

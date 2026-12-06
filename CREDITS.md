@@ -8,8 +8,10 @@ mənbələr (CC0 və ya alınmış lisenziya) qəbul olunur.
 | Fayllar                   | Mənbə                                                    | Lisenziya                                       |
 | ------------------------- | -------------------------------------------------------- | ----------------------------------------------- |
 | `public/audio/voice/en/*` | ElevenLabs TTS (`eleven_v3`), `tools/voice/generate.mjs` | ElevenLabs Creator planı: kommersiya hüququ var |
+| `public/audio/voice/az/*` | ElevenLabs TTS (`eleven_v4`), `tools/voice/generate.mjs` | ElevenLabs Creator planı: kommersiya hüququ var |
 
 Səslər: baza kompüteri — Lily (ElevenLabs premade); piyada — Hale (expressive); texnika — Hale (commercials).
+Azərbaycan dilində: baza kompüteri — Amalya; piyada və texnika — Arif.
 Yaradılma tarixi: 2026-12-06. Səsləri yenidən yaratmaq kommersiya hüququ olan (pullu) planda edilməlidir.
 
 ## Səs effektləri və musiqi

@@ -1,7 +1,8 @@
 {
   "voices": {
     "announcer": {
-      "en": { "voice": "pFZP5JQG7iQjIQuC4Bku", "name": "Lily (female, British)", "model": "eleven_v3" }
+      "en": { "voice": "pFZP5JQG7iQjIQuC4Bku", "name": "Lily (female, British)", "model": "eleven_v3" },
+      "az": { "voice": "DZaip8UahF0Qri1FxU8M", "name": "Amalya", "model": "eleven_v4" }
     },
     "infantry": {
       "en": { "voice": "wWWn96OtTHu1sn8SRGEr", "name": "Hale (expressive)", "model": "eleven_v3" },
@@ -18,7 +19,14 @@
       "role": "announcer",
       "when": "Bina tikilib qurtaranda",
       "en": "[calm] Construction complete.",
-      "az": "İnşaat tamamlandı."
+      "az": "Tamamlandı. Bina hazırdır."
+    },
+    {
+      "id": "defense_ready",
+      "role": "announcer",
+      "when": "Müdafiə qurğusu (qüllə, lazer, ZRK, bunker, mina) hazır olanda",
+      "en": "[calm] Defense ready.",
+      "az": "Qurğu hazırdır."
     },
     {
       "id": "unit_ready",

@@ -65,8 +65,9 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
 - ElevenLabs açarı yalnız `.env.local`-da (`ELEVENLABS_API_KEY`, `VITE_` prefiksi **olmadan**, yəni brauzerə düşmür).
   Səslər build vaxtı skriptlə yaradılıb fayl kimi saxlanılır; oyun API-yə müraciət etmir. Kommersiya üçün ElevenLabs-in pullu planı lazımdır.
 - **Səsləndirmə (yeni)**: əsgər və texnika sətirləri Azərbaycan dilində də var: Arif, `eleven_v4`, `public/audio/voice/az`.
-  Baza kompüterinin AZ qadın səsi hələ seçilməyib: Amalya və digər qadın səsləri "çox incə" çıxdı. Namizədlər
-  `tools/voice/.cache/az-test/qadin/dinle.html`-dədir. Səs dili ayarlarda seçilir (`vlang`, standart `az`); olmayan
+  Baza kompüterinin AZ səsi — Amalya (`eleven_v4`): hələlik yalnız "Tamamlandı. Bina hazırdır." (`construction_complete`)
+  və müdafiə binası (`dmg` və ya `mine`) üçün "Qurğu hazırdır." (`defense_ready`) — istifadəçi seçdiyi ifalar
+  `tools/voice/.cache/az-test/insaat/`-dən köçürülüb (yenidən yaratma: ifa təsadüfidir). Digər elanlar ingiliscədir. Səs dili ayarlarda seçilir (`vlang`, standart `az`); olmayan
   fayl `voice.json` siyahısına görə ingiliscə çalınır. Aşağıdakı köhnə qeyd tarixçədir:
 - **Səsləndirmə**: hələlik yalnız ingilis dilində (`public/audio/voice/en`). Baza kompüteri qadın səsidir (Lily), əsgərlər
   kişi (Hale). Azərbaycan dilində TTS (ElevenLabs, bütün səslər sınandı) keyfiyyətsiz çıxdı → dayandırıldı; sonra

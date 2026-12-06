@@ -19,7 +19,9 @@ export function updProd(pl, dt) {
       pl.bq.done = true;
       if (pl.team === 0) {
         toast(nameOf(pl.bq.type, 0) + ' hazırdır. Yerləşdirmək üçün aşağıdakı kartına bas.');
-        Voice.say('construction_complete');
+        // Müdafiə (atəş açan bina və ya mina) "Qurğu hazırdır", qalanları "Bina hazırdır".
+        const b = B[pl.bq.type];
+        Voice.say(b.dmg || b.mine ? 'defense_ready' : 'construction_complete');
         sfx('ready');
       }
     }
