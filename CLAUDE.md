@@ -112,8 +112,11 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
   Modellər Codex-indir (`models/skins/` → `tools/render/codex/skins/`, `models.py` → `SKINS`); manifestdə `skin` bayrağı
   olan atlaslar başlanğıcda yüklənmir (`wantSprite`). Görünüş yalnız oyunçunun bölmələrinə düşür (`addU` → `e.skin`,
   `e.fxc`), gücə toxunmur. Komanda rəngi: kolleksiyanın `body` materialı 45% fraksiya rənginə çəkilir, `team` parlaqdır
-  (əks halda düşmən öz maşını kimi görünürdü). Mağaza baxışı (`skinView`) oyunun öz kadrlarıdır: döndər, yaxınlaşdır,
-  rəng, döyüş ölçüsü. Qərar: güc pulla satılmır, yalnız görünüş.
+  (əks halda düşmən öz maşını kimi görünürdü). Mağaza baxışı (`skinView`): "Yaxından" həqiqi 3D-dir
+  (`src/skin3d.js`, three.js ayrıca chunk, Codex GLB-si birbaşa; standart "Əsl rəng", Yaşıl/Qırmızı döyüş boyası;
+  yüklənərkən köhnə sprite göstərilmir, yalnız faiz), "Döyüşdə" oyunun öz sprite-ları (ölçü müqayisəsi). Sprite
+  ehtiyatdır: yalnız WebGL/GLB alınmayanda. Taxılmış nişanın bayrağı (`<kolleksiya>-flag.webp`) anqarda tərəf kartının
+  fonundadır. Qərar: güc pulla satılmır, yalnız görünüş.
   Hər kolleksiyada bir bina da var (Qızıl Neft → `hq`, Odlar Yurdu → `bunker`, Xəzər Fırtınası → `helipad`; `addB` →
   `b.skin`). **Nişan** (`S.badge`): kolleksiyanın istənilən görünüşünü alana açılır; profil avatarı (emblem + çərçivə,
   `src/assets/ui/skins/`) və döyüşdə Qərargahın yanında 3D bayraq (`<kolleksiya>-flag`, parçası V2 şəkli). Mənbə

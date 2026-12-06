@@ -404,6 +404,11 @@ window.Meta = (() => {
       nx = RANKS[ri + 1];
     $('hgName').textContent = S.name;
     $('hgAv').innerHTML = avatar(S.badge);
+    // Taxılmış nişanın bayrağı tərəf kartının fonunda (Codex: models/customization/<kolleksiya>/base-flag-v2).
+    const fl = S.badge && skImg(S.badge, 'flag'),
+      fc = $('hgFac');
+    fc.classList.toggle('flagged', !!fl);
+    fc.style.setProperty('--flag', fl ? `url("${fl}")` : 'none');
     $('hgRank').textContent = RANKS[ri][1];
     $('hgKub').textContent = S.kub;
     $('hgGold').textContent = S.gold;
@@ -886,6 +891,14 @@ window.Meta = (() => {
         save();
         hgRefresh();
         mToast(s.n + ' · ' + tName(u) + ' sənindir!');
+        // İlk nişan avtomatik taxılır (sonra profildə və ya mağazada dəyişmək olar).
+        if (!S.badge)
+          setTimeout(() => {
+            setBadge(col);
+            if ($('shSkins')) renderSkins();
+          }, 1600);
+        // Mağazadakı kartlar və nişan düyməsi yenilənsin (əvvəl "açılır" yazısı qalırdı).
+        if ($('shSkins')) renderSkins();
         after && after();
       }
     );
@@ -899,8 +912,10 @@ window.Meta = (() => {
   function skinView(col, u) {
     const s = SKN()[col],
       m = s.units[u];
-    let fac = S.fac ? 'iron' : 'green',
+    // 'orig': görünüşün əsl rəngləri (3D); "Yaşıl/Qırmızı" döyüşdəki boyanı göstərir.
+    let fac = 'orig',
       a = Math.PI * 0.62,
+      el = 0.42, // 3D: kameranın yüksəklik bucağı (şaquli sürüşdürmə)
       zoom = 1,
       battle = false,
       drag = null,
@@ -913,8 +928,8 @@ window.Meta = (() => {
         : `<button class="gbtn" data-x="buy">Al ${price('gem', skinPrice(col))}</button>`;
     const d = dlg(
       `<div class="skv" style="--rc:${RCOL[s.r]}"><div class="skh"><span class="rr">${RNAME[s.r]}</span><h3>${s.n} · ${tName(u)}</h3><p>${s.d}</p></div>
-  <canvas class="skc" width="1120" height="640"></canvas>
-  <div class="skt"><div class="seg"><button data-x="fac" data-v="green" class="${fac === 'green' ? 'on' : ''}">Yaşıl</button><button data-x="fac" data-v="iron" class="${fac === 'iron' ? 'on' : ''}">Qırmızı</button></div>
+  <canvas class="skc" width="1120" height="640"></canvas><canvas class="skc sk3" hidden></canvas>
+  <div class="skt"><div class="seg"><button data-x="fac" data-v="orig" class="on">Əsl rəng</button><button data-x="fac" data-v="green">Yaşıl</button><button data-x="fac" data-v="iron">Qırmızı</button></div>
   <div class="seg"><button data-x="mode" data-v="0" class="on">Yaxından</button><button data-x="mode" data-v="1">Döyüşdə</button></div>
   <div class="seg zm"><button data-x="zoom" data-v="-1" aria-label="Uzaqlaşdır">−</button><button data-x="zoom" data-v="1" aria-label="Yaxınlaşdır">+</button></div></div>
   <p class="note2">${Game.B[u] ? 'Yalnız görünüşdür, binanın gücü dəyişmir.' : 'Barmaqla sürüşdür: döndər. Yalnız görünüşdür, bölmənin gücü dəyişmir.'}</p>
@@ -933,41 +948,87 @@ window.Meta = (() => {
       }
     );
     const cv = d.querySelector('.skc'),
+      cv3 = d.querySelector('.sk3'),
       g = cv.getContext('2d');
     Game.wantSprite(m);
-    cv.addEventListener('pointerdown', e => {
-      drag = { x: e.clientX, a };
-      cv.setPointerCapture(e.pointerId);
-    });
-    cv.addEventListener('pointermove', e => {
-      if (drag) a = drag.a - (e.clientX - drag.x) * 0.012;
-    });
-    const up = () => {
-      drag = null;
-      idle = 0;
-    };
-    cv.addEventListener('pointerup', up);
-    cv.addEventListener('pointercancel', up);
-    cv.addEventListener(
-      'wheel',
-      e => {
-        e.preventDefault();
-        zoom = Math.max(0.7, Math.min(2.2, zoom - Math.sign(e.deltaY) * 0.15));
-      },
-      { passive: false }
-    );
+    // Yaxından baxış həqiqi 3D-dir (Codex GLB, three.js ayrıca yüklənir); hazır olana qədər və "Döyüşdə"
+    // rejimində oyunun öz sprite-ları çəkilir.
+    // Yüklənənə qədər köhnə (sprite) model göstərilmir: yalnız irəliləyiş. Sprite yalnız 3D alınmayanda
+    // (WebGL yoxdur, model yoxdur) ehtiyat kimi çəkilir.
+    let v3 = null,
+      s3 = 'load', // 'load' | 'ok' | 'off'
+      p3 = 0;
+    import('./skin3d.js')
+      .then(M => {
+        p3 = 0.15;
+        return M.has(m) ? M.mount(cv3, m, f => (p3 = 0.15 + 0.85 * f)) : null;
+      })
+      .then(v => {
+        if (!v) s3 = 'off';
+        else if (!d.isConnected) v.dispose();
+        else {
+          v3 = v;
+          s3 = 'ok';
+        }
+      })
+      .catch(e => {
+        s3 = 'off';
+        console.warn('3D baxış açılmadı:', e);
+      });
+    for (const c of [cv, cv3]) {
+      c.addEventListener('pointerdown', e => {
+        drag = { x: e.clientX, y: e.clientY, a, el };
+        c.setPointerCapture(e.pointerId);
+      });
+      c.addEventListener('pointermove', e => {
+        if (!drag) return;
+        a = drag.a - (e.clientX - drag.x) * 0.012;
+        el = Math.max(0.08, Math.min(1.1, drag.el + (e.clientY - drag.y) * 0.006));
+      });
+      const up = () => {
+        drag = null;
+        idle = 0;
+      };
+      c.addEventListener('pointerup', up);
+      c.addEventListener('pointercancel', up);
+      c.addEventListener(
+        'wheel',
+        e => {
+          e.preventDefault();
+          zoom = Math.max(0.7, Math.min(2.2, zoom - Math.sign(e.deltaY) * 0.15));
+        },
+        { passive: false }
+      );
+    }
     let last = performance.now();
-    const W = cv.width,
-      H = cv.height;
+    const W = cv.width;
+    let H = cv.height;
     const frame = now => {
-      if (!d.isConnected) return;
+      if (!d.isConnected) {
+        if (v3) v3.dispose();
+        return;
+      }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (!drag && (idle += dt) > 1.5) a += dt * 0.5; // toxunulmayanda yavaş fırlanır
+      const in3 = v3 && !battle;
+      if (cv.hidden !== !!in3) {
+        cv.hidden = !!in3;
+        cv3.hidden = !in3;
+      }
+      if (in3) {
+        v3.draw(a, el, zoom, fac, now / 1000);
+        requestAnimationFrame(frame);
+        return;
+      }
+      // Telefonda kanvas hündürlüyü düzülüşdən gəlir: şəkil dartılmasın deyə nisbəti ona uyğunlaşdır.
+      const ch = cv.clientWidth ? Math.round((W * cv.clientHeight) / cv.clientWidth) : H;
+      if (ch && ch !== cv.height) cv.height = H = ch;
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, W, H);
       g.imageSmoothingQuality = 'high';
-      const t = now / 1000;
+      const t = now / 1000,
+        sf = fac === 'orig' ? (S.fac ? 'iron' : 'green') : fac;
       if (battle) {
         // Döyüşdəki ölçü: qum sahəsi (xana 64×32 ekran pikseli, kanvas 2x), yanında adi bölmə müqayisə üçün.
         const k = 2 * zoom,
@@ -997,18 +1058,41 @@ window.Meta = (() => {
           x0 = cx - (bw || 130) * k,
           x1 = cx + (bw || 30) * k,
           ly = bw ? 70 : 34;
-        Game.drawModelView(g, u, fac, ab, x0, cy + 10 * k, sc, t);
-        Game.drawModelView(g, m, fac, ab, x1, cy - 10 * k, sc, t);
+        Game.drawModelView(g, u, sf, ab, x0, cy + 10 * k, sc, t);
+        Game.drawModelView(g, m, sf, ab, x1, cy - 10 * k, sc, t);
         g.fillStyle = 'rgba(255,255,255,.55)';
         g.font = `600 ${11 * k}px Barlow, sans-serif`;
         g.textAlign = 'center';
         g.fillText('Standart', x0, cy + (10 + ly) * k);
         g.fillText(s.n, x1, cy + (ly - 10) * k);
+      } else if (s3 === 'load') {
+        // 3D model yüklənir: dairəvi irəliləyiş.
+        const r = 78,
+          cx = W / 2,
+          cy = H / 2 - 24;
+        g.lineWidth = 11;
+        g.strokeStyle = 'rgba(255,255,255,.12)';
+        g.beginPath();
+        g.arc(cx, cy, r, 0, Math.PI * 2);
+        g.stroke();
+        g.strokeStyle = getComputedStyle(d.querySelector('.skv')).getPropertyValue('--rc') || '#e2b25a';
+        g.lineCap = 'round';
+        g.beginPath();
+        g.arc(cx, cy, r, -Math.PI / 2 + t * 2, -Math.PI / 2 + t * 2 + Math.max(0.25, p3) * Math.PI * 2);
+        g.stroke();
+        g.fillStyle = '#e6ecef';
+        g.font = '700 44px Barlow, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(Math.round(p3 * 100) + '%', cx, cy);
+        g.fillStyle = '#9fb0b8';
+        g.font = '600 34px Barlow, sans-serif';
+        g.fillText('3D model yüklənir…', cx, cy + r + 52);
       } else {
-        // Model kadrın ~55%-ni tutsun (4.5 qatdan çox böyüdülmür: daha çoxu bulanıqlaşır).
-        const sz = Game.spriteSize(m, fac),
+        // 3D alınmadı: oyunun sprite-ı. Model kadrın ~55%-ni tutsun (4.5 qatdan çox böyüdülmür: daha çoxu bulanıqlaşır).
+        const sz = Game.spriteSize(m, sf),
           k = sz ? Math.min((W * 0.55) / sz[0], (H * 0.6) / sz[1], 4.5) * zoom : 1;
-        if (!Game.drawModelView(g, m, fac, a, W / 2, H * 0.62 + (sz ? sz[1] * k * 0.2 : 0), k, t)) {
+        if (!Game.drawModelView(g, m, sf, a, W / 2, H * 0.62 + (sz ? sz[1] * k * 0.2 : 0), k, t)) {
           g.fillStyle = '#9fb0b8';
           g.font = '600 28px Barlow, sans-serif';
           g.textAlign = 'center';
@@ -1026,6 +1110,9 @@ window.Meta = (() => {
         ? `<button class="skbd" data-b="bd:${col}">Nişanı tax</button>`
         : `<span class="skbd lk">Nişan: istənilən görünüşü alana açılır</span>`;
   function renderSkins() {
+    // Mağaza açılanda 3D baxışın kodu (three.js) qabaqcadan yüklənsin: baxış daha tez açılır.
+    // (renderSkins modul yüklənəndə də çağırılır: buradakı let TDZ xətası verərdi.)
+    if (!renderSkins.pre) renderSkins.pre = import('./skin3d.js').catch(() => {});
     $('shSkins').innerHTML = Object.entries(SKN())
       .map(
         ([col, s]) =>
