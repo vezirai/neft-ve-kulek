@@ -94,6 +94,10 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
 - **Sandıq şəkilləri** Poly Haven CC0 modellərindən: `tools/render/chests.py` (modelləri `.cache`-ə özü yükləyir) →
   `tools/ui/pack_chests.py` → `src/assets/ui/chests/`.
 - Oyun **iki dilli** olacaq (Azərbaycan + ingilis): UI mətnləri tərcümə cədvəlinə çıxarılmalıdır.
+- **GitHub**: `vezirai/neft-ve-kulek` (remote URL-də `vezirai@` var — Git Credential Manager başqa hesab seçmir).
+  `main`-ə hər push `.github/workflows/pages.yml` ilə build edib `vezirai.github.io/neft-ve-kulek`-ə yayır.
+  Repo ayarında Pages → Source **"GitHub Actions"** olmalıdır: "Deploy from a branch" olanda GitHub xam faylları da
+  yayır və build-in üstündən yazır (oyun açılmır). Köhnə telefon versiyası `telefon-versiyasi` budağındadır.
 - Orijinal telefon versiyası toxunulmaz şəkildə `C:\Users\Elşen İ\Desktop\N&K\neft-ve-kulek-backup-orijinal`-dadır.
 
 ## Məlum problemlər
