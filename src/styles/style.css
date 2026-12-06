@@ -2833,100 +2833,6 @@ input[type='range']::-moz-range-thumb {
   border: 1px solid #000;
 }
 /* coach */
-#coach {
-  position: absolute;
-  z-index: 8;
-  top: calc(env(safe-area-inset-top, 0px) + 56px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(600px, calc(100% - 260px));
-  display: flex;
-  gap: 12px;
-  align-items: stretch;
-  padding: 10px 14px 10px 10px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, rgba(24, 30, 36, 0.97), rgba(12, 16, 20, 0.97));
-  border: 1px solid #c79a3a;
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
-  animation: tin 0.3s ease-out;
-}
-#coach .cp {
-  flex: none;
-  width: 76px;
-  height: 76px;
-  border-radius: 12px;
-  overflow: hidden;
-  background: linear-gradient(180deg, #5a6b4a, #2c3524);
-  border: 1px solid #8a7a4a;
-}
-#coach .cp {
-  position: relative;
-}
-/* Tam boy şəkildən baş və çiyinlər görünsün. */
-#coach .cp img {
-  position: absolute;
-  width: 250%;
-  left: -66%;
-  top: -2%;
-  max-width: none;
-}
-#coach .cbody {
-  display: grid;
-  gap: 4px;
-  align-content: start;
-  min-width: 0;
-}
-#coach .cn {
-  font: 800 15px 'Barlow Condensed';
-  color: #f2c766;
-  letter-spacing: 0.3px;
-}
-#coach p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.4;
-  color: #eef3f5;
-}
-#coach p b {
-  color: #ffd37a;
-}
-#coach .cbtns {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-top: 2px;
-}
-#coach .cbtns button {
-  height: 32px;
-  padding: 0 14px;
-  border-radius: 9px;
-  border: 0;
-  font: 800 13px 'Nunito Sans';
-  background: #f2b84b;
-  color: #1b0f04;
-}
-#coach .chd {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-#coach .skip {
-  margin-left: auto;
-  border: 0;
-  background: transparent;
-  color: #9fb0b8;
-  font: 700 12px 'Nunito Sans';
-  text-decoration: underline;
-  padding: 0;
-}
-#coach .cbtns:has(button[hidden]) {
-  display: none;
-}
-#coach .step {
-  font-size: 11px;
-  color: #9fb0b8;
-  font-weight: 700;
-}
 #hand {
   position: absolute;
   z-index: 9;
@@ -3043,27 +2949,6 @@ input[type='range']::-moz-range-thumb {
     width: 15px;
     height: 15px;
     font-size: 9.5px;
-  }
-  #coach {
-    top: calc(env(safe-area-inset-top, 0px) + 44px);
-    width: min(520px, calc(100% - 180px));
-    padding: 7px 10px 7px 7px;
-    gap: 9px;
-  }
-  #coach .cp {
-    width: 56px;
-    height: 56px;
-  }
-  #coach p {
-    font-size: 12.5px;
-    line-height: 1.35;
-  }
-  #coach .cn {
-    font-size: 13px;
-  }
-  #coach .cbtns button {
-    height: 28px;
-    font-size: 12px;
   }
   #hand {
     width: 44px;

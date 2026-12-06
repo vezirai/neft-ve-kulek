@@ -477,7 +477,6 @@ input[type='range']::-webkit-slider-thumb {
   background: #0c171bcc;
   border-color: var(--line);
 }
-#coach .cbody,
 #objs,
 #score,
 #tip,
@@ -1048,8 +1047,7 @@ img.chs {
   #selName {
     font-size: 15px;
   }
-  #objs,
-  #coach .cbody {
+  #objs {
     font-size: 11.5px;
   }
   #objs {

@@ -632,15 +632,19 @@
           <b class="sb" id="scB">0</b>
           <div class="pts" id="scPts"></div>
         </div>
-        <div id="coach" hidden>
+        <div id="coach" role="dialog" aria-label="Təlim" hidden>
           <div class="cp"><img alt="Leytenant Aysel" draggable="false" /></div>
           <div class="cbody">
             <div class="chd">
-              <span class="cn">LEYTENANT AYSEL</span><span class="step" id="coachStep"></span
-              ><button class="skip" id="coachSkip">Təlimi keç</button>
+              <span class="cn">LEYTENANT AYSEL</span><span class="crole">Təlim zabiti</span>
+              <span class="cdots" id="coachDots"></span>
+              <button class="skip" id="coachSkip" type="button">Təlimi keç</button>
             </div>
             <p id="coachTxt"></p>
-            <div class="cbtns"><button id="coachNext" hidden>Davam</button></div>
+          </div>
+          <div class="cbtns">
+            <span class="cwait" id="coachWait"><i></i>Tapşırığı yerinə yetir</span>
+            <button id="coachNext" class="gbtn" type="button" hidden>Davam</button>
           </div>
         </div>
         <div id="hand" hidden>

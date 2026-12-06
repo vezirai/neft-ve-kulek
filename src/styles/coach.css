@@ -1,0 +1,275 @@
+/* Döyüş təlimi: ekranın altında tam enli dialoq paneli (Leytenant Aysel).
+   Panel görünəndə aşağı HUD (tikinti paneli, düymələr, seçim kartı) onun hündürlüyü qədər qalxır: --coachH. */
+#coach {
+  --cpw: 210px; /* portret sütunu */
+  --imh: 430px; /* zabit şəklinin hündürlüyü */
+  position: absolute;
+  z-index: 8;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: var(--cpw) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  min-height: 128px;
+  padding: 14px 30px calc(env(safe-area-inset-bottom, 0px) + 14px) 0;
+  background:
+    linear-gradient(90deg, rgba(99, 200, 178, 0.07), transparent 40%),
+    linear-gradient(180deg, rgba(16, 26, 29, 0.96), rgba(6, 10, 12, 0.98));
+  box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.45);
+  animation: coachUp 0.4s cubic-bezier(0.25, 1, 0.35, 1);
+}
+/* Yuxarı kənar: ortada qızılı, kənarlara doğru sönən xətt */
+#coach::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #dca243 18%, #f4cd82 50%, #dca243 82%, transparent);
+}
+#coach::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  height: 22px;
+  background: linear-gradient(180deg, rgba(244, 205, 130, 0.08), transparent);
+  pointer-events: none;
+}
+@keyframes coachUp {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* Portret: panelin üstündən çıxır, altdan kəsilir. */
+#coach .cp {
+  position: relative;
+  align-self: stretch;
+  margin: -14px 0 calc(-14px - env(safe-area-inset-bottom, 0px));
+  clip-path: inset(-400px 0 0 0);
+  pointer-events: none;
+}
+#coach .cp::before {
+  content: '';
+  position: absolute;
+  left: 10%;
+  right: 0;
+  bottom: 0;
+  height: 150%;
+  background: radial-gradient(closest-side, rgba(99, 200, 178, 0.22), transparent);
+}
+#coach .cp img {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--imh) * -0.36);
+  height: var(--imh);
+  transform: translateX(-46%);
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.6));
+  user-select: none;
+}
+#coach .cp img.in {
+  animation: coachPose 0.35s ease-out;
+}
+@keyframes coachPose {
+  from {
+    opacity: 0;
+    transform: translate(-46%, 10px);
+  }
+}
+
+#coach .cbody {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+#coach .chd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+#coach .cn {
+  font: 800 19px/1 var(--cx-head);
+  letter-spacing: 2px;
+  color: #f4cd82;
+  white-space: nowrap;
+}
+#coach .crole {
+  font: 600 12px var(--cx-head);
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: #8f9e9c;
+  white-space: nowrap;
+}
+#coach .cdots {
+  display: flex;
+  gap: 4px;
+  margin-left: 6px;
+}
+#coach .cdots i {
+  width: 22px;
+  height: 4px;
+  background: #ffffff1c;
+  transform: skewX(-20deg);
+}
+#coach .cdots i.done {
+  background: #8a6a2c;
+}
+#coach .cdots i.on {
+  background: #f4cd82;
+  box-shadow: 0 0 8px #f4cd8299;
+}
+#coach .skip {
+  margin-left: auto;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  color: #8f9e9c;
+  font: 700 13px var(--cx-head);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+#coach .skip:hover {
+  color: #fff;
+}
+#coach p {
+  margin: 0;
+  max-width: 980px;
+  min-height: 3em;
+  font:
+    500 18px/1.5 'Nunito Sans',
+    sans-serif;
+  color: #e3e7e1;
+}
+#coach p b {
+  color: #f4cd82;
+  font-weight: 800;
+}
+#coach .cbtns {
+  display: grid;
+  justify-items: end;
+}
+#coach .cbtns button {
+  min-width: 180px;
+  height: 50px;
+  font-size: 20px;
+}
+/* Oyunçu tapşırığı yerinə yetirənə qədər: düymə əvəzinə gözləmə nişanı */
+#coach .cwait {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px;
+  border: 1px solid #6b797355;
+  background: #0d1619;
+  font: 700 14px var(--cx-head);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #c8d1cc;
+  white-space: nowrap;
+}
+#coach .cwait i {
+  width: 9px;
+  height: 9px;
+  background: #63c8b2;
+  transform: rotate(45deg);
+  animation: coachBlink 1.2s ease-in-out infinite;
+}
+#coach .cwait[hidden] {
+  display: none;
+}
+@keyframes coachBlink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* Təlim zamanı aşağı HUD panelin üstünə qalxır (translate — elementlərin öz transform-u ilə toqquşmur). */
+#game.tut :is(#side, #sideTab, #acts, #selCard) {
+  translate: 0 calc(-1 * var(--coachH, 0px));
+  transition: translate 0.35s cubic-bezier(0.25, 1, 0.35, 1);
+}
+
+/* Planşet */
+@media (max-width: 1100px) {
+  #coach {
+    --cpw: 170px;
+    --imh: 360px;
+    gap: 18px;
+    padding-right: 20px;
+  }
+  #coach p {
+    font-size: 16px;
+  }
+}
+/* Telefon (landşaft) */
+@media (max-height: 520px) {
+  #coach {
+    --cpw: 118px;
+    --imh: 250px;
+    gap: 12px;
+    min-height: 84px;
+    padding: 8px 14px calc(env(safe-area-inset-bottom, 0px) + 8px) 0;
+  }
+  #coach .cp {
+    margin: -8px 0 calc(-8px - env(safe-area-inset-bottom, 0px));
+  }
+  #coach .cn {
+    font-size: 14px;
+    letter-spacing: 1.4px;
+  }
+  #coach .crole {
+    display: none;
+  }
+  #coach .cdots i {
+    width: 12px;
+    height: 3px;
+  }
+  #coach .skip {
+    font-size: 11px;
+  }
+  #coach p {
+    font-size: 13px;
+    line-height: 1.4;
+    min-height: 2.8em;
+  }
+  #coach .cbtns button {
+    min-width: 108px;
+    height: 38px;
+    font-size: 16px;
+  }
+  #coach .cwait {
+    padding: 7px 10px;
+    font-size: 11px;
+    gap: 7px;
+  }
+}
+/* Dar portret ekran: portret kiçik, düymə mətnin altında */
+@media (max-width: 620px) and (orientation: portrait) {
+  #coach {
+    grid-template-columns: 96px minmax(0, 1fr);
+    --imh: 210px;
+  }
+  #coach .cbtns {
+    grid-column: 2;
+    justify-items: start;
+  }
+  #coach .cdots {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #coach,
+  #coach .cp img.in {
+    animation: none;
+  }
+  #game.tut :is(#side, #sideTab, #acts, #selCard) {
+    transition: none;
+  }
+}

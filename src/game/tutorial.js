@@ -10,7 +10,46 @@ import { btnEls, tab } from './ui.js';
 import { center } from './input.js';
 import { sfx } from './audio.js';
 import { begin, endGame, theme } from './loop.js';
-import officer from '../assets/ui/officer/brief.webp';
+import imgBrief from '../assets/ui/officer/brief.webp';
+import imgExplain from '../assets/ui/officer/explain.webp';
+import imgSalute from '../assets/ui/officer/salute.webp';
+
+// Leytenant Aysel-in pozaları (models/officer-advisor-dən): salam — ilk addım, izah — əl ilə göstərilən addımlar.
+const POSE = { brief: imgBrief, explain: imgExplain, salute: imgSalute };
+let typing = 0;
+/** Mətni hərf-hərf yazır; teqlər (<b>, <br>) bütöv qalır. */
+function typeText(el, html) {
+  cancelAnimationFrame(typing);
+  const parts = html.split(/(<[^>]+>)/),
+    t0 = performance.now();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.innerHTML = html;
+    return;
+  }
+  const frame = now => {
+    let n = Math.floor((now - t0) / 14),
+      out = '';
+    for (const s of parts) {
+      if (s.startsWith('<')) out += s;
+      else {
+        out += s.slice(0, Math.max(0, n));
+        n -= s.length;
+      }
+    }
+    el.innerHTML = out;
+    if (n < 0) typing = requestAnimationFrame(frame);
+  };
+  typing = requestAnimationFrame(frame);
+}
+// Panelin hündürlüyü: aşağı HUD bu qədər yuxarı qalxır (coach.css → --coachH).
+let coachRO = null;
+function watchCoach(c) {
+  if (coachRO || !window.ResizeObserver) return;
+  coachRO = new ResizeObserver(() => {
+    $('game').style.setProperty('--coachH', c.hidden ? '0px' : c.offsetHeight + 'px');
+  });
+  coachRO.observe(c);
+}
 import { toScreen } from './view.js';
 
 S.TUT_OUT = null;
@@ -143,24 +182,41 @@ export function tutNext() {
     return;
   }
   if (s.init) s.init();
-  const c = $('coach');
-  const im = c.querySelector('.cp img');
-  if (!im.src) im.src = officer; // Leytenant Aysel (models/officer-advisor-dən)
+  const c = $('coach'),
+    first = c.hidden;
+  watchCoach(c);
   c.hidden = false;
-  $('coachTxt').innerHTML = s.txt;
-  $('coachStep').textContent = 'Addım ' + (TUT.i + 1) + ' / ' + TUT_STEPS.length;
+  $('game').style.setProperty('--coachH', c.offsetHeight + 'px');
+  const im = c.querySelector('.cp img'),
+    pose = TUT.i === 0 ? 'salute' : s.hand ? 'explain' : 'brief';
+  if (im.dataset.p !== pose) {
+    im.dataset.p = pose;
+    im.src = POSE[pose];
+    im.classList.remove('in');
+    void im.offsetWidth;
+    im.classList.add('in');
+  }
+  typeText($('coachTxt'), s.txt);
+  $('coachDots').innerHTML = TUT_STEPS.map(
+    (_, k) => `<i class="${k < TUT.i ? 'done' : k === TUT.i ? 'on' : ''}"></i>`
+  ).join('');
   const nb = $('coachNext');
   nb.hidden = !s.btn;
   nb.textContent = s.btn || '';
-  c.style.animation = 'none';
-  void c.offsetWidth;
-  c.style.animation = '';
+  $('coachWait').hidden = !!s.btn;
+  if (first) {
+    c.style.animation = 'none';
+    void c.offsetWidth;
+    c.style.animation = '';
+  }
   if (TUT.i) sfx('ready');
 }
 export function tutEnd(done) {
   if (!TUT) return;
   TUT = null;
+  cancelAnimationFrame(typing);
   $('coach').hidden = true;
+  $('game').style.setProperty('--coachH', '0px');
   $('hand').hidden = true;
   $('game').classList.remove('tut');
   document.querySelectorAll('.tutHi').forEach(e => e.classList.remove('tutHi'));
