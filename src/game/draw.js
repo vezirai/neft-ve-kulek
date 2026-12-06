@@ -6,6 +6,7 @@ import { CAP, I, MW, T, WH, WW, col, ctx, expl, fogC, inb, mctx, mini, res, res0
 import { drawPts } from './points.js';
 import { canPlace } from './production.js';
 import { seen } from './vision.js';
+import { drawUnitSprite } from './sprites.js';
 import { OPT } from './audio.js';
 import { drawWeather } from './loop.js';
 import { inView, miniMatrix, screenMatrix, toMini, viewCorners, viewWorldRect, worldMatrix } from './view.js';
@@ -1045,7 +1046,7 @@ export function render(t) {
       ctx.arc(u.x, u.y, u.r + 3, 0, 7);
       ctx.stroke();
     }
-    drawUnit(ctx, u, t);
+    if (!drawUnitSprite(ctx, u)) drawUnit(ctx, u, t);
   }
   for (const p of S.proj) {
     if (p.k === 'shell') {

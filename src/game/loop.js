@@ -49,6 +49,7 @@ import { drawUnit, render, renderMini, updFx } from './draw.js';
 import { DESC, buildUI, drawIcon, onBtn, refreshUI, toast } from './ui.js';
 import { center, clampCam, click, g } from './input.js';
 import { MUS, OPT, ac, audioInit, musG, nb, sfx, sfxG, voG } from './audio.js';
+import { loadSprites, spriteOpts, spriteStatus } from './sprites.js';
 
 function update(dt) {
   S.time += dt;
@@ -799,6 +800,7 @@ function genMapData(seed) {
 }
 function setup(M, custom, mapId) {
   // Hər matçın öz toxumu: eyni toxum = eyni oyun (təkrar və PvP üçün).
+  loadSprites();
   S.matchSeed = (Math.random() * 2147483647) | 0;
   seedRand(S.matchSeed);
   S.SKM = !M && mapId !== 'tut';
@@ -1068,6 +1070,8 @@ export const api = {
   onCampaign: null,
   _dbg: {
     update: dt => update(dt),
+    sprites: spriteOpts,
+    spriteStatus,
     addU,
     get ents() {
       return S.ents;
