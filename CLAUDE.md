@@ -18,6 +18,7 @@ npm run preview   # dist/ yoxlaması
 npm run lint      # ESLint (0 xəta olmalıdır)
 npm run format    # Prettier
 npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); qəsdən dəyişiklikdə: -- --update
+npm run apk       # Android debug APK (Capacitor); -- --install: USB ilə qoşulu telefona quraşdırıb açır
 ```
 
 ## Quruluş
@@ -51,7 +52,7 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
    4. **Xəritələr**: böyük xəritələr, relyef keçidləri (autotile), qaya/körpü/yüksəklik, JSON format, yeni redaktor.
    5. **Oynanış**: qruplar (Ctrl+1..9), marşrut (Shift), düzülüş, güclü AI (tikinti planı, kəşfiyyat), yaddaş.
    6. **Səs**: effektlər CC0 kitabxanalardan; Azərbaycan dilində komanda səsləri ElevenLabs (v3, audio taglar) ilə.
-4. Capacitor ilə Android: tam ekran, landscape, geri düyməsi, səs.
+4. Capacitor ilə Android: tam ekran, landscape, geri düyməsi, səs — debug APK hazırdır; qalıb: imzalı AAB.
 5. Server: hesablar, bulud yaddaşı, reytinq. Real pul alışı olarsa iqtisadiyyat (qızıl, sandıqlar) **serverdə** hesablanmalıdır — indi hamısı `localStorage`-dadır.
 6. Play Store: imzalı AAB, məxfilik siyasəti, Data safety, yaş reytinqi; yeni şəxsi hesablarda bağlı test (12 tester, 14 gün).
 7. Onlayn PvP — ən sonda (simulyasiya artıq deterministikdir: toxumlu RNG).
@@ -151,6 +152,12 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
   Müdafiə (düşmən bazası yoxdur, 10 dalğa, üç tərəfdən), Neft yarışı (20 000 neft: toplayıcı + nöqtə gəliri, `pl.oil`),
   Qərargahı qoru (HQ itən uduzur). Seçim `localStorage` `neft-mode`; "Yenidən oyna" eyni rejimlə başlayır.
 - Oyun **iki dilli** olacaq (Azərbaycan + ingilis): UI mətnləri tərcümə cədvəlinə çıxarılmalıdır.
+- **Android** (Capacitor 9, `android/` repodadır, build çıxışları yox): paket adı `az.vezirai.neftvekulek` (istifadəçinin
+  seçimi, Play-də dəyişmir). `MainActivity.java`: tam ekran (zolaqlar gizli), ekran sönmür, səs toxunuşsuz başlaya
+  bilir; manifestdə `sensorLandscape`. Geri düyməsi `src/native.js` (pəncərə → brifinq → döyüşdə fasilə → alt ekran →
+  anqarda tətbiq arxa plana). Loqo Odlar Yurdu emblemidir (`tools/android/logo.png`, istifadəçinin seçimi):
+  `python tools/android/icons.py` ikonları, başlanğıc ekranını və saytın ikonlarını yaradır. Java 21 lazımdır: skript
+  Android Studio-nun `jbr`-ini işlədir (sistemin JAVA_HOME-u 17-dir). Play üçün imzalı AAB hələ qurulmayıb.
 - **GitHub**: `vezirai/neft-ve-kulek` (remote URL-də `vezirai@` var — Git Credential Manager başqa hesab seçmir).
   `main`-ə hər push `.github/workflows/pages.yml` ilə build edib `vezirai.github.io/neft-ve-kulek`-ə yayır.
   Repo ayarında Pages → Source **"GitHub Actions"** olmalıdır: "Deploy from a branch" olanda GitHub xam faylları da

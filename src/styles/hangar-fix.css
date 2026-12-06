@@ -160,3 +160,8 @@
     min-height: 62px;
   }
 }
+
+/* Android tətbiqi (Capacitor, src/native.js → html.native): ekran onsuz da tam ekrandır. */
+html.native #hgFull {
+  display: none;
+}

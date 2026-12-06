@@ -4,3 +4,6 @@
 *.webp binary
 *.mp3 binary
 *.ogg binary
+# Windows skriptləri CRLF ilə qalmalıdır (gradlew.bat LF ilə xəta verə bilər)
+*.bat text eol=crlf
+*.cmd text eol=crlf

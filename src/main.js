@@ -32,3 +32,5 @@ import './meta.js';
 import './app.js';
 // Yükləmə ekranı HTML-də ilk kadrdan görünür; bu modul irəliləyişi izləyib onu bağlayır.
 import './loader.js';
+// Android tətbiqi (Capacitor): geri düyməsi. Veb versiyada təsirsizdir.
+import './native.js';
