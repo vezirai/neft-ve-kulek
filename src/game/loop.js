@@ -1079,6 +1079,7 @@ function stop() {
 }
 function setOpts(o) {
   Object.assign(OPT, o);
+  if (o.vlang) Voice.setLang(o.vlang);
   if (ac) {
     sfxG.gain.value = OPT.sfx;
     musG.gain.value = 0.42 * OPT.mus;

@@ -70,4 +70,18 @@ for (const line of lines) {
   made++;
   console.log('✓', line.id);
 }
+// Oyun hansı dildə hansı faylın olduğunu buradan bilir (olmayan fayl üçün sorğu göndərmir, ingiliscəyə keçir).
+if (!args.dry && !args.out) {
+  const base = path.resolve(root, 'public/audio/voice'),
+    man = {};
+  for (const l of fs.readdirSync(base, { withFileTypes: true }))
+    if (l.isDirectory())
+      man[l.name] = fs
+        .readdirSync(path.join(base, l.name))
+        .filter(f => f.endsWith('.mp3'))
+        .map(f => f.slice(0, -4))
+        .sort();
+  fs.writeFileSync(path.join(base, 'voice.json'), JSON.stringify(man) + '
+');
+}
 console.log(`Hazır: ${made} yeni, ${skipped} mövcud ötürüldü, ${chars} simvol → ${path.relative(root, out)}`);

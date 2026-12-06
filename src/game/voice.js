@@ -1,7 +1,7 @@
 /*
  * Səsləndirmə: baza kompüterinin elanları (növbə, prioritet, təkrar intervalı) və əsgər cavabları.
  * Fayllar public/audio/voice/<dil>/<id>.mp3-dədir (tools/voice/generate.mjs yaradır).
- * Seçilmiş dildə fayl yoxdursa, ingilis versiyası çalınır.
+ * Seçilmiş dildə fayl yoxdursa, ingilis versiyası çalınır (siyahı: voice.json, generate.mjs yazır).
  */
 
 const BASE = import.meta.env.BASE_URL + 'audio/voice/';
@@ -70,7 +70,17 @@ let speaking = null, // { id, pri, src }
   ackT = -99,
   lastAck = '';
 
+// Hər dildə mövcud sətirlər: olmayan fayl üçün sorğu göndərilmir (404 olmasın).
+let have = null;
+const manifest = fetch(BASE + 'voice.json')
+  .then(r => (r.ok ? r.json() : {}))
+  .catch(() => ({}))
+  .then(m => (have = Object.fromEntries(Object.entries(m).map(([l, ids]) => [l, new Set(ids)]))));
+const pick = (id, l) => (l === FALLBACK || !have || have[l]?.has(id) ? l : FALLBACK);
+
 function load(id, l = lang) {
+  if (!have) return manifest.then(() => load(id, l));
+  l = pick(id, l);
   const key = l + '/' + id;
   if (!cache.has(key)) {
     cache.set(

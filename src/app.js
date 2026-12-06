@@ -152,7 +152,7 @@ const MAP_IMG = Object.fromEntries(
     if (map && map.t) Game.startCustom(map, diff, faction, mode);
     else Game.start(diff, faction, mapSel, mode);
   };
-  let SET = { mus: 70, sfx: 100, vo: 100, fxq: 1, hints: 1 };
+  let SET = { mus: 70, sfx: 100, vo: 100, fxq: 1, hints: 1, vlang: 'az' };
   try {
     Object.assign(SET, JSON.parse(localStorage.getItem('neft-set') || '{}'));
   } catch (e) {}
@@ -162,8 +162,12 @@ const MAP_IMG = Object.fromEntries(
       sfx: SET.sfx / 100,
       vo: SET.vo / 100,
       fxq: SET.fxq,
-      hints: SET.hints
+      hints: SET.hints,
+      vlang: SET.vlang
     });
+    document
+      .querySelectorAll('#vLang button')
+      .forEach(b => b.classList.toggle('on', b.dataset.v === SET.vlang));
     $('vMus').value = SET.mus;
     $('oMus').textContent = SET.mus;
     $('vSfx').value = SET.sfx;
@@ -201,6 +205,13 @@ const MAP_IMG = Object.fromEntries(
     b =>
       (b.onclick = () => {
         SET.hints = +b.dataset.v;
+        applySet();
+      })
+  );
+  document.querySelectorAll('#vLang button').forEach(
+    b =>
+      (b.onclick = () => {
+        SET.vlang = b.dataset.v;
         applySet();
       })
   );

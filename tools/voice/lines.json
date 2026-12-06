@@ -4,10 +4,12 @@
       "en": { "voice": "pFZP5JQG7iQjIQuC4Bku", "name": "Lily (female, British)", "model": "eleven_v3" }
     },
     "infantry": {
-      "en": { "voice": "wWWn96OtTHu1sn8SRGEr", "name": "Hale (expressive)", "model": "eleven_v3" }
+      "en": { "voice": "wWWn96OtTHu1sn8SRGEr", "name": "Hale (expressive)", "model": "eleven_v3" },
+      "az": { "voice": "ZQJv3hwvRAIC7fvWZ1Qr", "name": "Arif", "model": "eleven_v4" }
     },
     "vehicle": {
-      "en": { "voice": "dXtC3XhB9GtPusIpNtQx", "name": "Hale (commercials)", "model": "eleven_v3" }
+      "en": { "voice": "dXtC3XhB9GtPusIpNtQx", "name": "Hale (commercials)", "model": "eleven_v3" },
+      "az": { "voice": "ZQJv3hwvRAIC7fvWZ1Qr", "name": "Arif", "model": "eleven_v4" }
     }
   },
   "lines": [
