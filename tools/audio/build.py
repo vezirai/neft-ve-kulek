@@ -77,10 +77,11 @@ SFX = {
 # Musiqi: menyu və döyüş siyahısı (döyüşdə növbə ilə çalınır).
 MUSIC = {
     'menu': [('el:music_menu', 'menu')],
+    # Döyüş: ritmik elektron/industrial (orkestr treklər kino girişi kimi səslənirdi).
     'battle': [
-        ('el:music_battle', 'battle_1'),
-        ('qazijamjam/QaziJamJam.wav', 'battle_2'),
-        ('final_battle/the_final_battle.ogg', 'battle_3'),
+        ('el:music_battle_a', 'battle_1'),
+        ('el:music_battle_b', 'battle_2'),
+        ('el:music_battle_c', 'battle_3'),
     ],
 }
 
@@ -154,7 +155,7 @@ def write_mp3(path, d, q):
 
 def main():
     man = {'sfx': {}, 'music': {}}
-    for f in (OUT / 'sfx').glob('*.mp3'):
+    for f in [*(OUT / 'sfx').glob('*.mp3'), *(OUT / 'music').glob('*.mp3')]:
         f.unlink()
     for k, cfg in SFX.items():
         files = []

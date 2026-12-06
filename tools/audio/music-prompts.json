@@ -3,8 +3,16 @@
     "ms": 120000,
     "text": "Instrumental main menu theme for a modern military real-time strategy game set on the oil fields of Baku and the Caspian Sea coast. Slow, proud and tense cinematic orchestra: low strings ostinato, French horns, taiko and snare military percussion, with a melancholic Azerbaijani kamancha and tar melody on top. Starts quietly, builds to a strong heroic climax, then settles. No vocals, no choir."
   },
-  "battle": {
-    "ms": 180000,
-    "text": "Instrumental battle music for a modern military real-time strategy game (like classic 1990s-2000s RTS soundtracks), set in the Baku oil fields. Driving 140 bpm hybrid of cinematic orchestra and industrial rock: pulsing low strings, distorted electric guitar riffs, heavy war drums, brass stabs, synth bass, with short Azerbaijani tar and balaban motifs. Energetic and relentless, steady intensity throughout so it loops well. No vocals."
+  "battle_a": {
+    "ms": 150000,
+    "text": "Instrumental in-game battle music for a modern military real-time strategy game, in the style of late-1990s industrial techno-rock RTS soundtracks. 125 bpm, tight electronic drum machine with breakbeat snares, heavy palm-muted distorted guitar chugs, gritty analog synth bass arpeggio, metallic industrial percussion hits, a dark synth lead motif. Mechanical, focused, hypnotic groove with constant energy from start to end, loopable. No orchestra, no strings, no choir, no cinematic swells, no vocals."
+  },
+  "battle_b": {
+    "ms": 150000,
+    "text": "Instrumental background music for a real-time strategy battle in the Baku oil fields. 110 bpm dark electronic military groove: deep pulsing synth bass, tight programmed drums with snare rolls, industrial clanks and pipe hits, a short processed Azerbaijani tar riff looped as a hook, cold synth pads. Tense and driving but stays in the background under gunfire sound effects, steady energy, loopable. No orchestra, no choir, no epic intro, no vocals."
+  },
+  "battle_c": {
+    "ms": 150000,
+    "text": "Instrumental high-tension combat music for a modern military RTS game. 135 bpm electronic rock: punchy drum machine, distorted bass guitar riff, aggressive synth stabs, glitchy industrial percussion, radio static textures. Relentless and gritty, same intensity throughout, loopable. No orchestra, no strings, no choir, no slow intro, no vocals."
   }
 }

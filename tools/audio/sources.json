@@ -18,17 +18,5 @@
     "author": "The Free Firearm Sound Library (yükləyən: bart)",
     "license": "CC0",
     "keep": "AK-47"
-  },
-  "qazijamjam": {
-    "url": "https://opengameart.org/sites/default/files/QaziJamJam.wav",
-    "page": "https://opengameart.org/content/qazijamjam-orchestral-battle-theme",
-    "author": "Emma_MA",
-    "license": "CC0"
-  },
-  "final_battle": {
-    "url": "https://opengameart.org/sites/default/files/the_final_battle.ogg",
-    "page": "https://opengameart.org/node/73591",
-    "author": "skrjablin",
-    "license": "CC0"
   }
 }
