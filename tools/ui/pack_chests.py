@@ -14,7 +14,9 @@ from PIL import Image
 src, dst = sys.argv[1], sys.argv[2]
 MAX_W = 360
 os.makedirs(dst, exist_ok=True)
-for name in ('wood', 'silver', 'gold'):
+for name in ('wood', 'silver', 'gold', 'epic', 'leg'):
+    if not os.path.exists(os.path.join(src, name + '.png')):
+        continue
     frames = [n for n in (name, name + '_open') if os.path.exists(os.path.join(src, n + '.png'))]
     imgs = {n: Image.open(os.path.join(src, n + '.png')).convert('RGBA') for n in frames}
     boxes = [im.getchannel('A').point(lambda a: 255 if a > 6 else 0).getbbox() for im in imgs.values()]

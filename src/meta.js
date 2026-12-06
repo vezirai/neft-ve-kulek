@@ -6,11 +6,29 @@ import chestGold from './assets/ui/chests/gold.webp';
 import chestGoldOpen from './assets/ui/chests/gold_open.webp';
 import chestWoodShut from './assets/ui/chests/wood_shut.webp';
 import chestGoldShut from './assets/ui/chests/gold_shut.webp';
+import chestEpic from './assets/ui/chests/epic.webp';
+import chestEpicShut from './assets/ui/chests/epic_shut.webp';
+import chestEpicOpen from './assets/ui/chests/epic_open.webp';
+import chestLeg from './assets/ui/chests/leg.webp';
+import chestLegShut from './assets/ui/chests/leg_shut.webp';
+import chestLegOpen from './assets/ui/chests/leg_open.webp';
 
-const CHEST_IMG = { wood: chestWood, silver: chestSilver, gold: chestGold };
+const CHEST_IMG = { wood: chestWood, silver: chestSilver, gold: chestGold, epic: chestEpic, leg: chestLeg };
 // Açılış pəncərəsi: bağlı və açıq kadr eyni çərçivədədir (qapaq yuxarı qalxanda şəkil yerindən oynamır).
-const CHEST_SHUT = { wood: chestWoodShut, silver: chestSilver, gold: chestGoldShut };
-const CHEST_OPEN = { wood: chestWoodOpen, silver: chestSilver, gold: chestGoldOpen };
+const CHEST_SHUT = {
+  wood: chestWoodShut,
+  silver: chestSilver,
+  gold: chestGoldShut,
+  epic: chestEpicShut,
+  leg: chestLegShut
+};
+const CHEST_OPEN = {
+  wood: chestWoodOpen,
+  silver: chestSilver,
+  gold: chestGoldOpen,
+  epic: chestEpicOpen,
+  leg: chestLegOpen
+};
 window.Meta = (() => {
   const $ = id => document.getElementById(id);
   const KEY = 'neft-meta',
@@ -69,11 +87,38 @@ window.Meta = (() => {
     RW = [3, 2, 1];
   const NEED = [0, 4, 10, 20, 40, 70, 110],
     GC = [0, 100, 300, 700, 1500, 3000, 5000];
+  /* Sandıqlar: t — açılma vaxtı (san), g — qızıl, c — kart sayı, k — neçə növ bölmə,
+     h — Şərəf nişanı, m — Almaz, ep — ən azı neçə növ Epik kart (varsa). */
   const CH = {
-    wood: { n: 'Taxta sandıq', t: 180, g: [40, 80], c: 6, k: 2, a: '#b07a43', b: '#6e4423' },
-    silver: { n: 'Gümüş sandıq', t: 900, g: [120, 200], c: 16, k: 3, a: '#c8d3da', b: '#6f7f8a' },
-    gold: { n: 'Qızıl sandıq', t: 3600, g: [350, 550], c: 40, k: 4, a: '#ffd36b', b: '#b7791f' }
+    wood: { n: 'Taxta sandıq', t: 180, g: [40, 80], c: 6, k: 2 },
+    silver: { n: 'Gümüş sandıq', t: 900, g: [120, 200], c: 16, k: 3 },
+    gold: { n: 'Qızıl sandıq', t: 3600, g: [350, 550], c: 40, k: 4, h: [2, 4] },
+    epic: { n: 'Komandir sandığı', t: 8 * 3600, g: [900, 1300], c: 90, k: 5, h: [6, 10], ep: 1 },
+    leg: {
+      n: 'Əfsanəvi sandıq',
+      t: 12 * 3600,
+      g: [2200, 3200],
+      c: 200,
+      k: 6,
+      h: [15, 25],
+      m: [10, 20],
+      ep: 2
+    }
   };
+  // Valyutalar: qızıl — gündəlik; Şərəf nişanı — yalnız oynayaraq (qələbə, rütbə, kampaniya);
+  // Almaz — dəyərli (indi rütbə və kampaniyadan, gələcəkdə həqiqi pulla, onda hesab serverdə aparılmalıdır).
+  const RANK_GEM = [0, 20, 30, 40, 60, 80, 120],
+    RANK_HONOR = [0, 5, 10, 15, 20, 30, 50],
+    MISSION_RW = { g: 150, h: 5, m: 10 };
+  // Mağaza qiymətləri. p: [valyuta, miqdar]
+  const SHOP_CH = { silver: ['gold', 250], gold: ['gold', 800], epic: ['honor', 60], leg: ['gem', 150] };
+  const PACKS = [
+    { id: 'start', n: 'Başlanğıc paketi', p: 60, once: 1, ch: 'silver', g: 1500, h: 10, tag: 'BİR DƏFƏLİK' },
+    { id: 'purse', n: 'Qızıl kisəsi', p: 40, g: 1000 },
+    { id: 'armor', n: 'Zireh paketi', p: 120, ch: 'epic', g: 1500 },
+    { id: 'cmdr', n: 'Komandir paketi', p: 300, once: 1, ch: 'leg', g: 5000, h: 50, tag: 'ƏN SƏRFƏLİ' }
+  ];
+  const CUR = { gold: 'Qızıl', honor: 'Şərəf nişanı', gem: 'Almaz' };
   const FACN = ['Yaşıl Cəbhə', 'Dəmir Birlik'];
   /* ---------- save ---------- */
   let S;
@@ -84,6 +129,10 @@ window.Meta = (() => {
       v: 1,
       name: 'Komandir',
       gold: 150,
+      honor: 0,
+      gem: 0,
+      best: 0, // indiyə qədər çatılan ən yüksək rütbə (rütbə mükafatı bir dəfə verilir)
+      packs: [], // alınmış bir dəfəlik paketlər
       kub: 0,
       cards: c,
       deck: ['rifle', 'rocket', 'scout', 'tank', 'gunboat'],
@@ -106,6 +155,8 @@ window.Meta = (() => {
     if (!S || S.v !== 1) S = fresh();
     const f = fresh();
     for (const k in f) if (S[k] === undefined) S[k] = f[k];
+    // Köhnə yaddaş: artıq çatılmış rütbələrə görə mükafat yenidən verilməsin.
+    S.best = Math.max(S.best, rankIx(S.kub));
     sync();
   }
   function save() {
@@ -139,7 +190,10 @@ window.Meta = (() => {
   }
   /* ---------- icons ---------- */
   const I = {
-    coin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#f2b84b"/><circle cx="12" cy="12" r="7.2" fill="none" stroke="#b9791a" stroke-width="1.5"/><path d="M8 16v-3.5a4 4 0 0 1 8 0V16M12 7v9" fill="none" stroke="#6b4210" stroke-width="2" stroke-linecap="round"/></svg>',
+    // Valyuta ikonları index.html-dəki rəngli simvollardandır (#cur-gold, #cur-honor, #cur-gem).
+    coin: '<svg class="cur"><use href="#cur-gold"/></svg>',
+    honor: '<svg class="cur"><use href="#cur-honor"/></svg>',
+    gem: '<svg class="cur"><use href="#cur-gem"/></svg>',
     cup: '<svg viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0z" fill="#f2b84b"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" fill="none" stroke="#f2b84b" stroke-width="2"/><path d="M10 14h4v3h-4zM7 19h10v2H7z" fill="#c98f22"/></svg>',
     gear: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M19.4 13a7.7 7.7 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4L10.6 6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.7 7.7 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>',
     camp: '<svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 3v15M15 6v15" stroke="currentColor" stroke-width="1.8"/></svg>',
@@ -323,6 +377,8 @@ window.Meta = (() => {
     $('hgRank').textContent = RANKS[ri][1];
     $('hgKub').textContent = S.kub;
     $('hgGold').textContent = S.gold;
+    $('hgHonor').textContent = S.honor;
+    $('hgGem').textContent = S.gem;
     $('hgKubF').style.width = (nx ? ((S.kub - RANKS[ri][0]) / (nx[0] - RANKS[ri][0])) * 100 : 100) + '%';
     $('hgKubN').textContent = nx ? 'Növbəti: ' + nx[1] + ' · ' + nx[0] : 'Ən yüksək rütbə';
     const f = deckView()[0],
@@ -411,7 +467,7 @@ window.Meta = (() => {
       r = s.st == null ? c.t : (s.st + c.t * 1000 - Date.now()) / 1000,
       cost = nowCost(r);
     dlg(
-      `<div style="display:grid;justify-items:center;gap:8px;text-align:center">${chestSVG(s.t)}<h3 style="margin:0;font:800 28px 'Barlow Condensed'">${c.n}</h3><p class="note2">${msg || 'Qalan vaxt: ' + fmtT(r)}</p><p class="note2">İçində: ${c.g[0]}–${c.g[1]} qızıl və ${c.c} kart</p></div><div class="mrow" style="justify-content:center"><button class="sec" data-x="close">Gözlə</button><button class="gbtn" data-x="now" ${S.gold < cost ? 'disabled' : ''}>İndi aç ${I.coin} ${cost}</button></div>`,
+      `<div style="display:grid;justify-items:center;gap:8px;text-align:center">${chestSVG(s.t)}<h3 style="margin:0;font:800 28px 'Barlow Condensed'">${c.n}</h3><p class="note2">${msg || 'Qalan vaxt: ' + fmtT(r)}</p><p class="note2">İçində: ${chestHas(s.t)}</p></div><div class="mrow" style="justify-content:center"><button class="sec" data-x="close">Gözlə</button><button class="gbtn" data-x="now" ${S.gold < cost ? 'disabled' : ''}>İndi aç ${I.coin} ${cost}</button></div>`,
       (a, close) => {
         if (a === 'now') {
           const r2 = s.st == null ? c.t : (s.st + c.t * 1000 - Date.now()) / 1000,
@@ -467,11 +523,17 @@ window.Meta = (() => {
     }, 2600);
   }
   /* ---------- rewards ---------- */
-  function pickCards(n, k) {
+  function pickCards(n, k, ep = 0) {
     const pool = ORDER.filter(owned);
     const ch = [];
+    // Dəyərli sandıqlar: ən azı `ep` növ epik bölmə (açılıbsa).
+    const epics = pool.filter(u => RAR[u] === 2);
+    while (ch.length < Math.min(ep, epics.length, k)) {
+      const u = epics[Math.floor(Math.random() * epics.length)];
+      if (!ch.includes(u)) ch.push(u);
+    }
     const w = pool.map(u => RW[RAR[u]]);
-    for (let i = 0; i < Math.min(k, pool.length); i++) {
+    for (let i = ch.length; i < Math.min(k, pool.length); i++) {
       let tot = 0;
       pool.forEach((u, j) => {
         if (!ch.includes(u)) tot += w[j];
@@ -493,14 +555,28 @@ window.Meta = (() => {
     for (let i = 0; left > 0; i = (i + 1) % out.length, left--) out[i][1]++;
     return out;
   }
+  const roll = r => (r ? r[0] + Math.round(Math.random() * (r[1] - r[0])) : 0);
+  /** Sandığın tərkibi mətn kimi (mağaza və pəncərələr üçün). */
+  function chestHas(t) {
+    const c = CH[t],
+      p = [`${c.g[0]}–${c.g[1]} qızıl`, `${c.c} kart`];
+    if (c.h) p.push(`${c.h[0]}–${c.h[1]} şərəf`);
+    if (c.m) p.push(`${c.m[0]}–${c.m[1]} almaz`);
+    if (c.ep) p.push(`${c.ep}+ epik`);
+    return p.join(' · ');
+  }
   function grant(t) {
     const c = CH[t],
-      g = c.g[0] + Math.round(Math.random() * (c.g[1] - c.g[0])),
-      cards = pickCards(c.c, c.k);
+      g = roll(c.g),
+      h = roll(c.h),
+      m = roll(c.m),
+      cards = pickCards(c.c, c.k, c.ep || 0);
     S.gold += g;
+    S.honor += h;
+    S.gem += m;
     for (const [u, n] of cards) S.cards[u].n += n;
     save();
-    return { g, cards };
+    return { g, h, m, cards };
   }
   function openChest(t) {
     const r = grant(t);
@@ -510,7 +586,7 @@ window.Meta = (() => {
     document.body.appendChild(d);
     let st = 0;
     const list = d.querySelector('.rwl'),
-      items = [['gold', r.g], ...r.cards];
+      items = [['gold', r.g], ...(r.h ? [['honor', r.h]] : []), ...(r.m ? [['gem', r.m]] : []), ...r.cards];
     const next = () => {
       if (st === 0) {
         d.classList.add('on');
@@ -529,8 +605,10 @@ window.Meta = (() => {
       const it = items[st - 1];
       const el = document.createElement('div');
       el.className = 'rwc';
-      if (it[0] === 'gold') {
-        el.innerHTML = I.coin + `<b>+${it[1]}</b><small>Qızıl</small>`;
+      if (CUR[it[0]]) {
+        el.className = 'rwc cur-' + it[0];
+        el.innerHTML =
+          (it[0] === 'gold' ? I.coin : I[it[0]]) + `<b>+${it[1]}</b><small>${CUR[it[0]]}</small>`;
       } else {
         const u = it[0],
           cd = S.cards[u];
@@ -552,7 +630,8 @@ window.Meta = (() => {
     if (i < 0) return null;
     const r = Math.random(),
       P = diff === 2 ? [0.5, 0.88] : diff === 1 ? [0.66, 0.94] : [0.75, 0.97];
-    const t = r < P[0] ? 'wood' : r < P[1] ? 'silver' : 'gold';
+    // Çətin rejimdə nadir hallarda Komandir sandığı da düşür.
+    const t = r < P[0] ? 'wood' : r < P[1] ? 'silver' : r < 0.99 || diff < 2 ? 'gold' : 'epic';
     S.chests[i] = { t, st: null };
     return t;
   }
@@ -562,9 +641,12 @@ window.Meta = (() => {
     S.games++;
     let gold,
       dk,
+      hon = 0,
+      gem = 0,
       ch = null;
     if (r.win) {
       S.wins++;
+      hon = [1, 2, 3][r.diff];
       gold = [40, 70, 110][r.diff] + Math.min(40, r.killed);
       dk = [18, 26, 34][r.diff];
       ch = dropChest(r.diff);
@@ -577,16 +659,32 @@ window.Meta = (() => {
     const ri = rankIx(S.kub);
     let got = [];
     if (ri > ri0) got = unlockTo(ri);
+    // Rütbə mükafatı: hər rütbəyə ilk dəfə çatanda bir dəfə.
+    for (; S.best < ri; S.best++) {
+      gem += RANK_GEM[S.best + 1];
+      hon += RANK_HONOR[S.best + 1];
+    }
+    S.honor += hon;
+    S.gem += gem;
     save();
     const lo = RANKS[ri][0],
       hi = RANKS[ri + 1] ? RANKS[ri + 1][0] : lo + 1,
       pa = ri > ri0 ? 0 : Math.max(0, Math.min(100, ((k0 - lo) / (hi - lo)) * 100)),
       pb = Math.max(0, Math.min(100, ((S.kub - lo) / (hi - lo)) * 100));
-    let h = `<div class="rw"><div class="rwr"><span class="ri">${I.coin}+${gold}</span><span class="ri ${dk < 0 ? 'neg' : ''}">${I.cup}${dk > 0 ? '+' : ''}${dk}</span>${ch ? `<span class="ri">${chestSVG(ch)}${CH[ch].n}</span>` : r.win ? '<span class="ri neg" style="font-size:14px">Sandıq yerləri doludur</span>' : ''}</div>
+    let h = `<div class="rw"><div class="rwr"><span class="ri">${I.coin}+${gold}</span>${hon ? `<span class="ri">${I.honor}+${hon}</span>` : ''}${gem ? `<span class="ri">${I.gem}+${gem}</span>` : ''}<span class="ri ${dk < 0 ? 'neg' : ''}">${I.cup}${dk > 0 ? '+' : ''}${dk}</span>${ch ? `<span class="ri">${chestSVG(ch)}${CH[ch].n}</span>` : r.win ? '<span class="ri neg" style="font-size:14px">Sandıq yerləri doludur</span>' : ''}</div>
  <div class="rk"><span>${RANKS[ri][1]}</span><i><b style="--a:${pa}%;--b:${pb}%"></b></i><span>${RANKS[ri + 1] ? RANKS[ri + 1][1] : 'MAX'}</span></div>`;
     if (ri > ri0)
       h += `<p class="rkup">Yeni rütbə: ${RANKS[ri][1]}!${got.length ? ' Açıldı: ' + got.map(k => Game.U[k].n).join(', ') : ''}</p>`;
     return h + '</div>';
+  }
+  /** Kampaniya missiyası: ilk dəfə keçəndə mükafat. */
+  function onMission(m) {
+    if (!m.win || !m.first) return '';
+    S.gold += MISSION_RW.g;
+    S.honor += MISSION_RW.h;
+    S.gem += MISSION_RW.m;
+    save();
+    return `<div class="rw"><div class="rwr"><span class="ri">${I.coin}+${MISSION_RW.g}</span><span class="ri">${I.honor}+${MISSION_RW.h}</span><span class="ri">${I.gem}+${MISSION_RW.m}</span></div><p class="note2" style="margin:6px 0 0">İlk dəfə keçdiyin missiyanın mükafatı</p></div>`;
   }
   /* ---------- troops ---------- */
   function stRows(k) {
@@ -734,14 +832,30 @@ window.Meta = (() => {
     }
     return o;
   }
+  const curIc = c => (c === 'gold' ? I.coin : I[c]);
+  const price = (c, n) => `${curIc(c)} ${n}`;
   function renderShop() {
     $('shGold').textContent = S.gold;
+    $('shHonor').textContent = S.honor;
+    $('shGem').textContent = S.gem;
     const now = Date.now(),
       fr = now >= S.free;
     let h = `<div class="offer"><span class="tag" style="--rc:#58e6a8">PULSUZ</span>${chestSVG('wood')}<b>Taxta sandıq</b><small>${fr ? 'Hər 4 saatdan bir pulsuz.' : 'Növbəti: ' + fmtT((S.free - now) / 1000)}</small><button class="buy free" data-b="free" ${fr ? '' : 'disabled'}>${fr ? 'Götür' : 'Gözlə'}</button></div>`;
-    h += `<div class="offer">${chestSVG('silver')}<b>Gümüş sandıq</b><small>${CH.silver.g[0]}–${CH.silver.g[1]} qızıl, ${CH.silver.c} kart</small><button class="buy" data-b="silver" ${S.gold < 250 ? 'disabled' : ''}>${I.coin} 250</button></div>`;
-    h += `<div class="offer">${chestSVG('gold')}<b>Qızıl sandıq</b><small>${CH.gold.g[0]}–${CH.gold.g[1]} qızıl, ${CH.gold.c} kart</small><button class="buy" data-b="gold" ${S.gold < 800 ? 'disabled' : ''}>${I.coin} 800</button></div>`;
+    for (const t in SHOP_CH) {
+      const [c, n] = SHOP_CH[t],
+        rc = { epic: '#b77bff', leg: '#ffcf4a' }[t];
+      h += `<div class="offer ch-${t}"${rc ? ` style="--rc:${rc}"` : ''}>${rc ? `<span class="tag">${t === 'leg' ? 'ƏFSANƏVİ' : 'EPİK'}</span>` : ''}${chestSVG(t)}<b>${CH[t].n}</b><small>${chestHas(t)}</small><button class="buy" data-b="${t}" ${S[c] < n ? 'disabled' : ''}>${price(c, n)}</button></div>`;
+    }
     $('shChests').innerHTML = h;
+    $('shPacks').innerHTML = PACKS.map(pk => {
+      const got = pk.once && S.packs.includes(pk.id),
+        rows = [
+          pk.ch ? `<li>${chestSVG(pk.ch)}${CH[pk.ch].n}</li>` : '',
+          pk.g ? `<li>${I.coin}${pk.g} qızıl</li>` : '',
+          pk.h ? `<li>${I.honor}${pk.h} şərəf</li>` : ''
+        ].join('');
+      return `<div class="offer pack" style="--rc:#4ad8ff">${pk.tag ? `<span class="tag">${pk.tag}</span>` : ''}<b>${pk.n}</b><ul>${rows}</ul><button class="buy" data-b="p:${pk.id}" ${got || S.gem < pk.p ? 'disabled' : ''}>${got ? 'Alınıb' : price('gem', pk.p)}</button></div>`;
+    }).join('');
     $('shCards').innerHTML = offers()
       .map(o => {
         const got = S.bought.includes(o.id);
@@ -760,13 +874,40 @@ window.Meta = (() => {
       save();
       openChest('wood');
       renderShop();
-    } else if (a === 'silver' || a === 'gold') {
-      const p = a === 'silver' ? 250 : 800;
-      if (S.gold < p) return;
-      S.gold -= p;
-      save();
-      openChest(a);
-      renderShop();
+    } else if (SHOP_CH[a]) {
+      const [c, n] = SHOP_CH[a];
+      if (S[c] < n) return;
+      const buy = () => {
+        if (S[c] < n) return;
+        S[c] -= n;
+        save();
+        openChest(a);
+        renderShop();
+        hgRefresh();
+      };
+      // Dəyərli valyuta ilə alış təsdiq istəyir (təsadüfi toxunuşdan qoruma).
+      if (c === 'gold') buy();
+      else confirmBuy(chestSVG(a), CH[a].n, chestHas(a), price(c, n), buy);
+      return;
+    } else if (a.startsWith('p:')) {
+      const pk = PACKS.find(x => x.id === a.slice(2));
+      if (!pk || S.gem < pk.p || (pk.once && S.packs.includes(pk.id))) return;
+      const has = [pk.ch && CH[pk.ch].n, pk.g && pk.g + ' qızıl', pk.h && pk.h + ' şərəf']
+        .filter(Boolean)
+        .join(', ');
+      confirmBuy(pk.ch ? chestSVG(pk.ch) : I.coin, pk.n, has, price('gem', pk.p), () => {
+        if (S.gem < pk.p || (pk.once && S.packs.includes(pk.id))) return;
+        S.gem -= pk.p;
+        S.gold += pk.g || 0;
+        S.honor += pk.h || 0;
+        if (pk.once) S.packs.push(pk.id);
+        save();
+        renderShop();
+        hgRefresh();
+        if (pk.ch) openChest(pk.ch);
+        else mToast(pk.n + ': +' + pk.g + ' qızıl');
+      });
+      return;
     } else if (a.startsWith('o:')) {
       const id = a.slice(2),
         o = offers().find(x => x.id === id);
@@ -779,6 +920,17 @@ window.Meta = (() => {
       mToast(Game.U[o.k].n + ': +' + o.n + ' kart');
     }
     hgRefresh();
+  }
+  function confirmBuy(pic, name, has, cost, ok) {
+    dlg(
+      `<div class="buyc">${pic}<h3>${name}</h3><p class="note2">${has}</p></div><div class="mrow" style="justify-content:center"><button class="sec" data-x="close">Ləğv et</button><button class="gbtn" data-x="ok">Al ${cost}</button></div>`,
+      (x, close) => {
+        if (x === 'ok') {
+          close();
+          ok();
+        }
+      }
+    );
   }
   /* ---------- wiring ---------- */
   function show() {
@@ -852,6 +1004,7 @@ window.Meta = (() => {
       }
     });
     Game.onResult = onResult;
+    Game.onMission = onMission;
   }
   return {
     init,

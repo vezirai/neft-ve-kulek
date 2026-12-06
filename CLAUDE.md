@@ -103,6 +103,10 @@ npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); q
 - **Oynanış qaydaları (istifadəçinin qərarı)**: bölmələr yalnız əsas **Qərargahın** yanında sağalır (hər bina öz bölməsini
   sağaltmır); "Geri çək" seçilmişləri Qərargaha aparır. Binanın əmrləri binanın üstündəki menyudadır (`#bCtx`, hər binaya
   öz seçimləri). Bina köçürmə pulsuzdur, bina yeni yerdə tikinti vaxtının yarısı ərzində qalxır və bu vaxt işləmir.
+- **Valyutalar** (`meta.js`): qızıl (gündəlik), **Şərəf nişanı** (yalnız oynayaraq: qələbə, rütbə, kampaniya;
+  Komandir sandığı alınır), **Almaz** (dəyərli: indi rütbə və kampaniyadan, gələcəkdə həqiqi pulla; Əfsanəvi sandıq
+  və Paketlər). İkonlar `index.html`-də rəngli simvollardır (`#cur-gold`, `#cur-honor`, `#cur-gem`). Döyüşün içindəki
+  kredit (₼) ayrı şeydir. Sandıqlar: taxta, gümüş, qızıl, `epic` (Komandir), `leg` (Əfsanəvi).
 - Oyun **iki dilli** olacaq (Azərbaycan + ingilis): UI mətnləri tərcümə cədvəlinə çıxarılmalıdır.
 - **GitHub**: `vezirai/neft-ve-kulek` (remote URL-də `vezirai@` var — Git Credential Manager başqa hesab seçmir).
   `main`-ə hər push `.github/workflows/pages.yml` ilə build edib `vezirai.github.io/neft-ve-kulek`-ə yayır.

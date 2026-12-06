@@ -18,5 +18,8 @@ export const TIPS = [
   'Snayper piyadanı uzaqdan bir-iki atəşlə vurur, texnikaya qarşı isə zəifdir.',
   'Sərbəst döyüşdə yalnız destədəki bölmələri hazırlaya bilərsən.',
   'Hər səviyyə bölmənin canını və zərbəsini 8% artırır.',
-  'Taxta sandıq hər 4 saatdan bir Təchizat bölməsində pulsuzdur.'
+  'Taxta sandıq hər 4 saatdan bir Təchizat bölməsində pulsuzdur.',
+  'Şərəf nişanı qələbələrdən gəlir: çətin rejimdə hər qələbə 3 nişan verir.',
+  'Kampaniya missiyasını ilk dəfə keçəndə 10 almaz qazanırsan.',
+  'Hər yeni rütbə almaz və şərəf nişanı ilə mükafatlanır.'
 ];

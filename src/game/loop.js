@@ -302,7 +302,15 @@ export function endGame(win, reason) {
   S.placing = null;
   S.targeting = false;
   sfx(win ? 'ready' : 'bigboom');
-  if (S.MS && win) saveCamp(S.MS.i, S.MS.side);
+  if (S.MS && win) {
+    const first = saveCamp(S.MS.i, S.MS.side);
+    if (api.onMission)
+      try {
+        rwH = api.onMission({ win, first, i: S.MS.i, side: S.MS.side }) || '';
+      } catch (e) {
+        console.error(e);
+      }
+  }
   wxStop();
   setTimeout(() => {
     const s = $('endScr');
@@ -340,13 +348,18 @@ export function endGame(win, reason) {
     s.hidden = false;
   }, 1600);
 }
+/** Missiyanı keçilmiş kimi yazır; ilk dəfədirsə true qaytarır (mükafat üçün). */
 function saveCamp(i, side) {
   const key = side === 'iron' ? 'neft-camp-iron' : 'neft-camp';
   try {
     const c = JSON.parse(localStorage.getItem(key) || '{}');
+    const first = !(c.done || []).includes(i);
     c.done = [...new Set([...(c.done || []), i])];
     localStorage.setItem(key, JSON.stringify(c));
-  } catch (e) {}
+    return first;
+  } catch (e) {
+    return false;
+  }
 }
 function evalObj(o) {
   switch (o.t) {
@@ -1084,6 +1097,7 @@ export const api = {
     S.fac = f === 1 ? ['iron', 'green'] : ['green', 'iron'];
   },
   onResult: null,
+  onMission: null,
   MAPS: MAPS.map(m => ({ id: m.id, n: m.n, d: m.d, nav: !m.nonav })),
   mapPreview,
   setOpts,

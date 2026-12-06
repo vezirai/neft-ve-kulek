@@ -9,6 +9,8 @@ Modellər ilk dəfə tools/render/.cache/polyhaven/-a yüklənir (repoya düşm�
   wood   — Wooden Military Crate (Prabhjinder Singh)
   silver — Ammo Box (DanKit), teksturası gümüşü poladdan görünsün deyə rəngsizləşdirilir
   gold   — Treasure Chest (Rico Cilliers), metal hissələri qızılı rəngə boyanır
+  epic   — eyni xəzinə sandığı: tünd qırmızı lak, qızılı metal, içindən bənövşəyi işıq (Komandir sandığı)
+  leg    — eyni xəzinə sandığı: qara lak, parlaq qızıl, içindən mavi işıq (Əfsanəvi sandıq)
 """
 import json
 import math
@@ -32,8 +34,17 @@ CHESTS = {
     'wood': ('wooden_military_crate', 'wooden_military_crate_lid', -95),
     'silver': ('ammo_box', None, 0),
     'gold': ('treasure_chest', 'treasure_chest_lid', -100),
+    'epic': ('treasure_chest', 'treasure_chest_lid', -100),
+    'leg': ('treasure_chest', 'treasure_chest_lid', -100),
 }
-ATTACH = {'wood': ['wooden_military_crate_latch'], 'gold': ['treasure_chest_lock']}  # qapaqla birlikdə açılır
+ATTACH = {'wood': ['wooden_military_crate_latch'], 'gold': ['treasure_chest_lock'],
+          'epic': ['treasure_chest_lock'], 'leg': ['treasure_chest_lock']}  # qapaqla birlikdə açılır
+# Lak rəngli sandıqlar: (taxtanın rəngi, taxta teksturasının doyması, metalın rəngi, metalın parlaqlığı)
+LACQUER = {
+    'epic': ((0.5, 0.045, 0.035, 1), 0.2, (1.0, 0.74, 0.24, 1), 3.0),
+    'leg': ((0.06, 0.065, 0.08, 1), 0.0, (1.0, 0.8, 0.32, 1), 3.4),
+}
+GLOW = {'epic': (0.62, 0.3, 1.0), 'leg': (0.35, 0.85, 1.0)}  # açıq qapaqdan gələn işıq (default: qızılı)
 
 
 def fetch(asset):
@@ -125,6 +136,47 @@ def recolor(mat, kind):
         bsdf.inputs['Roughness'].default_value = 0.42
         if bsdf.inputs['Metallic'].links:
             nt.links.remove(bsdf.inputs['Metallic'].links[0])
+    elif kind in LACQUER:
+        tint, sat, metal, gain = LACQUER[kind]
+        met = bsdf.inputs['Metallic'].links[0].from_socket if bsdf.inputs['Metallic'].links else None
+        ramp = nt.nodes.new('ShaderNodeMapRange')
+        ramp.inputs['From Min'].default_value = 0.2
+        ramp.inputs['From Max'].default_value = 0.6
+        if met:
+            nt.links.new(met, ramp.inputs['Value'])
+        gm = nt.nodes.new('ShaderNodeMix')
+        gm.data_type = 'RGBA'
+        gm.blend_type = 'MULTIPLY'
+        gm.inputs['Factor'].default_value = 1.0
+        nt.links.new(src, gm.inputs['A'])
+        gm.inputs['B'].default_value = metal
+        bright = nt.nodes.new('ShaderNodeHueSaturation')
+        bright.inputs['Value'].default_value = gain
+        nt.links.new(gm.outputs['Result'], bright.inputs['Color'])
+        hs = nt.nodes.new('ShaderNodeHueSaturation')
+        hs.inputs['Saturation'].default_value = sat
+        hs.inputs['Value'].default_value = 1.0
+        nt.links.new(src, hs.inputs['Color'])
+        wm = nt.nodes.new('ShaderNodeMix')
+        wm.data_type = 'RGBA'
+        wm.blend_type = 'MULTIPLY'
+        wm.inputs['Factor'].default_value = 1.0
+        nt.links.new(hs.outputs['Color'], wm.inputs['A'])
+        wm.inputs['B'].default_value = tint
+        out = nt.nodes.new('ShaderNodeMix')
+        out.data_type = 'RGBA'
+        out.blend_type = 'MIX'
+        nt.links.new(ramp.outputs['Result'], out.inputs['Factor'])
+        nt.links.new(wm.outputs['Result'], out.inputs['A'])
+        nt.links.new(bright.outputs['Color'], out.inputs['B'])
+        nt.links.new(out.outputs['Result'], bsdf.inputs['Base Color'])
+        # Lak: taxta bir az parlaq görünsün.
+        if bsdf.inputs['Roughness'].links:
+            rr = nt.nodes.new('ShaderNodeMath')
+            rr.operation = 'MULTIPLY'
+            rr.inputs[1].default_value = 0.7
+            nt.links.new(bsdf.inputs['Roughness'].links[0].from_socket, rr.inputs[0])
+            nt.links.new(rr.outputs['Value'], bsdf.inputs['Roughness'])
     elif kind == 'gold':
         met = bsdf.inputs['Metallic'].links[0].from_socket if bsdf.inputs['Metallic'].links else None
         mix = nt.nodes.new('ShaderNodeMix')
@@ -165,7 +217,7 @@ def build(name):
     asset, lid_name, open_deg = CHESTS[name]
     bpy.ops.import_scene.gltf(filepath=fetch(asset))
     meshes = [o for o in bpy.data.objects if o.type == 'MESH']
-    if name in ('silver', 'gold'):
+    if name != 'wood':
         for m in {m for o in meshes for m in o.data.materials}:
             recolor(m, name)
     bpy.context.view_layer.update()
@@ -234,7 +286,7 @@ def main():
         render(sc, os.path.join(OUT, f'{name}.png'))
         if lid:
             lid.rotation_euler = (ang, 0, 0)
-            glow = light('glow', 'POINT', (0, 0, 0.32), 40, (1.0, 0.78, 0.4))
+            glow = light('glow', 'POINT', (0, 0, 0.32), 40, GLOW.get(name, (1.0, 0.78, 0.4)))
             glow.data.shadow_soft_size = 0.15
             render(sc, os.path.join(OUT, f'{name}_open.png'))
 

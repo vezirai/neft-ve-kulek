@@ -1189,3 +1189,103 @@ img.chs {
     height: 18px;
   }
 }
+
+/* ---------- valyutalar, dəyərli sandıqlar, paketlər ---------- */
+svg.cur {
+  flex: none;
+}
+#menuScr .player-stat.cur svg {
+  width: 22px;
+  height: 22px;
+}
+.pill b + svg {
+  margin-left: 6px;
+}
+.offer.ch-epic,
+.offer.ch-leg,
+.offer.pack {
+  border-color: color-mix(in srgb, var(--rc) 55%, transparent);
+  background:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--rc) 22%, transparent), transparent 70%),
+    var(--cx-card);
+}
+.offer.pack {
+  align-content: start;
+}
+.offer.pack b {
+  margin-top: 14px;
+}
+.offer.pack ul {
+  list-style: none;
+  margin: 2px 0 4px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  min-height: 92px;
+  color: #dfe7ea;
+  font:
+    600 14px 'Nunito Sans',
+    sans-serif;
+}
+.offer.pack li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.offer.pack li svg {
+  width: 22px;
+  height: 22px;
+}
+.offer.pack li .chs {
+  width: 40px;
+  height: 34px;
+  object-fit: contain;
+}
+.offer .buy svg.cur {
+  width: 20px;
+  height: 20px;
+}
+.rwc.cur-honor,
+.rwc.cur-gem {
+  --rc: #4ad8ff;
+}
+.mdlg .buyc {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.mdlg .buyc h3 {
+  margin: 0;
+  font:
+    800 28px 'Barlow Condensed',
+    sans-serif;
+}
+.mdlg .buyc .chs {
+  width: 120px;
+  height: 105px;
+  object-fit: contain;
+}
+.mdlg .buyc > svg {
+  width: 64px;
+  height: 64px;
+}
+.mdlg .gbtn svg.cur {
+  width: 20px;
+  height: 20px;
+  vertical-align: -4px;
+}
+/* Düymələr kartın altında bir xətdə qalsın (təsvir uzun olsa da). */
+.shop .offer {
+  grid-template-rows: auto auto 1fr auto;
+}
+.shop .offer.pack {
+  grid-template-rows: auto 1fr auto;
+}
+.ri:nth-child(4) {
+  animation-delay: 0.45s;
+}
+.ri:nth-child(5) {
+  animation-delay: 0.6s;
+}
