@@ -18,3 +18,4 @@ ui-preview/
 models/
 tools/render/.cache/
 tools/audio/.cache/
+tools/maps/.cache/

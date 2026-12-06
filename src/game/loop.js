@@ -1120,6 +1120,12 @@ export const api = {
     },
     onBtn,
     center,
+    /** Duman olmadan bütün xəritə (xəritə şəkilləri üçün: tools/maps/previews.cjs). */
+    reveal: v => {
+      S.REVEAL = !!v;
+      computeVis();
+    },
+    cam,
     get placing() {
       return S.placing;
     },

@@ -575,6 +575,13 @@ img.chs {
 }
 .maps .mcard img {
   image-rendering: auto;
+  object-fit: cover;
+}
+/* Xəritə şəkilləri izometrikdir (2:1): kart da həmin nisbətdə, boş kənar olmasın. */
+.maps .mcard img,
+.maps .mcard .rnd {
+  aspect-ratio: 2 / 1;
+  background: #070a0d;
 }
 
 /* Dar ekranda xal paneli yığcam olur (ui.js → placeScore). */

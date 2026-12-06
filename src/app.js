@@ -1,4 +1,11 @@
 /* Menyular, kampaniya xəritəsi, parametrlər və xəritə redaktoru */
+
+// Xəritə seçimi şəkilləri: oyunun öz renderi ilə çəkilib (tools/maps/previews.cjs → pack_previews.py).
+const MAP_IMG = Object.fromEntries(
+  Object.entries(import.meta.glob('./assets/maps/*.webp', { eager: true, import: 'default' })).map(
+    ([f, u]) => [f.replace(/^.*\/(.*)\.webp$/, '$1'), u]
+  )
+);
 {
   const $ = id => document.getElementById(id);
   let diff = 1,
@@ -83,7 +90,7 @@
       b.innerHTML =
         (m.id === 'rand'
           ? '<span class="rnd">?</span>'
-          : '<img alt="" src="' + Game.mapPreview(m.id) + '">') +
+          : '<img alt="" src="' + (MAP_IMG[m.id] || Game.mapPreview(m.id)) + '">') +
         '<b></b><small></small>' +
         (m.nav ? '<i>⚓ Dəniz döyüşü</i>' : '');
       b.querySelector('b').textContent = m.n;
