@@ -17,6 +17,7 @@ import {
 import { MISSIONS, IRON } from './game/data/campaign.js';
 import { PALS } from './game/data/palettes.js';
 import * as Voice from './game/voice.js';
+import { seed as seedRand, rand, frand } from './game/rng.js';
 
 window.Game = (() => {
   const T = 32,
@@ -78,6 +79,7 @@ window.Game = (() => {
   fogC.height = MH;
   const fctx = fogC.getContext('2d'),
     fimg = fctx.createImageData(MW, MH);
+  let matchSeed = 0;
   let ents = [],
     byId = new Map(),
     nid = 1,
@@ -1405,17 +1407,17 @@ window.Game = (() => {
       pool.sort((a, b) => dist(a, p) - dist(b, p));
       for (const u of pool.slice(0, (p.c[0] ? 4 : 2) - sent)) {
         u.cap = p.L;
-        u.order = { t: 'amove', x: p.x + (Math.random() - 0.5) * 30, y: p.y + (Math.random() - 0.5) * 30 };
+        u.order = { t: 'amove', x: p.x + (rand() - 0.5) * 30, y: p.y + (rand() - 0.5) * 30 };
         pathTo(u, u.order.x, u.order.y);
       }
     }
     for (const u of my)
       if (u.cap) {
         const p = PTS.find(q => q.L === u.cap);
-        if (p && p.own === 1 && !p.c[0] && u.order.t === 'idle' && Math.random() < 0.03) u.cap = null;
+        if (p && p.own === 1 && !p.c[0] && u.order.t === 'idle' && rand() < 0.03) u.cap = null;
       }
     const idleS = my.filter(u => u.cat === 'u' && U[u.type].nav && !u.cap && u.order.t === 'idle');
-    if (idleS.length >= 3 && Math.random() < 0.2) {
+    if (idleS.length >= 3 && rand() < 0.2) {
       let best = null,
         bd = 1e9;
       for (const e of ents) {
@@ -1444,8 +1446,8 @@ window.Game = (() => {
         for (const u of idleS) {
           u.order = {
             t: 'amove',
-            x: best[0] * T + 16 + (Math.random() - 0.5) * 40,
-            y: best[1] * T + 16 + (Math.random() - 0.5) * 40
+            x: best[0] * T + 16 + (rand() - 0.5) * 40,
+            y: best[1] * T + 16 + (rand() - 0.5) * 40
           };
           pathTo(u, u.order.x, u.order.y);
         }
@@ -1763,15 +1765,15 @@ window.Game = (() => {
         order: { t: type === 'harv' ? 'harvest' : 'idle' },
         hs: 'seek',
         cargo: 0,
-        cool: Math.random() * 0.5,
-        scanT: Math.random() * 0.5,
+        cool: rand() * 0.5,
+        scanT: rand() * 0.5,
         repath: 0,
         guard: { x, y },
         stuck: 0,
         prog: 0,
         lx: x,
         ly: y,
-        anim: Math.random() * 9,
+        anim: frand() * 9,
         moving: false,
         mining: false,
         kills: 0,
@@ -2008,7 +2010,7 @@ window.Game = (() => {
     NAV = !!U[u.type].nav;
     try {
       const r = moveAlong0(u, dt);
-      if (NAV && u.moving && Math.random() < 0.25)
+      if (NAV && u.moving && frand() < 0.25)
         fx.push({
           k: 'wk',
           x: u.x - Math.cos(u.a) * u.r,
@@ -2191,7 +2193,7 @@ window.Game = (() => {
   function fire(s, tg) {
     const d = s.cat === 'u' ? U[s.type] : B[s.type],
       pl = P[s.team];
-    s.cool = d.rof * (s.cat === 'b' && pl.use > pl.pow ? 2 : 1) * (0.9 + Math.random() * 0.2);
+    s.cool = d.rof * (s.cat === 'b' && pl.use > pl.pow ? 2 : 1) * (0.9 + rand() * 0.2);
     const turr =
         s.type === 'tank' || s.type === 'arty' || s.type === 'flame' || s.type === 'frigate' || s.cat === 'b',
       a = turr ? s.ta : s.a,
@@ -2216,8 +2218,8 @@ window.Game = (() => {
         k: 'tr',
         x: mx,
         y: my,
-        x2: tg.x + (Math.random() - 0.5) * 8,
-        y2: tg.y + (Math.random() - 0.5) * 8,
+        x2: tg.x + (frand() - 0.5) * 8,
+        y2: tg.y + (frand() - 0.5) * 8,
         l: 0.07,
         m: 0.07
       });
@@ -2230,16 +2232,16 @@ window.Game = (() => {
       sfx('laser', s.x, s.y);
     } else if (d.wpn === 'fire') {
       for (let i = 0; i < 5; i++) {
-        const k = 0.2 + Math.random() * 0.8;
+        const k = 0.2 + frand() * 0.8;
         fx.push({
           k: 'fi',
           x: mx + (tg.x - mx) * k,
           y: my + (tg.y - my) * k,
-          vx: (Math.random() - 0.5) * 24,
-          vy: (Math.random() - 0.5) * 24,
+          vx: (frand() - 0.5) * 24,
+          vy: (frand() - 0.5) * 24,
           l: 0.35,
           m: 0.7,
-          s: 3 + Math.random() * 4
+          s: 3 + frand() * 4
         });
       }
       hurt(tg, dmg, s);
@@ -2307,32 +2309,32 @@ window.Game = (() => {
     const s = s0 * (OPT.fxq ? 1 : 0.55);
     fx.push({ k: 'fl', x, y, l: 0.35, m: 0.35, s: 26 * s, w });
     for (let i = 0; i < 8 * s + 3; i++) {
-      const a = Math.random() * 6.28,
-        v = (20 + Math.random() * 60) * s;
+      const a = frand() * 6.28,
+        v = (20 + frand() * 60) * s;
       fx.push({
         k: 'fi',
         x,
         y,
         vx: Math.cos(a) * v,
         vy: Math.sin(a) * v,
-        l: 0.4 + Math.random() * 0.3,
+        l: 0.4 + frand() * 0.3,
         m: 0.7,
-        s: (3 + Math.random() * 4) * s,
+        s: (3 + frand() * 4) * s,
         w
       });
     }
     for (let i = 0; i < 5 * s + 2; i++) {
-      const a = Math.random() * 6.28,
-        v = (8 + Math.random() * 25) * s;
+      const a = frand() * 6.28,
+        v = (8 + frand() * 25) * s;
       fx.push({
         k: 'sm',
         x,
         y,
         vx: Math.cos(a) * v,
         vy: Math.sin(a) * v - 8,
-        l: 1 + Math.random(),
+        l: 1 + frand(),
         m: 2,
-        s: (5 + Math.random() * 6) * s,
+        s: (5 + frand() * 6) * s,
         w: w + 0.1
       });
     }
@@ -2361,7 +2363,7 @@ window.Game = (() => {
       for (let y = 0; y < e.h; y++)
         for (let x = 0; x < e.w; x++) if (occ[I(e.tx + x, e.ty + y)] === e.id) occ[I(e.tx + x, e.ty + y)] = 0;
       for (let i = 0; i < e.w * e.h + 2; i++)
-        boom(e.tx * T + Math.random() * e.w * T, e.ty * T + Math.random() * e.h * T, 1.3, i * 0.12);
+        boom(e.tx * T + frand() * e.w * T, e.ty * T + frand() * e.h * T, 1.3, i * 0.12);
       scorch.push({ x: e.x, y: e.y, r: Math.max(e.w, e.h) * T * 0.7 });
       recalcPower();
       sfx('bigboom', e.x, e.y);
@@ -2562,13 +2564,13 @@ window.Game = (() => {
           const take = Math.min(25, res[u.rt], CAP - u.cargo);
           res[u.rt] -= take;
           u.cargo += take;
-          if (Math.random() < 0.6)
+          if (frand() < 0.6)
             fx.push({
               k: 'du',
               x: u.x + Math.cos(u.a) * 12,
               y: u.y + Math.sin(u.a) * 12,
-              vx: (Math.random() - 0.5) * 20,
-              vy: (Math.random() - 0.5) * 20,
+              vx: (frand() - 0.5) * 20,
+              vy: (frand() - 0.5) * 20,
               l: 0.6,
               m: 0.6,
               s: 4
@@ -2672,7 +2674,7 @@ window.Game = (() => {
         p.x += (dx / d) * st;
         p.y += (dy / d) * st;
         p.a = Math.atan2(dy, dx);
-        if (p.k === 'rocket' && Math.random() < 0.7)
+        if (p.k === 'rocket' && frand() < 0.7)
           fx.push({ k: 'sm', x: p.x, y: p.y, vx: 0, vy: 0, l: 0.5, m: 0.5, s: 2.5 });
       }
     }
@@ -2798,13 +2800,13 @@ window.Game = (() => {
       u.order = { t: 'harvest' };
       u.hs = 'seek';
     } else if (b.team === 0) {
-      const rp = b.rally || { x: u.x + (Math.random() - 0.5) * 48, y: u.y + 44 };
+      const rp = b.rally || { x: u.x + (rand() - 0.5) * 48, y: u.y + 44 };
       u.order = { t: 'move', x: rp.x, y: rp.y };
       pathTo(u, rp.x, rp.y);
     } else if (type === 'mcv') {
     } else {
-      const x = AI.rally.x + (Math.random() - 0.5) * 96,
-        y = AI.rally.y + (Math.random() - 0.5) * 96;
+      const x = AI.rally.x + (rand() - 0.5) * 96,
+        y = AI.rally.y + (rand() - 0.5) * 96;
       u.order = { t: 'move', x, y };
       pathTo(u, x, y);
     }
@@ -2947,7 +2949,7 @@ window.Game = (() => {
         (!has('hq') && !AI.noBuild && has('factory')) ||
         (MAPID && MAPNAV && !AI.noBuild && !AI.noAttack && time > AI.navT && has('factory'));
     if (!saving && !AI.noTrain && has('barracks') && pl.q.barracks.length < 2) {
-      const r0 = Math.random(),
+      const r0 = rand(),
         ty = SKM && pl.tier >= 2 && r0 < 0.15 ? 'sniper' : r0 < 0.6 ? 'rifle' : 'rocket';
       if (pl.credits >= U[ty].cost + reserve) {
         pl.credits -= U[ty].cost;
@@ -2955,7 +2957,7 @@ window.Game = (() => {
       }
     }
     if (!saving && !AI.noTrain && has('factory') && pl.q.factory.length < 2) {
-      const rr = Math.random(),
+      const rr = rand(),
         ty =
           SKM && pl.tier >= 3 && rr < 0.14
             ? 'arty'
@@ -2980,8 +2982,8 @@ window.Game = (() => {
       if (mc) {
         if (mc.order.t === 'idle' && !deployMCV(mc)) {
           const f = my.find(e => e.cat === 'b') || mc;
-          const x = f.x + (Math.random() - 0.5) * 260,
-            y = f.y + (Math.random() - 0.5) * 260;
+          const x = f.x + (rand() - 0.5) * 260,
+            y = f.y + (rand() - 0.5) * 260;
           mc.order = { t: 'move', x, y };
           pathTo(mc, x, y);
         }
@@ -3034,8 +3036,8 @@ window.Game = (() => {
     if (!AI.noBuild && fac[1] === 'iron' && time > AI.mineT && pl.credits >= 400 && has('barracks')) {
       AI.mineT = time + 25;
       for (let k = 0; k < 30; k++) {
-        const a = Math.PI / 4 + (Math.random() - 0.5) * 1.4,
-          r = 6 + Math.random() * 7,
+        const a = Math.PI / 4 + (rand() - 0.5) * 1.4,
+          r = 6 + rand() * 7,
           tx = Math.round(hq.tx + 1 + Math.cos(a) * r),
           ty = Math.round(hq.ty + 1 + Math.sin(a) * r);
         if (canPlace(1, 'mine', tx, ty)) {
@@ -3074,12 +3076,7 @@ window.Game = (() => {
           NAV = true;
           const q = nearestFree(sp[0], sp[1] + 1, sp[0], sp[1] + 1) || sp;
           NAV = false;
-          const u = addU(
-            1,
-            t,
-            q[0] * T + 16 + (Math.random() - 0.5) * 20,
-            q[1] * T + 16 + (Math.random() - 0.5) * 20
-          );
+          const u = addU(1, t, q[0] * T + 16 + (rand() - 0.5) * 20, q[1] * T + 16 + (rand() - 0.5) * 20);
           if (MAPID && PTS.some(p => p.sea)) continue;
           u.raid = true;
           if (tg) {
@@ -3154,12 +3151,12 @@ window.Game = (() => {
             }
           }
         }
-        if (Math.random() < 0.8)
+        if (frand() < 0.8)
           fx.push({
             k: 'du',
-            x: s.x + (Math.random() - 0.5) * 60,
-            y: s.y + (Math.random() - 0.5) * 60,
-            vx: (Math.random() - 0.5) * 60,
+            x: s.x + (frand() - 0.5) * 60,
+            y: s.y + (frand() - 0.5) * 60,
+            vx: (frand() - 0.5) * 60,
             vy: -30,
             l: 0.8,
             m: 0.8,
@@ -3169,12 +3166,7 @@ window.Game = (() => {
       } else if (s.k === 'nuke' && s.t <= 0) {
         s.dead = true;
         for (let i = 0; i < 14; i++)
-          boom(
-            s.x + (Math.random() - 0.5) * 160,
-            s.y + (Math.random() - 0.5) * 160,
-            1.6,
-            Math.random() * 0.5
-          );
+          boom(s.x + (frand() - 0.5) * 160, s.y + (frand() - 0.5) * 160, 1.6, frand() * 0.5);
         boom(s.x, s.y, 3);
         scorch.push({ x: s.x, y: s.y, r: 130 });
         sfx('bigboom');
@@ -3237,8 +3229,8 @@ window.Game = (() => {
     for (let i = 0; i < 4; i++)
       fx.push({
         k: 'sm',
-        x: b.x + (Math.random() - 0.5) * b.w * T,
-        y: b.y + (Math.random() - 0.5) * b.h * T,
+        x: b.x + (frand() - 0.5) * b.w * T,
+        y: b.y + (frand() - 0.5) * b.h * T,
         vx: 0,
         vy: -10,
         l: 1.2,
@@ -3290,7 +3282,7 @@ window.Game = (() => {
     const d = B[type];
     for (let k = 0; k < 400; k++) {
       const r = 2 + k / 25,
-        a = type === 'turret' ? Math.PI / 4 + (Math.random() - 0.5) * 1.8 : Math.random() * 6.283,
+        a = type === 'turret' ? Math.PI / 4 + (rand() - 0.5) * 1.8 : rand() * 6.283,
         tx = Math.round(hq.tx + 1 + Math.cos(a) * r * 1.3 - d.w / 2),
         ty = Math.round(hq.ty + 1 + Math.sin(a) * r - d.h / 2);
       if (canPlace(1, type, tx, ty, 1)) return [tx, ty];
@@ -5449,7 +5441,7 @@ window.Game = (() => {
       ac = new (window.AudioContext || window.webkitAudioContext)();
       nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
       const d = nb.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      for (let i = 0; i < d.length; i++) d[i] = frand() * 2 - 1;
       const comp = ac.createDynamicsCompressor();
       comp.threshold.value = -16;
       comp.ratio.value = 4;
@@ -5472,7 +5464,7 @@ window.Game = (() => {
         ir = ac.createBuffer(2, L, ac.sampleRate);
       for (let c = 0; c < 2; c++) {
         const ch = ir.getChannelData(c);
-        for (let i = 0; i < L; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 3);
+        for (let i = 0; i < L; i++) ch[i] = (frand() * 2 - 1) * Math.pow(1 - i / L, 3);
       }
       rev.buffer = ir;
       const rg = ac.createGain();
@@ -5507,7 +5499,7 @@ window.Game = (() => {
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     s.connect(fl).connect(g);
     route(g, o.wet, o.dest);
-    s.start(t0, Math.random() * 1.4);
+    s.start(t0, frand() * 1.4);
     s.stop(t0 + dur + 0.05);
   }
   function tn(t0, f1, f2, dur, v, type, o = {}) {
@@ -5547,7 +5539,7 @@ window.Game = (() => {
       if (v < 0.05) return;
     }
     sl[k] = now;
-    const r = () => 0.9 + Math.random() * 0.2;
+    const r = () => 0.9 + frand() * 0.2;
     try {
       switch (k) {
         case 'shot':
@@ -5574,12 +5566,12 @@ window.Game = (() => {
         case 'boom':
           tn(now, 85, 28, 0.75, 0.48 * v, 'sine', { wet: 0.4 });
           nz(now, 1.1, 1600, 'lowpass', 0.48 * v, { f2: 90, wet: 0.5 });
-          for (let i = 0; i < 4; i++) nz(now + 0.05 + Math.random() * 0.3, 0.05, 4200, 'highpass', 0.05 * v);
+          for (let i = 0; i < 4; i++) nz(now + 0.05 + frand() * 0.3, 0.05, 4200, 'highpass', 0.05 * v);
           break;
         case 'bigboom':
           tn(now, 62, 22, 1.5, 0.62 * v, 'sine', { wet: 0.5 });
           nz(now, 2.3, 1200, 'lowpass', 0.62 * v, { f2: 55, wet: 0.6 });
-          for (let i = 0; i < 8; i++) nz(now + 0.1 + Math.random() * 0.9, 0.06, 3600, 'highpass', 0.06 * v);
+          for (let i = 0; i < 8; i++) nz(now + 0.1 + frand() * 0.9, 0.06, 3600, 'highpass', 0.06 * v);
           break;
         case 'ready':
           [784, 988, 1319].forEach((f, i) => tn(now + i * 0.075, f, f, 0.4, 0.06, 'triangle', { wet: 0.35 }));
@@ -5660,7 +5652,7 @@ window.Game = (() => {
         const o = ac.createOscillator();
         o.type = 'sawtooth';
         o.frequency.value = mf(n);
-        o.detune.value = (Math.random() - 0.5) * 14;
+        o.detune.value = (frand() - 0.5) * 14;
         const f = ac.createBiquadFilter();
         f.type = 'lowpass';
         f.frequency.value = 650 + I * 1000;
@@ -5758,11 +5750,11 @@ window.Game = (() => {
             if (P[e.team].credits >= cst) {
               P[e.team].credits -= cst;
               e.hp = Math.min(e.maxhp, e.hp + add);
-              if (Math.random() < 0.1)
+              if (frand() < 0.1)
                 fx.push({
                   k: 'mz',
-                  x: e.tx * T + Math.random() * e.w * T,
-                  y: e.ty * T + Math.random() * e.h * T,
+                  x: e.tx * T + frand() * e.w * T,
+                  y: e.ty * T + frand() * e.h * T,
                   l: 0.12,
                   m: 0.12,
                   s: 2.5
@@ -5770,29 +5762,29 @@ window.Game = (() => {
             } else e.repair = false;
           }
         }
-        if (puff && e.hp < e.maxhp * 0.5 && Math.random() < 0.5)
+        if (puff && e.hp < e.maxhp * 0.5 && frand() < 0.5)
           fx.push({
             k: 'sm',
-            x: e.tx * T + Math.random() * e.w * T,
-            y: e.ty * T + Math.random() * e.h * T,
+            x: e.tx * T + frand() * e.w * T,
+            y: e.ty * T + frand() * e.h * T,
             vx: 0,
             vy: -8,
             l: 1.5,
             m: 1.5,
             s: 5
           });
-        if (puff && e.hp < e.maxhp * 0.25 && Math.random() < 0.4)
+        if (puff && e.hp < e.maxhp * 0.25 && frand() < 0.4)
           fx.push({
             k: 'fi',
-            x: e.tx * T + Math.random() * e.w * T,
-            y: e.ty * T + Math.random() * e.h * T,
+            x: e.tx * T + frand() * e.w * T,
+            y: e.ty * T + frand() * e.h * T,
             vx: 0,
             vy: -12,
             l: 0.5,
             m: 0.7,
             s: 4
           });
-        if (puff && e.type === 'power' && e.team === 1 && Math.random() < 0.5)
+        if (puff && e.type === 'power' && e.team === 1 && frand() < 0.5)
           fx.push({ k: 'sm', x: e.tx * T + 46, y: e.ty * T + 12, vx: 4, vy: -14, l: 2, m: 2, s: 4 });
       }
     }
@@ -6019,8 +6011,7 @@ window.Game = (() => {
         r.done = true;
         const sp = [Math.min(MW - 2, PB[0] + 4), MH - 2];
         for (const [t, n] of r.u)
-          for (let k = 0; k < n; k++)
-            spawnNear(0, t, sp[0] + (Math.random() - 0.5) * 4, sp[1] - Math.random() * 2);
+          for (let k = 0; k < n; k++) spawnNear(0, t, sp[0] + (rand() - 0.5) * 4, sp[1] - rand() * 2);
         toast('Əlavə qüvvələr gəldi!');
         Voice.say('reinforcements');
         ping(sp[0] * T, sp[1] * T);
@@ -6075,12 +6066,7 @@ window.Game = (() => {
     tx = Math.max(1, Math.min(MW - 2, Math.round(tx)));
     ty = Math.max(1, Math.min(MH - 2, Math.round(ty)));
     const p = pass(tx, ty) ? [tx, ty] : nearestFree(tx, ty, tx, ty) || [tx, ty];
-    return addU(
-      team,
-      type,
-      p[0] * T + 16 + (Math.random() - 0.5) * 10,
-      p[1] * T + 16 + (Math.random() - 0.5) * 10
-    );
+    return addU(team, type, p[0] * T + 16 + (rand() - 0.5) * 10, p[1] * T + 16 + (rand() - 0.5) * 10);
   }
   function forceB(team, type, tx, ty) {
     const d = B[type];
@@ -6106,8 +6092,8 @@ window.Game = (() => {
       from = W.from[n % W.from.length],
       tg = aiTarget({ x: from[0] * T, y: from[1] * T });
     for (let i = 0; i < k; i++) {
-      const ty = W.types[Math.floor(Math.random() * Math.min(W.types.length, 2 + n))];
-      const u = spawnNear(1, ty, from[0] + (Math.random() - 0.5) * 4, from[1] + (Math.random() - 0.5) * 4);
+      const ty = W.types[Math.floor(rand() * Math.min(W.types.length, 2 + n))];
+      const u = spawnNear(1, ty, from[0] + (rand() - 0.5) * 4, from[1] + (rand() - 0.5) * 4);
       u.raid = true;
       if (tg) {
         u.order = { t: 'amove', x: tg.x, y: tg.y };
@@ -6219,7 +6205,7 @@ window.Game = (() => {
         ctx.lineTo(x - 5, y + 18);
       }
       ctx.stroke();
-      if (Math.random() < 0.003) {
+      if (frand() < 0.003) {
         ctx.fillStyle = 'rgba(220,230,255,.35)';
         ctx.fillRect(0, 0, VW, VH);
       }
@@ -6427,7 +6413,7 @@ window.Game = (() => {
   function genMapData(seed) {
     PB = [48, 36];
     EB = [9, 7];
-    genMap(seed || 1000 + ((Math.random() * 90000) | 0));
+    genMap(seed || 1000 + ((frand() * 90000) | 0));
     return {
       t: Array.from(ter).join(''),
       r: Array.from(res)
@@ -6438,6 +6424,9 @@ window.Game = (() => {
     };
   }
   function setup(M, custom, mapId) {
+    // Hər matçın öz toxumu: eyni toxum = eyni oyun (təkrar və PvP üçün).
+    matchSeed = (Math.random() * 2147483647) | 0;
+    seedRand(matchSeed);
     SKM = !M && mapId !== 'tut';
     ents = [];
     byId.clear();
@@ -6455,11 +6444,14 @@ window.Game = (() => {
     placing = null;
     amode = false;
     stats = { built: 0, lost: 0, killed: 0 };
+    // Simulyasiya taymerləri: əvvəlki matçdan qalmasın.
+    ecoT = visT = aiT = endT = smT = 0;
+    alertT = harvAlertT = readyT = vetT = -99;
     PB = M ? M.pb : [48, 36];
     EB = M ? M.eb : [9, 7];
     FIELDS = DEF_FIELDS;
     WX = (M && M.weather) || {};
-    const seed = M ? M.seed : 1000 + ((Math.random() * 90000) | 0);
+    const seed = M ? M.seed : 1000 + ((rand() * 90000) | 0);
     MAPID = null;
     MAPNAV = true;
     PAL = null;
@@ -6508,13 +6500,13 @@ window.Game = (() => {
           spawnNear(
             0,
             t,
-            PB[0] + 4 + (Math.random() - 0.5) * 5,
-            PB[1] + (M.pbld.length ? 7 : 1) + (Math.random() - 0.5) * 4
+            PB[0] + 4 + (rand() - 0.5) * 5,
+            PB[1] + (M.pbld.length ? 7 : 1) + (rand() - 0.5) * 4
           );
       for (const [t, dx, dy] of M.ebld) forceB(1, t, EB[0] + dx, EB[1] + dy);
       for (const [t, n] of M.eunits)
         for (let i = 0; i < n; i++)
-          spawnNear(1, t, EB[0] + 6 + (Math.random() - 0.5) * 6, EB[1] + 7 + (Math.random() - 0.5) * 5);
+          spawnNear(1, t, EB[0] + 6 + (rand() - 0.5) * 6, EB[1] + 7 + (rand() - 0.5) * 5);
     }
     aiInit();
     if (!M) {
