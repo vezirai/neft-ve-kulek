@@ -322,7 +322,10 @@ export function initOnline(o) {
     enter(c);
   };
   $('frJoin').onclick = join;
-  $('frCode').onkeydown = e => e.key === 'Enter' && join();
+  // Mötərizəsiz yazma: on... funksiyası false qaytaranda brauzer düyməni ləğv edir və xanaya heç nə yazılmır.
+  $('frCode').onkeydown = e => {
+    if (e.key === 'Enter') join();
+  };
   $('frCode').oninput = () => msg('');
   $('frShare').onclick = share;
   $('frModes').onclick = e => {

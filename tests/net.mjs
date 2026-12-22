@@ -376,7 +376,9 @@ async function roomB() {
   const [wa] = await Promise.all([wire(A, 15, 20), wire(B, 30, 40)]);
   const [code] = await Promise.all([hostRoom(A), enter(B, URL0)]);
   await B.click('#bFr');
-  await B.fill('#frCode', code.slice(0, 3) + ' ' + code.slice(3));
+  // fill() yox, həqiqi klaviatura: fill xananın yazıya bağlı olduğunu görmür.
+  await B.click('#frCode');
+  await B.keyboard.type(code.slice(0, 3) + ' ' + code.slice(3));
   // Sahib kodu göndərmək üçün oyundan çıxıb: bağlantısı yoxdur, dost isə qoşulur.
   wa.cut = true;
   wa.kill();
