@@ -10,6 +10,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 700
   },
   server: {
+    watch: { ignored: ['**/android/**', '**/dist/**'] }, // APK yığılanda səhifə yenilənməsin
     port: 5173
   },
   // three.js və onun addon-ları bir paketdə olsun (dev-də iki nüsxə yüklənməsin).

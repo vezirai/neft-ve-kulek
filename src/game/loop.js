@@ -740,6 +740,7 @@ export function togglePause() {
   if (S.over || !S.running) return;
   S.paused = !S.paused;
   $('pauseScr').hidden = !S.paused;
+  nextFrame();
   $('musBtn').textContent = 'Musiqi: ' + (S.musOn ? 'açıq' : 'bağlı');
   $('sfxBtn').textContent = 'Səs effektləri: ' + (S.sfxOn ? 'açıq' : 'bağlı');
 }
@@ -829,19 +830,29 @@ $('endScr').addEventListener('click', onScreenBtn);
  * Nə vaxt çəkirik: simulyasiya 60 addım/san-dır və aralıq hərəkət hesablanmır, yəni addım olmayan kadr əvvəlkinin
  * eynisidir (90/120 Hz ekranda hər ikinci-üçüncü kadr). Belə kadr çəkilmir: şəkil eynidir, telefon qızmır.
  * Kamera tərpənəndə isə hər kadr çəkilir ki, sürüşdürmə ekranın tam tezliyində hamar olsun.
- * Fasilədə və son ekranda səhnə donur: yalnız kamera, ölçü (S.redraw) dəyişsə yenidən çəkilir.
+ * Fasilədə və son ekranda səhnə, panel və mini-xəritə donur: yalnız ölçü (S.redraw) və ya kamera dəyişsə çəkilir.
  */
 S.redraw = true;
 let rt = 0, // çəkmə vaxtı (dəniz, bayraq, alov): fasilədə dayanır
   tutDt = 0;
 const seenCam = { x: NaN, y: NaN, z: NaN };
+let rafId = 0,
+  slowId = 0;
+/** Növbəti dövr. slow: səhnə donub — ekranı 120 Hz-də oyaq saxlamamaq üçün saniyədə ~10 dəfə yoxlanır. */
+function nextFrame(slow) {
+  cancelAnimationFrame(rafId); // həmişə bir dövr olsun
+  clearTimeout(slowId);
+  if (slow) slowId = setTimeout(nextFrame, 100);
+  else rafId = requestAnimationFrame(loop);
+}
 function loop(now) {
   if (!S.running) return;
-  requestAnimationFrame(loop);
   // İlk kadrın vaxtı S.last-dan bir az əvvəl ola bilər: mənfi dt olmasın.
   const dt = Math.max(0, Math.min(0.05, (now - S.last) / 1000)),
-    frozen = S.paused || (S.over && !$('endScr').hidden);
+    frozen = S.paused || (S.over && !$('endScr').hidden),
+    still = frozen && !S.redraw;
   let step = false;
+  nextFrame(still);
   S.last = now;
   if (!frozen) rt += dt;
   if (S.cine) cineTick(dt);
@@ -879,6 +890,7 @@ function loop(now) {
     if (TUT) tutTick(tutDt);
     tutDt = 0;
   }
+  if (still) return; // panel və mini-xəritə də donur
   S.uiT -= dt;
   if (S.uiT <= 0) {
     S.uiT = 0.1;
@@ -1070,12 +1082,11 @@ export function begin(M, custom, mapId) {
   const hq = S.ents.find(e => e.type === 'hq' && e.team === 0);
   if (hq) center(hq.x - 60, hq.y);
   else center((S.PB[0] + 2) * T, (S.PB[1] + 2) * T);
-  const was = S.running;
   S.running = true;
   S.redraw = true;
   S.last = performance.now();
   S.acc = 0;
-  if (!was) requestAnimationFrame(loop);
+  nextFrame();
   resetGroups();
   refreshUI();
   renderObjs();

@@ -39,7 +39,9 @@ const SCEN = {
 const browser = await chromium.launch({ executablePath: CHROME });
 const errors = [],
   got = {};
-for (const [name, code] of Object.entries(SCEN)) {
+// Ssenarilər ayrı səhifələrdə müstəqil gedir: 2-si paralel (nəticə sıradan asılı deyil; çoxu yaddaşı doldurur).
+const queue = Object.entries(SCEN);
+async function run([name, code]) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.on('pageerror', e => errors.push(`${name}: ${e.message}`));
   await page.addInitScript(() => localStorage.setItem('neft-tut', '1'));
@@ -70,6 +72,11 @@ for (const [name, code] of Object.entries(SCEN)) {
   got[name] = crypto.createHash('sha1').update(snaps.join('|')).digest('hex').slice(0, 16);
   await page.close();
 }
+await Promise.all(
+  Array.from({ length: 2 }, async () => {
+    while (queue.length) await run(queue.shift());
+  })
+);
 await browser.close();
 
 if (errors.length) {
