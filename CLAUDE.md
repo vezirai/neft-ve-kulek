@@ -157,6 +157,9 @@ npm run apk       # Android debug APK (Capacitor); -- --install: USB ilə qoşul
 - **Oynanış qaydaları (istifadəçinin qərarı)**: bölmələr yalnız əsas **Qərargahın** yanında sağalır (hər bina öz bölməsini
   sağaltmır); "Geri çək" seçilmişləri Qərargaha aparır. Binanın əmrləri binanın üstündəki menyudadır (`#bCtx`, hər binaya
   öz seçimləri). Bina köçürmə pulsuzdur, bina yeni yerdə tikinti vaxtının yarısı ərzində qalxır və bu vaxt işləmir.
+- **Hədəf dəyişmə** (`units.js` → `betterTarget`): özü hədəf seçmiş bölmə (hücumla hərəkət, müdafiə) hədəfi atəş məsafəsində
+  deyilsə və ya silahsızdırsa, yarım saniyədən bir baxıb yanındakı silahlı düşmənə keçir (əvvəl sahilə düşən piyada gəmini
+  cavabsız batırırdı). Oyunçunun göstərdiyi hədəf dəyişmir, yalnız bölmə ora yaxınlaşa bilməyib dayanıbsa (`order.halt`).
 - **Başlanğıc (istifadəçinin qərarı)**: Sərbəst döyüş və təlim Qərargah maşını (`mcv`), 1 tank və əsgərlərlə başlayır; oyunçu
   bazanın yerini özü seçir ("Yerləşdir", `ai.js` → `deploySpot`/`deployMCV`). Hazır stansiya və emal zavodunun əvəzinə pulu
   verilir, ilk hücum/dalğa `SETUP_T` (40 san) gec gəlir. Düşmənin bazası hazırdır; kampaniyada baza missiyada verilir.

@@ -5,7 +5,7 @@ import { frand, rand } from './rng.js';
 import * as Voice from './voice.js';
 import { cos, hypot, sin } from './dmath.js';
 import { S } from './state.js';
-import { I, T, armOf, byId, canHit, col, dist, occ } from './core.js';
+import { I, T, armOf, byId, canHit, col, dist, occ, wpnOf } from './core.js';
 import { recalcPower } from './entities.js';
 import { disembark } from './units.js';
 import { toast } from './ui.js';
@@ -23,11 +23,13 @@ const aaFirst = s => {
   const w = (s.cat === 'u' ? U[s.type] : B[s.type]).wpn;
   return w === 'flak' || w === 'sam';
 };
-export function findEnemy(s, r) {
+/** Ən yaxın hədəf; armed: yalnız silahlı düşmənlər. */
+export function findEnemy(s, r, armed) {
   let best = null,
     bd = 1e9;
   for (const e of S.ents) {
     if (e.dead || e.team === s.team || e.type === 'mine' || !canHit(s, e)) continue;
+    if (armed && !wpnOf(e)) continue;
     let d = edgeDist(s, e);
     if (d > r) continue;
     if (e.cat === 'b') d += r * 0.6;

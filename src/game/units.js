@@ -19,13 +19,26 @@ import {
   pass,
   passW,
   res,
-  turn
+  turn,
+  wpnOf
 } from './core.js';
 import { dock } from './entities.js';
 import { moveAlong, pathTo } from './pathfinding.js';
 import { boom, edgeDist, findEnemy, fire, hurt } from './combat.js';
 import { sfx } from './audio.js';
 
+/**
+ * Hücum gedərkən daha vacib hədəf: bölmə uzaqdakı hədəfə "yapışıb" yanında ona atəş açana baxmamazlıq etməsin (sahilə
+ * düşən piyada gəmini cavabsız batırırdı). Özü seçdiyi hədəf atəş məsafəsində deyilsə və ya silahsızdırsa, məsafədəki
+ * silahlı düşmənə keçir. Oyunçunun göstərdiyi hədəf dəyişmir, yalnız bölmə ora yaxınlaşa bilməyib dayanıbsa (halt).
+ */
+function betterTarget(u, tg, r) {
+  const o = u.order,
+    far = edgeDist(u, tg) > r;
+  if (!o.guard && !o.resume && !(far && o.halt)) return null;
+  if (!far && wpnOf(tg)) return null;
+  return findEnemy(u, r, true) || (far ? findEnemy(u, r) : null);
+}
 export function updUnit(u, dt) {
   const d = U[u.type];
   u.cool = Math.max(0, u.cool - dt);
@@ -83,7 +96,18 @@ export function updUnit(u, dt) {
       u.path = [];
       return;
     }
+    if (u.scanT <= 0) {
+      u.scanT = 0.5;
+      const e = betterTarget(u, tg, d.range * T);
+      if (e) {
+        u.order = { t: 'attack', id: e.id, guard: o.guard, resume: o.resume };
+        // Çatmadığı hədəfi əl ilə göstərmişdisə, sonra yenə ona qayıdır.
+        if (!o.guard && !o.resume) u.order.resume = { x: tg.x, y: tg.y };
+        return;
+      }
+    }
     if (edgeDist(u, tg) <= d.range * T) {
+      o.halt = false;
       u.path = [];
       aim(u, tg, dt);
     } else {
@@ -97,6 +121,7 @@ export function updUnit(u, dt) {
       if (u.repath <= 0 || (!u.path.length && u.reach !== false)) {
         u.repath = 1.2;
         pathTo(u, tg.x, tg.y, tg);
+        o.halt = !u.path.length;
       }
       moveAlong(u, dt);
     }
