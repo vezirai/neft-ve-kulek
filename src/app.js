@@ -1,4 +1,5 @@
 /* Menyular, kampaniya xəritəsi, parametrlər və xəritə redaktoru */
+import { fpsGate } from './fps.js';
 import { startTour, tourSeen } from './tour.js';
 
 // Xəritə seçimi şəkilləri: oyunun öz renderi ilə çəkilib (tools/maps/previews.cjs → pack_previews.py).
@@ -57,6 +58,14 @@ const MAP_IMG = Object.fromEntries(
       } catch (er) {}
       sync();
     };
+    sync();
+  }
+  // Bu ekranlar fonu tam örtür: altındakı başlanğıc səhnəsi görünmür, ona görə çəkilmir.
+  {
+    const cover = ['menuScr', 'skScr', 'setScr', 'campScr', 'edScr'].map($),
+      sync = () => Intro.cover(cover.some(s => !s.hidden)),
+      mo = new MutationObserver(sync);
+    for (const s of cover) mo.observe(s, { attributes: true, attributeFilter: ['hidden'] });
     sync();
   }
   Intro.idle();
@@ -276,8 +285,10 @@ const MAP_IMG = Object.fromEntries(
     const r = cv.getBoundingClientRect();
     return LS().map((m, i) => ({ i, x: m.pos[0] * r.width, y: m.pos[1] * r.height }));
   }
+  const campDue = fpsGate();
   function drawCamp(now) {
     craf = requestAnimationFrame(drawCamp);
+    if (!campDue(now)) return;
     const r = cv.getBoundingClientRect(),
       d = Math.min(2, devicePixelRatio || 1);
     if (cv.width !== Math.round(r.width * d)) {

@@ -13,7 +13,7 @@ export const T = 32,
   CAP = 500;
 export const $ = id => document.getElementById(id);
 export const cv = $('gameCv'),
-  ctx = cv.getContext('2d'),
+  ctx = cv.getContext('2d', { alpha: false }), // render() bütün kanvası örtür
   mini = $('mini'),
   mctx = mini.getContext('2d');
 S.fac = ['green', 'iron'];

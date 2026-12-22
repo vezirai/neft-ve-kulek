@@ -11,52 +11,62 @@ const gS = new Float32Array(N),
   stp = new Uint32Array(N),
   cls = new Uint32Array(N);
 let gen = 0;
-const hI = [],
-  hF = [];
+// Açıq siyahı: ikili yığın (heap). Hər xana bir dəfə bağlanır və ən çoxu 8 qonşu əlavə edir → 8N + 1 yer bəsdir.
+// Bərabər f-lərin sırası yolu (və simulyasiya hash-ini) dəyişir: müqayisələrə (<=, <) toxunma.
+const hI = new Int32Array(N * 8 + 8),
+  hF = new Float64Array(N * 8 + 8);
+let hn = 0;
 function hpush(i, f) {
-  hI.push(i);
-  hF.push(f);
-  let k = hI.length - 1;
+  let k = hn++;
   while (k > 0) {
     const p = (k - 1) >> 1;
-    if (hF[p] <= hF[k]) break;
-    [hI[p], hI[k]] = [hI[k], hI[p]];
-    [hF[p], hF[k]] = [hF[k], hF[p]];
+    if (hF[p] <= f) break;
+    hI[k] = hI[p];
+    hF[k] = hF[p];
     k = p;
   }
+  hI[k] = i;
+  hF[k] = f;
 }
 function hpop() {
   const top = hI[0],
-    li = hI.pop(),
-    lf = hF.pop();
-  if (hI.length) {
-    hI[0] = li;
-    hF[0] = lf;
-    let k = 0;
-    for (;;) {
-      const l = 2 * k + 1,
-        r = l + 1;
-      let m = k;
-      if (l < hI.length && hF[l] < hF[m]) m = l;
-      if (r < hI.length && hF[r] < hF[m]) m = r;
-      if (m === k) break;
-      [hI[m], hI[k]] = [hI[k], hI[m]];
-      [hF[m], hF[k]] = [hF[k], hF[m]];
-      k = m;
+    li = hI[--hn],
+    lf = hF[hn];
+  let k = 0;
+  for (;;) {
+    const l = 2 * k + 1,
+      r = l + 1;
+    let m = k,
+      mf = lf;
+    if (l < hn && hF[l] < mf) {
+      m = l;
+      mf = hF[l];
     }
+    if (r < hn && hF[r] < mf) m = r;
+    if (m === k) break;
+    hI[k] = hI[m];
+    hF[k] = hF[m];
+    k = m;
   }
+  hI[k] = li;
+  hF[k] = lf;
   return top;
 }
-const DIRS = [
-  [1, 0, 1],
-  [-1, 0, 1],
-  [0, 1, 1],
-  [0, -1, 1],
-  [1, 1, 1.414],
-  [1, -1, 1.414],
-  [-1, 1, 1.414],
-  [-1, -1, 1.414]
-];
+const DX = [1, -1, 0, 0, 1, 1, -1, -1],
+  DY = [0, 0, 1, -1, 1, -1, 1, -1],
+  DC = [1, 1, 1, 1, 1.414, 1.414, 1.414, 1.414];
+// Bir axtarış ərzində xananın keçilməsi dəyişmir: pass() hər xana üçün bir dəfə soruşulur.
+const okG = new Uint32Array(N),
+  okV = new Uint8Array(N);
+function open(x, y) {
+  if (x < 0 || y < 0 || x >= MW || y >= MH) return false;
+  const i = y * MW + x;
+  if (okG[i] !== gen) {
+    okG[i] = gen;
+    okV[i] = pass(x, y) ? 1 : 0;
+  }
+  return okV[i] === 1;
+}
 function astar(sx, sy, gx, gy) {
   sx = Math.max(0, Math.min(MW - 1, sx));
   sy = Math.max(0, Math.min(MH - 1, sy));
@@ -72,8 +82,7 @@ function astar(sx, sy, gx, gy) {
     goal = I(gx, gy);
   if (s === goal) return [];
   gen++;
-  hI.length = 0;
-  hF.length = 0;
+  hn = 0;
   const h = (x, y) => {
     const dx = Math.abs(x - gx),
       dy = Math.abs(y - gy);
@@ -87,7 +96,7 @@ function astar(sx, sy, gx, gy) {
     bh = h(sx, sy),
     it = 0,
     found = false;
-  while (hI.length && it++ < 6000) {
+  while (hn && it++ < 6000) {
     const c = hpop();
     if (c === goal) {
       found = true;
@@ -102,14 +111,14 @@ function astar(sx, sy, gx, gy) {
       bh = hc;
       best = c;
     }
-    for (const [dx, dy, cost] of DIRS) {
-      const nx = cx + dx,
-        ny = cy + dy;
-      if (!pass(nx, ny)) continue;
-      if (dx && dy && (!pass(cx + dx, cy) || !pass(cx, cy + dy))) continue;
+    for (let k = 0; k < 8; k++) {
+      const nx = cx + DX[k],
+        ny = cy + DY[k];
+      if (!open(nx, ny)) continue;
+      if (k > 3 && (!open(nx, cy) || !open(cx, ny))) continue; // çəpinə: küncdən keçmə
       const n = I(nx, ny);
       if (cls[n] === gen) continue;
-      const ng = gS[c] + cost;
+      const ng = gS[c] + DC[k];
       if (stp[n] !== gen || ng < gS[n]) {
         stp[n] = gen;
         gS[n] = ng;

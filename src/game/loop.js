@@ -51,6 +51,7 @@ import { drawUnit, render, renderMini, updFx } from './draw.js';
 import { DESC, buildUI, drawIcon, onBtn, placeCtx, refreshUI, toast } from './ui.js';
 import { initGroups, renderGroups, resetGroups } from './groups.js';
 import { center, clampCam, click, g } from './input.js';
+import { radial, stamp } from './glow.js';
 import { MUS, OPT, ac, audioInit, musG, nb, sfx, sfxG, voG } from './audio.js';
 
 import {
@@ -612,10 +613,14 @@ $('cine').addEventListener('click', endCine);
 initGroups();
 export function drawWeather(t) {
   if (S.WX.night) {
+    // Qaranlıq qatında yalnız yumşaq keçidlər var: yarım ölçüdə çəkilib böyüdüləndə fərq görünmür, iş 4 dəfə azdır.
+    const Q = 0.5,
+      nw = Math.ceil(cv.width * Q),
+      nh = Math.ceil(cv.height * Q);
     if (!S.nightC) S.nightC = document.createElement('canvas');
-    if (S.nightC.width !== cv.width || S.nightC.height !== cv.height) {
-      S.nightC.width = cv.width;
-      S.nightC.height = cv.height;
+    if (S.nightC.width !== nw || S.nightC.height !== nh) {
+      S.nightC.width = nw;
+      S.nightC.height = nh;
     }
     const n = S.nightC.getContext('2d');
     n.setTransform(1, 0, 0, 1, 0, 0);
@@ -625,7 +630,12 @@ export function drawWeather(t) {
     n.fillStyle = `rgba(4,8,26,${S.WX.dark || 0.66})`;
     n.fillRect(0, 0, S.nightC.width, S.nightC.height);
     n.globalCompositeOperation = 'destination-out';
-    const k = S.dpr * cam.z,
+    const light = radial('hole', [
+      [0, 'rgba(0,0,0,1)'],
+      [0.6, 'rgba(0,0,0,.7)'],
+      [1, 'rgba(0,0,0,0)']
+    ]);
+    const k = S.dpr * cam.z * Q,
       hole = (x, y, r) => {
         // Dünyada dairə = ekranda 2:1 ellips
         const sx = (x - y - cam.x) * k,
@@ -633,12 +643,7 @@ export function drawWeather(t) {
           R = r * k * 1.41;
         if (sx < -R || sy < -R || sx > S.nightC.width + R || sy > S.nightC.height + R) return;
         n.setTransform(1, 0, 0, 0.5, sx, sy);
-        const g = n.createRadialGradient(0, 0, 0, 0, 0, R);
-        g.addColorStop(0, 'rgba(0,0,0,1)');
-        g.addColorStop(0.6, 'rgba(0,0,0,.7)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        n.fillStyle = g;
-        n.fillRect(-R, -R, R * 2, R * 2);
+        n.drawImage(light, -R, -R, R * 2, R * 2);
         n.setTransform(1, 0, 0, 1, 0, 0);
       };
     for (const e of S.ents) {
@@ -653,7 +658,11 @@ export function drawWeather(t) {
     // Fənərlərin isti işığı (Bakı limanı): ekran koordinatında, toplama rejimində.
     if (S.LAMPS.length) {
       const k = S.dpr * cam.z,
-        R = 90 * cam.z;
+        R = 90 * cam.z,
+        warm = radial('lamp', [
+          [0, 'rgba(255,196,120,.16)'],
+          [1, 'rgba(255,196,120,0)']
+        ]);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (const [x, y] of S.LAMPS) {
@@ -663,11 +672,7 @@ export function drawWeather(t) {
         if (sx < -R * S.dpr || sy < -R * S.dpr || sx > cv.width + R * S.dpr || sy > cv.height + R * S.dpr)
           continue;
         ctx.setTransform(S.dpr, 0, 0, S.dpr * 0.5, sx, sy); // dairə → 2:1 ellips
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
-        g.addColorStop(0, 'rgba(255,196,120,.16)');
-        g.addColorStop(1, 'rgba(255,196,120,0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(-R, -R, 2 * R, 2 * R);
+        stamp(ctx, warm, 0, 0, R);
       }
       ctx.restore();
     }
@@ -820,11 +825,25 @@ $('bHide').onclick = () => {
 };
 $('pauseScr').addEventListener('click', onScreenBtn);
 $('endScr').addEventListener('click', onScreenBtn);
+/*
+ * Nə vaxt çəkirik: simulyasiya 60 addım/san-dır və aralıq hərəkət hesablanmır, yəni addım olmayan kadr əvvəlkinin
+ * eynisidir (90/120 Hz ekranda hər ikinci-üçüncü kadr). Belə kadr çəkilmir: şəkil eynidir, telefon qızmır.
+ * Kamera tərpənəndə isə hər kadr çəkilir ki, sürüşdürmə ekranın tam tezliyində hamar olsun.
+ * Fasilədə və son ekranda səhnə donur: yalnız kamera, ölçü (S.redraw) dəyişsə yenidən çəkilir.
+ */
+S.redraw = true;
+let rt = 0, // çəkmə vaxtı (dəniz, bayraq, alov): fasilədə dayanır
+  tutDt = 0;
+const seenCam = { x: NaN, y: NaN, z: NaN };
 function loop(now) {
   if (!S.running) return;
   requestAnimationFrame(loop);
-  const dt = Math.min(0.05, (now - S.last) / 1000);
+  // İlk kadrın vaxtı S.last-dan bir az əvvəl ola bilər: mənfi dt olmasın.
+  const dt = Math.max(0, Math.min(0.05, (now - S.last) / 1000)),
+    frozen = S.paused || (S.over && !$('endScr').hidden);
+  let step = false;
   S.last = now;
+  if (!frozen) rt += dt;
   if (S.cine) cineTick(dt);
   else if (!S.paused && !S.over) {
     S.acc += dt;
@@ -832,6 +851,7 @@ function loop(now) {
     while (S.acc >= STEP && n++ < 5) {
       update(STEP);
       S.acc -= STEP;
+      step = true;
     }
     if (n >= 5) S.acc = 0;
   }
@@ -849,9 +869,16 @@ function loop(now) {
     if (S.mouseAt.y > S.VH - m) cam.y += sp;
   }
   clampCam();
-  render(now / 1000);
-  placeCtx();
-  if (TUT) tutTick(dt);
+  tutDt += dt;
+  const live = !frozen && (S.cine || S.over); // simulyasiya dayanıb, amma səhnə hələ canlıdır
+  if (step || live || S.redraw || cam.x !== seenCam.x || cam.y !== seenCam.y || cam.z !== seenCam.z) {
+    S.redraw = false;
+    Object.assign(seenCam, { x: cam.x, y: cam.y, z: cam.z });
+    render(rt);
+    placeCtx();
+    if (TUT) tutTick(tutDt);
+    tutDt = 0;
+  }
   S.uiT -= dt;
   if (S.uiT <= 0) {
     S.uiT = 0.1;
@@ -871,6 +898,7 @@ function resize() {
   S.VH = Math.max(1, r.height);
   cv.width = Math.round(S.VW * S.dpr);
   cv.height = Math.round(S.VH * S.dpr);
+  S.redraw = true; // ölçü dəyişəndə kanvas silinir
   clampCam();
 }
 const ro = new ResizeObserver(() => {
@@ -1044,6 +1072,7 @@ export function begin(M, custom, mapId) {
   else center((S.PB[0] + 2) * T, (S.PB[1] + 2) * T);
   const was = S.running;
   S.running = true;
+  S.redraw = true;
   S.last = performance.now();
   S.acc = 0;
   if (!was) requestAnimationFrame(loop);

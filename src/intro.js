@@ -1,6 +1,9 @@
+import { fpsGate } from './fps.js';
+
 window.Intro = (() => {
-  const cv = document.getElementById('introCv'),
-    ctx = cv.getContext('2d');
+  const cv = document.getElementById('introCv');
+  // Kadr həmişə tam örtülür: alfasız kanvas ekrana ucuz çıxır. ctx müvəqqəti olaraq qat kanvasına keçir (layer).
+  let ctx = cv.getContext('2d', { alpha: false });
   const capEl = document.getElementById('cap'),
     titleEl = document.getElementById('titleCard'),
     skipEl = document.getElementById('skipBtn'),
@@ -116,19 +119,53 @@ window.Intro = (() => {
     for (const b of list) {
       const X = px(b.x);
       if (X > W || X + b.w * u < 0) continue;
-      const cols = Math.floor(b.w / 1.1),
-        rows = Math.floor(b.h / 1.5);
-      for (let i = 0; i < cols; i++)
-        for (let j = 0; j < rows; j++) {
-          const h = hash(b.s, i, j);
-          if (h < 0.55) continue;
-          ctx.fillStyle =
-            war && h > 0.9
-              ? `rgba(255,90,50,${a * (0.5 + 0.5 * Math.sin(t * 9 + h * 40))})`
-              : `rgba(255,212,140,${a * (0.55 + h * 0.4)})`;
-          ctx.fillRect(px(b.x + 0.35 + i * 1.1), py(70 - b.h + 0.6 + j * 1.5), 0.45 * u, 0.6 * u);
-        }
+      // Hansı pəncərənin yandığı dəyişmir: bir dəfə hesablanır.
+      if (!b.lit) {
+        b.lit = [];
+        const cols = Math.floor(b.w / 1.1),
+          rows = Math.floor(b.h / 1.5);
+        for (let i = 0; i < cols; i++)
+          for (let j = 0; j < rows; j++) {
+            const h = hash(b.s, i, j);
+            if (h >= 0.55) b.lit.push([i, j, h]);
+          }
+      }
+      for (const [i, j, h] of b.lit) {
+        ctx.fillStyle =
+          war && h > 0.9
+            ? `rgba(255,90,50,${a * (0.5 + 0.5 * Math.sin(t * 9 + h * 40))})`
+            : `rgba(255,212,140,${a * (0.55 + h * 0.4)})`;
+        ctx.fillRect(px(b.x + 0.35 + i * 1.1), py(70 - b.h + 0.6 + j * 1.5), 0.45 * u, 0.6 * u);
+      }
     }
+  }
+
+  /**
+   * Başlanğıc ekranında gecədir və kamera yalnız yüngül yellənir: şəhər siluetləri və fənərlər dəyişmir.
+   * Ona görə hər qat (y0..y1 hündürlüyü) bir dəfə ayrıca kanvasa çəkilir, sonra yalnız sürüşdürülür.
+   * Kinoda (rənglər hər kadr dəyişir) qatlar birbaşa çəkilir.
+   */
+  const layers = {};
+  function layer(key, y0, y1, draw) {
+    if (mode !== 'idle') return draw();
+    let L = layers[key];
+    if (!L || L.u !== u || L.dpr !== dpr || L.H !== H || OFF < L.x0 || OFF + Wu > L.x0 + L.w) {
+      const pad = 9,
+        w = Wu + pad * 2,
+        x0 = OFF - pad,
+        top = Math.floor(py(y0) * dpr); // tam piksel: şaquli istiqamətdə itilik itmir
+      L = layers[key] = { u, dpr, H, x0, w, top, cv: document.createElement('canvas') };
+      L.cv.width = Math.ceil(w * u * dpr);
+      L.cv.height = Math.ceil(py(y1) * dpr) - top;
+      const keep = [ctx, OFF, W];
+      ctx = L.cv.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, -top);
+      OFF = x0;
+      W = w * u;
+      draw();
+      [ctx, OFF, W] = keep;
+    }
+    ctx.drawImage(L.cv, px(L.x0), L.top / dpr, L.cv.width / dpr, L.cv.height / dpr);
   }
 
   function flamePath(x, b, w, h) {
@@ -328,6 +365,7 @@ window.Intro = (() => {
     ctx.fillStyle = rgb(mixc(sil, [150, 130, 100], 0.25));
     ctx.fillRect(px(-60), py(69.2), 312 * u, 1.3 * u);
     for (let x = -58; x < 250; x += 5) {
+      if (px(x + 2) < 0 || px(x - 2) > W) continue; // ekrandan kənar fənər
       ctx.fillStyle = rgb(sil);
       ctx.fillRect(px(x), py(69.3), 0.18 * u, -2.6 * u);
       if (night > 0.15 || war) {
@@ -361,6 +399,7 @@ window.Intro = (() => {
     }
   }
   function platform(x, t, sil, night) {
+    if (px(x + 11) < 0 || px(x - 5) > W) return;
     ctx.strokeStyle = rgb(sil);
     ctx.fillStyle = rgb(sil);
     ctx.lineWidth = Math.max(1, 0.22 * u);
@@ -405,6 +444,7 @@ window.Intro = (() => {
     }
   }
   function turbine(x, t, i, sil) {
+    if (px(x + 5) < 0 || px(x - 5) > W) return;
     ctx.strokeStyle = rgb(sil);
     ctx.lineWidth = Math.max(1, 0.32 * u);
     ctx.beginPath();
@@ -484,23 +524,27 @@ window.Intro = (() => {
     ctx.lineTo(px(300), hy);
     ctx.fill();
     OFF = c * 0.55;
-    ctx.fillStyle = rgb(farC);
-    for (const b of farB) {
-      const X = px(b.x);
-      if (X > W || X + b.w * u < 0) continue;
-      ctx.fillRect(X, py(70 - b.h - 2), b.w * u, (b.h + 2) * u);
-    }
-    windows(farB, night * 0.5, war, t);
+    layer('far', 48, 71, () => {
+      ctx.fillStyle = rgb(farC);
+      for (const b of farB) {
+        const X = px(b.x);
+        if (X > W || X + b.w * u < 0) continue;
+        ctx.fillRect(X, py(70 - b.h - 2), b.w * u, (b.h + 2) * u);
+      }
+      windows(farB, night * 0.5, war, t);
+    });
     OFF = c * 0.6;
-    ctx.fillStyle = rgb(sil);
-    for (const b of nearB) {
-      const X = px(b.x);
-      if (X > W || X + b.w * u < 0) continue;
-      ctx.fillRect(X, py(70 - b.h), b.w * u, b.h * u);
-    }
-    windows(nearB, night, war, t);
+    layer('near', 56, 71, () => {
+      ctx.fillStyle = rgb(sil);
+      for (const b of nearB) {
+        const X = px(b.x);
+        if (X > W || X + b.w * u < 0) continue;
+        ctx.fillRect(X, py(70 - b.h), b.w * u, b.h * u);
+      }
+      windows(nearB, night, war, t);
+    });
     landmarks(night, war, t, sil, hor);
-    boulevard(night, war, sil);
+    layer('boul', 62, 72, () => boulevard(night, war, sil));
     const sy0 = py(70.4);
     g = ctx.createLinearGradient(0, sy0, 0, H);
     g.addColorStop(0, rgb(mixc(hor, [10, 20, 40], 0.45)));
@@ -814,18 +858,22 @@ window.Intro = (() => {
       ctx.fillRect(x + Math.sin(t + i) * 8, y, 2, 2);
     }
   }
+  let vig = null; // ölçü dəyişənə qədər eyni keçid
   function vignette() {
-    const g = ctx.createRadialGradient(
-      W / 2,
-      H / 2,
-      Math.min(W, H) * 0.35,
-      W / 2,
-      H / 2,
-      Math.max(W, H) * 0.75
-    );
-    g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(1, 'rgba(0,0,0,.55)');
-    ctx.fillStyle = g;
+    if (!vig || vig.W !== W || vig.H !== H) {
+      const g = ctx.createRadialGradient(
+        W / 2,
+        H / 2,
+        Math.min(W, H) * 0.35,
+        W / 2,
+        H / 2,
+        Math.max(W, H) * 0.75
+      );
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(1, 'rgba(0,0,0,.55)');
+      vig = { W, H, g };
+    }
+    ctx.fillStyle = vig.g;
     ctx.fillRect(0, 0, W, H);
   }
 
@@ -1018,8 +1066,15 @@ window.Intro = (() => {
       capEl.classList.add('on');
     } else capEl.classList.remove('on');
   }
+  const due = fpsGate();
+  let covered = false; // üstündə tam örtən ekran (anqar, kampaniya) var
   function frame(now) {
+    if (covered && mode === 'idle') {
+      raf = 0;
+      return;
+    }
     raf = requestAnimationFrame(frame);
+    if (!due(now)) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (mode === 'idle') {
       const t = now / 1000;
@@ -1064,7 +1119,12 @@ window.Intro = (() => {
       skipEl.hidden = true;
       setCap('');
       titleEl.classList.remove('on');
-      if (!raf) raf = requestAnimationFrame(frame);
+      if (!raf && !covered) raf = requestAnimationFrame(frame);
+    },
+    /** Fon başqa ekranın altında qalanda çəkmə dayanır (görünmür, amma telefonu qızdırırdı). */
+    cover(on) {
+      covered = on;
+      if (!on && !raf && !root.hidden) raf = requestAnimationFrame(frame);
     },
     play(cb) {
       onDone = cb;

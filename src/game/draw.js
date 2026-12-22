@@ -7,6 +7,7 @@ import { drawPts } from './points.js';
 import { canPlaceHere } from './production.js';
 import { seen } from './vision.js';
 import { drawBuildingSprite, drawFlame, drawProp, drawUnitSprite } from './sprites.js';
+import { baked, radial, stamp } from './glow.js';
 import { OPT } from './audio.js';
 import { skinOf } from './data/skins.js';
 import { drawWeather } from './loop.js';
@@ -876,12 +877,17 @@ export function drawUnit(c, u, t) {
   c.restore();
 }
 // soft: yatağın modeli varsa ləkə yalnız neftə hopmuş torpaq kimi zəif çəkilir (tükəndikcə kiçilir).
+/** Neft ləkəsi: forması yalnız bucaqdan (7 variant) asılıdır, ölçüsü ehtiyata görə miqyaslanır. */
+const RES_R = 56; // hazır şəkildəki radius (kanvas 160)
 function drawRes(c, i, soft = false) {
   const x = (i % MW) * T + 16 + ((i * 73) % 9) - 4,
     y = ((i / MW) | 0) * T + 16 + ((i * 37) % 9) - 4,
-    f = res[i] / res0[i],
-    rad = 8 + 14 * Math.sqrt(f),
-    a = (i % 7) * 0.4;
+    rad = 8 + 14 * Math.sqrt(res[i] / res0[i]),
+    v = i % 7;
+  const img = baked(`res${v}${soft ? 's' : ''}`, 160, (g, m) => paintRes(g, m, m, RES_R, v * 0.4, soft));
+  stamp(c, img, x, y, (rad / RES_R) * 80);
+}
+function paintRes(c, x, y, rad, a, soft) {
   // Yumşaq kənarlı ləkə: qonşu xanalarınkı bir-birinə qarışıb vahid neft gölməçəsi olur.
   const st = c.createRadialGradient(x, y, rad * 0.2, x, y, rad * 1.35);
   st.addColorStop(0, soft ? 'rgba(30,24,18,.38)' : 'rgba(18,15,16,.92)');
@@ -909,15 +915,12 @@ function drawFx(c, upright = false) {
     const k = f.l / f.m;
     switch (f.k) {
       case 'fl': {
-        const r = f.s * (1.2 - k * 0.6),
-          g = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
-        g.addColorStop(0, `rgba(255,250,210,${k})`);
-        g.addColorStop(0.4, `rgba(255,160,50,${k * 0.8})`);
-        g.addColorStop(1, 'rgba(200,50,10,0)');
-        c.fillStyle = g;
-        c.beginPath();
-        c.arc(f.x, f.y, r, 0, 7);
-        c.fill();
+        const flash = radial('flash', [
+          [0, 'rgba(255,250,210,1)'],
+          [0.4, 'rgba(255,160,50,.8)'],
+          [1, 'rgba(200,50,10,0)']
+        ]);
+        stamp(c, flash, f.x, f.y, f.s * (1.2 - k * 0.6), k);
         break;
       }
       case 'fi':
@@ -942,15 +945,12 @@ function drawFx(c, upright = false) {
         break;
       case 'gl': {
         // Görünüşün partlayış parıltısı: genişlənib sönən rəngli işıq.
-        const r = f.s * (1.6 - k * 0.8),
-          gr = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
-        gr.addColorStop(0, rgba(f.c, 0.85 * k));
-        gr.addColorStop(0.45, rgba(f.c, 0.35 * k));
-        gr.addColorStop(1, rgba(f.c, 0));
-        c.fillStyle = gr;
-        c.beginPath();
-        c.arc(f.x, f.y, r, 0, 7);
-        c.fill();
+        const shine = radial('gl' + f.c, [
+          [0, rgba(f.c, 0.85)],
+          [0.45, rgba(f.c, 0.35)],
+          [1, rgba(f.c, 0)]
+        ]);
+        stamp(c, shine, f.x, f.y, f.s * (1.6 - k * 0.8), k);
         break;
       }
       case 'mz':
@@ -1075,17 +1075,27 @@ function drawSea(t, x0, y0, x1, y1) {
 }
 /**
  * Atış məsafəsi: yerdə yumşaq sahə (mərkəzdən kənara qalınlaşır) və nazik kənar xətti. Dünya koordinatında
- * çəkilir, izometrik matrislə 2:1 ellips olur. R — mərkəzdən (bölmə/bina ölçüsü ilə, edgeDist-ə uyğun).
+ * çəkilir, izometrik matrislə 2:1 ellips olur. list = [[x, y, R], ...]; R — mərkəzdən (bölmə/bina ölçüsü ilə, edgeDist-ə uyğun).
  */
-function drawRange(x, y, R, k = 1) {
-  const g = ctx.createRadialGradient(x, y, R * 0.55, x, y, R);
-  g.addColorStop(0, 'rgba(120,255,190,0)');
-  g.addColorStop(0.85, `rgba(120,255,190,${0.1 * k})`);
-  g.addColorStop(1, `rgba(120,255,190,${0.16 * k})`);
-  ctx.fillStyle = g;
+function drawRanges(list, k = 1) {
+  if (!list.length) return;
+  const area = baked('range', 512, (c, m) => {
+    const g = c.createRadialGradient(m, m, (m - 1) * 0.55, m, m, m - 1);
+    g.addColorStop(0, 'rgba(120,255,190,0)');
+    g.addColorStop(0.85, 'rgba(120,255,190,.1)');
+    g.addColorStop(1, 'rgba(120,255,190,.16)');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(m, m, m - 1, 0, Math.PI * 2);
+    c.fill();
+  });
+  // Əvvəl bütün sahələr, sonra bütün kənar xətləri bir stroke ilə: bütün ordu seçiləndə növbə ilə çəkmək bahadır.
+  for (const [x, y, R] of list) stamp(ctx, area, x, y, (R * 256) / 255, k);
   ctx.beginPath();
-  ctx.arc(x, y, R, 0, Math.PI * 2);
-  ctx.fill();
+  for (const [x, y, R] of list) {
+    ctx.moveTo(x + R, y);
+    ctx.arc(x, y, R, 0, Math.PI * 2);
+  }
   ctx.strokeStyle = `rgba(150,255,205,${0.42 * k})`;
   ctx.lineWidth = 1.2;
   ctx.stroke();
@@ -1106,14 +1116,11 @@ export function render(t) {
   if (x1 > x0 && y1 > y0) ctx.drawImage(S.terrC, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
   const inV = (x, y, m) => inView(x, y, m);
   drawSea(t, x0, y0, x1, y1);
-  for (const s of S.scorch)
-    if (inV(s.x, s.y, s.r)) {
-      const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r);
-      g.addColorStop(0, 'rgba(18,12,8,.55)');
-      g.addColorStop(1, 'rgba(18,12,8,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2);
-    }
+  const burnt = radial('scorch', [
+    [0, 'rgba(18,12,8,.55)'],
+    [1, 'rgba(18,12,8,0)']
+  ]);
+  for (const s of S.scorch) if (inV(s.x, s.y, s.r)) stamp(ctx, burnt, s.x, s.y, s.r);
   for (const i of S.resTiles)
     if (res[i] && expl[i]) {
       const x = (i % MW) * T + 16,
@@ -1129,7 +1136,10 @@ export function render(t) {
   drawPts(ctx, t);
   // Seçilmiş öz bölmələrin və müdafiə binalarının atış məsafəsi (çox seçiləndə solğun: üst-üstə düşür).
   const ranged = S.sel.filter(e => e.team === 0 && !e.dead && rangeR(e));
-  for (const e of ranged) drawRange(e.x, e.y, rangeR(e), ranged.length > 6 ? 0.45 : 1);
+  drawRanges(
+    ranged.map(e => [e.x, e.y, rangeR(e)]),
+    ranged.length > 6 ? 0.45 : 1
+  );
   const selSet = new Set(S.sel);
   // Dərinlik: izometrikdə arxada olan (x + y kiçik) əvvəl çəkilir.
   const depth = e => e.x + e.y;
@@ -1251,7 +1261,7 @@ export function render(t) {
       bt: 1
     };
     ctx.globalAlpha = 1;
-    if (d.range) drawRange((tx + d.w / 2) * T, (ty + d.h / 2) * T, rangeR(ghost));
+    if (d.range) drawRanges([[(tx + d.w / 2) * T, (ty + d.h / 2) * T, rangeR(ghost)]]);
     ctx.globalAlpha = 0.55;
     if (!drawBuildingSprite(ctx, ghost, t)) drawBuilding(ctx, ghost, t);
     ctx.globalAlpha = 1;

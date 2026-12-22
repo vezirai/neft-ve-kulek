@@ -152,7 +152,12 @@ npm run apk       # Android debug APK (Capacitor); -- --install: USB ilə qoşul
   bölmənin ikonu, say, ümumi can). Toxun — seç, iki dəfə — kamera, basıb saxla — indiki seçimlə yenilə (seçim yoxdursa
   sil), "+ Qrup" — seçilmişlərdən yarat; klaviatura 1..5 / Ctrl+1..5. `S.groups` yalnız UI-dır (hash-ə düşmür).
   **Atəş məsafəsi**: seçilmiş öz bölmə/binanın ətrafında yumşaq yaşıl dairə, müdafiə binası yerləşdiriləndə də
-  (`draw.js` → `drawRange`). Hər ikisi döyüş təlimində və yükləmə məsləhətlərindədir; nişan/bayraq qaydası anqar brifinqində.
+  (`draw.js` → `drawRanges`). Hər ikisi döyüş təlimində və yükləmə məsləhətlərindədir; nişan/bayraq qaydası anqar brifinqində.
+- **Telefonun yükü** (görünüş dəyişmədən; ölçü: boş yerə çəkilən kadr = istilik): döyüş yalnız simulyasiya addımı olanda,
+  kamera tərpənəndə və ya `S.redraw` olanda çəkilir (`loop.js`); fasilədə və son ekranda donur. Kanvası silən və ya
+  simulyasiyadan kənar şəkli dəyişən kod `S.redraw = true` qoymalıdır. Başlanğıc səhnəsi (`Intro`) üstünü örtən ekranda
+  dayanır (`Intro.cover`, siyahı `app.js`-də: yeni tam ekran əlavə olunsa, ora yaz). Hər kadrda `createRadialGradient`
+  yaratma: `src/game/glow.js` (`radial`, `baked`, `stamp`). Bəzək animasiyaları `src/fps.js` → `fpsGate` (60).
 - **Valyutalar** (`meta.js`): qızıl (gündəlik), **Şərəf nişanı** (yalnız oynayaraq: qələbə, rütbə, kampaniya;
   Komandir sandığı alınır), **Almaz** (dəyərli: indi rütbə və kampaniyadan, gələcəkdə həqiqi pulla; Əfsanəvi sandıq
   və Paketlər). İkonlar `index.html`-də rəngli simvollardır (`#cur-gold`, `#cur-honor`, `#cur-gem`). Döyüşün içindəki

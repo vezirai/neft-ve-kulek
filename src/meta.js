@@ -1,4 +1,5 @@
 /* Neft və Külək: anqar, qoşunlar, sandıqlar, mağaza, mükafatlar */
+import { fpsGate } from './fps.js';
 import chestWood from './assets/ui/chests/wood.webp';
 // Kolleksiya nişanları və profil çərçivələri (Codex, models/customization → src/assets/ui/skins).
 const SKIMG = import.meta.glob('./assets/ui/skins/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -1003,9 +1004,14 @@ window.Meta = (() => {
     let last = performance.now();
     const W = cv.width;
     let H = cv.height;
+    const due = fpsGate();
     const frame = now => {
       if (!d.isConnected) {
         if (v3) v3.dispose();
+        return;
+      }
+      if (!due(now)) {
+        requestAnimationFrame(frame);
         return;
       }
       const dt = Math.min(0.05, (now - last) / 1000);
