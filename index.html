@@ -287,9 +287,14 @@
               ><small>SƏNİN TƏRƏFİN</small><b class="faction-name">YAŞIL CƏBHƏ</b><em>Tərəfi dəyiş</em></span
             ><span class="chevrons">⌃<br />⌄</span>
           </button>
-          <button id="bSk" class="primary battle-cta" type="button">
-            <span>DÖYÜŞƏ BAŞLA</span><small>Süni intellektə qarşı</small><svg><use href="#i-target" /></svg>
-          </button>
+          <div class="cta-col">
+            <button id="bFr" class="friend-cta panel" type="button" hidden>
+              <svg><use href="#i-army" /></svg><span>DOSTLA OYNA</span><small>Onlayn · 1-ə 1</small>
+            </button>
+            <button id="bSk" class="primary battle-cta" type="button">
+              <span>DÖYÜŞƏ BAŞLA</span><small>Süni intellektə qarşı</small><svg><use href="#i-target" /></svg>
+            </button>
+          </div>
         </div>
       </div>
       <footer class="lobby-footer">
@@ -459,6 +464,65 @@
           <div class="maps" id="skMaps" role="radiogroup" aria-label="Xəritə"></div>
         </div>
         <button class="pri bigbtn" id="bStart">Döyüşə başla</button>
+      </div>
+    </section>
+
+    <section id="frScr" class="screen sub2" hidden>
+      <div class="pnl">
+        <header class="phead">
+          <button class="back" id="frBack">‹ Geri</button>
+          <h2>Dostla oyna</h2>
+          <span id="frNet" aria-live="polite"></span>
+        </header>
+        <div id="frHome">
+          <div class="frbox">
+            <p class="olbl">Yeni otaq</p>
+            <p class="note2">Otaq yarat və kodu dostuna göndər.</p>
+            <button class="pri" id="frNew" type="button">Otaq yarat</button>
+          </div>
+          <div class="frbox">
+            <label class="olbl" for="frCode">Dostunun otağı</label>
+            <p class="note2">Dostundan aldığın 6 rəqəmli kodu yaz.</p>
+            <div class="frjoin">
+              <input id="frCode" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="000 000" />
+              <button class="pri" id="frJoin" type="button">Qoşul</button>
+            </div>
+          </div>
+          <p class="note2 frnote">
+            Dostluq döyüşündə hər iki tərəfin bütün bölmələri açıqdır və səviyyələri bərabərdir. Mükafat və
+            kubok verilmir.
+          </p>
+        </div>
+        <div id="frRoom" hidden>
+          <div class="frtop">
+            <div class="frcode">
+              <p class="olbl">Otağın kodu</p>
+              <b id="frCodeB"></b>
+              <button class="sec" id="frShare" type="button">Dəvət göndər</button>
+            </div>
+            <div class="frpl" id="frMeC"><small>Sən</small><b id="frMe"></b><em id="frMeS"></em></div>
+            <span class="frvs">VS</span>
+            <div class="frpl" id="frFoeC"><small>Rəqib</small><b id="frFoe"></b><em id="frFoeS"></em></div>
+          </div>
+          <div class="frset">
+            <p class="olbl">Sənin tərəfin</p>
+            <div class="seg" id="frFacs">
+              <button type="button" data-f="0">Yaşıl Cəbhə</button
+              ><button type="button" data-f="1">Dəmir Birlik</button>
+            </div>
+          </div>
+          <div class="modes">
+            <p class="olbl">Rejim</p>
+            <div class="seg" id="frModes" role="radiogroup" aria-label="Rejim"></div>
+            <p class="note2" id="frModeD"></p>
+          </div>
+          <div>
+            <p class="olbl">Xəritə</p>
+            <div class="maps" id="frMaps" role="radiogroup" aria-label="Xəritə"></div>
+          </div>
+          <button class="pri bigbtn" id="frGo" type="button">Döyüşə başla</button>
+        </div>
+        <p id="frMsg" class="note2" role="status"></p>
       </div>
     </section>
 
@@ -641,6 +705,7 @@
           ><canvas id="mini" width="192" height="144" aria-label="Xəritə"></canvas>
         </div>
         <div id="groups" aria-label="Ordu qrupları" hidden></div>
+        <div id="netBar" class="glass" role="status" hidden></div>
         <div id="toasts"></div>
         <div id="score" class="glass" hidden>
           <b class="sa" id="scA">0</b>

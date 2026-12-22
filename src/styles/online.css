@@ -1,0 +1,279 @@
+/* "Dostla oyna": anqardakı düymə, otaq ekranı, döyüşdəki vəziyyət zolağı. */
+
+/* ---------- anqar ---------- */
+#menuScr .cta-col {
+  display: grid;
+  gap: 8px;
+  align-self: end;
+}
+#menuScr .friend-cta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 16px;
+  text-align: left;
+  border-left: 3px solid var(--accent);
+  color: var(--ink, #eeeade);
+}
+#menuScr .friend-cta[hidden] {
+  display: none;
+}
+#menuScr .friend-cta svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--accent);
+}
+#menuScr .friend-cta span {
+  font: 700 20px/1 var(--heading);
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+#menuScr .friend-cta small {
+  margin-left: auto;
+  font: 400 12px var(--body);
+  color: #9eada8;
+  white-space: nowrap;
+}
+
+/* "Seçilmiş qoşun" yazısı düymənin altında qalmasın. */
+@media (min-width: 701px) and (min-height: 451px) {
+  #menuScr.has-fr .vehicle-marker {
+    bottom: calc(27% + 56px);
+  }
+}
+
+/* ---------- otaq ---------- */
+#frNet {
+  margin-left: auto;
+  font: 700 13px var(--cx-head);
+  letter-spacing: 0.6px;
+  color: var(--gold);
+}
+#frNet.ok {
+  color: #63c8b2;
+}
+#frHome {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+#frHome[hidden],
+#frRoom[hidden] {
+  display: none;
+}
+.frbox {
+  display: grid;
+  align-content: space-between;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: #0c171b99;
+}
+.frbox p {
+  margin: 0;
+}
+.frbox .pri {
+  min-height: 48px;
+}
+.frjoin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+#frCode {
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: #0c171bcc;
+  color: #fff;
+  font: 700 24px var(--cx-head);
+  letter-spacing: 4px;
+  text-align: center;
+}
+#frCode::placeholder {
+  color: #5d6f6d;
+}
+.frnote {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+#frMsg {
+  margin: 0;
+  min-height: 1.3em;
+  color: #ffcf7a;
+}
+#frRoom {
+  display: grid;
+  gap: 14px;
+}
+.frtop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+}
+.frcode {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 2px 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--gold);
+  background: #1d1a1099;
+}
+.frcode .olbl {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.frcode b {
+  font: 700 34px/1.1 var(--cx-head);
+  letter-spacing: 3px;
+  color: var(--gold);
+  white-space: nowrap;
+  user-select: all;
+}
+.frcode .sec {
+  min-height: 42px;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+.frpl {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid #63c8b2;
+  background: #0c171b99;
+}
+.frpl[data-fac='1'] {
+  border-left-color: #d2734f;
+}
+.frpl.off {
+  border-left-color: #4b5a5a;
+}
+.frpl small,
+.frpl em {
+  font: 400 12px var(--cx-body, 'Nunito Sans', sans-serif);
+  color: #9eada8;
+}
+.frpl b {
+  overflow: hidden;
+  font: 700 20px/1.15 var(--cx-head);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.frpl.off b {
+  color: #9eada8;
+}
+.frvs {
+  align-self: center;
+  font: 700 18px var(--cx-head);
+  color: var(--muted);
+}
+.frset p,
+#frRoom .modes p {
+  margin-top: 0;
+}
+/* Qonaq ayarları görür, amma dəyişmir. */
+#frRoom.guest :is(#frFacs, #frModes, #frMaps) {
+  pointer-events: none;
+}
+#frRoom.guest :is(#frFacs, #frModes) button:not(.on),
+#frRoom.guest #frMaps .mcard:not(.on) {
+  opacity: 0.45;
+}
+#frGo {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  /* Altından keçən xəritə kartları görünməsin. */
+  box-shadow:
+    inset 0 0 0 3px #73521c26,
+    0 -14px 24px #0d1719,
+    0 26px 0 #101c1e;
+}
+#frGo:disabled {
+  border-color: var(--line);
+  background: #26322f;
+  color: #a9b6b1;
+  filter: none;
+  opacity: 1;
+}
+
+@media (max-height: 520px) {
+  #menuScr .friend-cta {
+    min-height: 40px;
+    padding: 0 12px;
+  }
+  #menuScr .friend-cta span {
+    font-size: 18px;
+  }
+  #menuScr .friend-cta small {
+    font-size: 10px;
+  }
+  .frbox {
+    gap: 6px;
+    padding: 10px 12px;
+  }
+  .frbox .pri,
+  #frCode {
+    min-height: 42px;
+    height: 42px;
+  }
+  #frRoom {
+    gap: 8px;
+  }
+  .frtop {
+    gap: 8px;
+  }
+  .frcode,
+  .frpl {
+    padding: 6px 10px;
+  }
+  .frcode b {
+    font-size: 26px;
+  }
+  .frcode .sec {
+    min-height: 36px;
+  }
+  .frpl b {
+    font-size: 17px;
+  }
+}
+@media (max-width: 700px) {
+  #frHome {
+    grid-template-columns: 1fr;
+  }
+  .frtop {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .frcode {
+    grid-column: 1 / -1;
+  }
+  #menuScr .friend-cta small {
+    display: none;
+  }
+}
+
+/* ---------- döyüş ---------- */
+#netBar {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 58px);
+  left: 50%;
+  z-index: 7;
+  padding: 8px 16px;
+  transform: translateX(-50%);
+  font: 700 15px var(--cx-head);
+  color: #ffcf7a;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#netBar[hidden] {
+  display: none;
+}

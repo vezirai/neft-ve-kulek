@@ -17,7 +17,8 @@ import { small } from './loop.js';
 
 const BTN = () => {
   const L = LIST[S.fac[S.me]];
-  if (!S.SKM || !S.META || !S.META.deck) return L;
+  // Dostluq döyüşündə hər iki tərəfdə bütün bölmələr açıqdır.
+  if (!S.SKM || S.NET || !S.META || !S.META.deck) return L;
   return { b: L.b, u: L.u.filter(k => k === 'harv' || k === 'mcv' || S.META.deck.includes(k)) };
 };
 /**
@@ -26,7 +27,7 @@ const BTN = () => {
  * Başqa binalar üçün lazım olanlara (Kazarma, Texnika zavodu) aid deyil.
  */
 function deckLock(k) {
-  if (!B[k] || !S.SKM || !S.META || !S.META.deck || Object.values(B).some(b => b.req.includes(k)))
+  if (!B[k] || !S.SKM || S.NET || !S.META || !S.META.deck || Object.values(B).some(b => b.req.includes(k)))
     return null;
   const us = LIST[S.fac[S.me]].u.filter(u => U[u].from === k);
   if (!us.length || us.some(u => S.META.deck.includes(u))) return null;
@@ -786,6 +787,7 @@ $('supBtn').addEventListener('click', () => {
   }
 });
 export function toast(m, k = '') {
+  if (S.NET?.fast) return; // döyüşə qayıdanda köhnə xəbərlər göstərilmir
   const box = $('toasts'),
     el = document.createElement('div');
   el.className = 'toast ' + k;

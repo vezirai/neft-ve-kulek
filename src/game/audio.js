@@ -121,7 +121,7 @@ function playBuf(fb, v, world) {
   } catch (e) {}
 }
 export function sfx(k, x, y) {
-  if (!ac || !S.sfxOn) return;
+  if (!ac || !S.sfxOn || S.NET?.fast) return; // fast: onlayn döyüşdə buraxılmış hissə sürətlə keçir
   const now = ac.currentTime,
     lim =
       {

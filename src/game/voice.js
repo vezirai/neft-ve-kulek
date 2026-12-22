@@ -4,6 +4,8 @@
  * Seçilmiş dildə fayl yoxdursa, ingilis versiyası çalınır (siyahı: voice.json, generate.mjs yazır).
  */
 
+import { S } from './state.js';
+
 const BASE = import.meta.env.BASE_URL + 'audio/voice/';
 const FALLBACK = 'en';
 
@@ -131,7 +133,7 @@ export function reset() {
 
 /** Baza kompüterinin elanı. */
 export function say(id) {
-  if (!ac || !RULES[id]) return;
+  if (!ac || !RULES[id] || S.NET?.fast) return;
   const now = ac.currentTime,
     r = RULES[id];
   if (now - (lastSaid.get(id) ?? -99) < r.cd) return;

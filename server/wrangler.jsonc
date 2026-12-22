@@ -1,0 +1,12 @@
+// "Dostla oyna" serveri. Yerli: npm run server (hesab lazım deyil). Dərc: cd server && npx wrangler deploy
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "neft-ve-kulek",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }] },
+  // Pulsuz planda yalnız SQLite yaddaşlı Durable Object var.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
+  "vars": { "ORIGINS": "https://vezirai.github.io,https://localhost" },
+  "observability": { "enabled": true }
+}

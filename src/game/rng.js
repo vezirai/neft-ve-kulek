@@ -14,6 +14,9 @@ export function seed(n) {
   s = n >>> 0 || 1;
 }
 
+/** Generatorun cari vəziyyəti (onlayn döyüşdə müqayisə üçün). */
+export const rngState = () => s;
+
 /** Simulyasiya RNG-si (mulberry32): [0, 1). */
 export function rand() {
   s = (s + 0x6d2b79f5) | 0;

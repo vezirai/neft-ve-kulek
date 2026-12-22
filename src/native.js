@@ -42,6 +42,7 @@ function back() {
     ['campScr', '#cBack'],
     ['edScr', '#edBack'],
     ['skScr', '#skScr [data-back]'],
+    ['frScr', '#frBack'],
     ['setScr', '#setScr [data-back]']
   ];
   for (const [scr, btn] of subs) if (shown(scr) && click(btn)) return;

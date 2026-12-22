@@ -1,20 +1,17 @@
 /* Menyular, kampaniya xəritəsi, parametrlər və xəritə redaktoru */
 import { fpsGate } from './fps.js';
 import { startTour, tourSeen } from './tour.js';
+import { mapCards } from './mapcards.js';
+import { initOnline, leaveOnline } from './online.js';
 
-// Xəritə seçimi şəkilləri: oyunun öz renderi ilə çəkilib (tools/maps/previews.cjs → pack_previews.py).
-const MAP_IMG = Object.fromEntries(
-  Object.entries(import.meta.glob('./assets/maps/*.webp', { eager: true, import: 'default' })).map(
-    ([f, u]) => [f.replace(/^.*\/(.*)\.webp$/, '$1'), u]
-  )
-);
 {
   const $ = id => document.getElementById(id);
   let diff = 1,
     faction = 0,
     mode = localStorage.getItem('neft-mode') || 'pts';
   const show = id => {
-    for (const k of ['titleScr', 'menuScr', 'skScr', 'setScr', 'campScr', 'edScr']) $(k).hidden = k !== id;
+    for (const k of ['titleScr', 'menuScr', 'skScr', 'frScr', 'setScr', 'campScr', 'edScr'])
+      $(k).hidden = k !== id;
   };
   document.querySelectorAll('.fac button').forEach(
     b =>
@@ -62,7 +59,7 @@ const MAP_IMG = Object.fromEntries(
   }
   // Bu ekranlar fonu tam örtür: altındakı başlanğıc səhnəsi görünmür, ona görə çəkilmir.
   {
-    const cover = ['menuScr', 'skScr', 'setScr', 'campScr', 'edScr'].map($),
+    const cover = ['menuScr', 'skScr', 'frScr', 'setScr', 'campScr', 'edScr'].map($),
       sync = () => Intro.cover(cover.some(s => !s.hidden)),
       mo = new MutationObserver(sync);
     for (const s of cover) mo.observe(s, { attributes: true, attributeFilter: ['hidden'] });
@@ -74,7 +71,18 @@ const MAP_IMG = Object.fromEntries(
     Meta.show();
   }
   Meta.init();
+  // Dəvət keçidi ilə gələn və ya yarımçıq döyüşü olan oyunçu birbaşa otağa düşür (online.js).
+  let toRoom = initOnline({
+    show,
+    menu: toMenu,
+    profile: () => ({ name: Meta.save.name, look: { skin: Meta.save.skin, badge: Meta.save.badge } })
+  });
   function toMenu() {
+    if (toRoom) {
+      const go = toRoom;
+      toRoom = null;
+      return go();
+    }
     show('menuScr');
     menuInfo();
     // İlk dəfə: Leytenant Aysel anqarı göstərir, sonunda döyüş təlimini təklif edir (src/tour.js).
@@ -104,29 +112,8 @@ const MAP_IMG = Object.fromEntries(
   };
   let mapSel = 'rand';
   function buildMaps() {
-    const box = $('skMaps');
-    if (box.children.length) return;
-    const L = [{ id: 'rand', n: 'Təsadüfi', d: 'Hər döyüşdə fərqli xəritə.' }, ...Game.MAPS];
-    for (const m of L) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'mcard' + (m.id === mapSel ? ' on' : '');
-      b.dataset.m = m.id;
-      b.setAttribute('role', 'radio');
-      b.innerHTML =
-        (m.id === 'rand'
-          ? '<span class="rnd">?</span>'
-          : '<img alt="" src="' + (MAP_IMG[m.id] || Game.mapPreview(m.id)) + '">') +
-        '<b></b><small></small>' +
-        (m.nav ? '<i>⚓ Dəniz döyüşü</i>' : '');
-      b.querySelector('b').textContent = m.n;
-      b.querySelector('small').textContent = m.d;
-      b.onclick = () => {
-        mapSel = m.id;
-        box.querySelectorAll('.mcard').forEach(x => x.classList.toggle('on', x === b));
-      };
-      box.appendChild(b);
-    }
+    const mark = mapCards($('skMaps'), id => mark((mapSel = id)));
+    mark(mapSel);
   }
   $('bSk').onclick = () => {
     show('skScr');
@@ -751,6 +738,7 @@ const MAP_IMG = Object.fromEntries(
     showCamp(i);
   };
   Game.onExit = () => {
+    leaveOnline();
     Intro.idle();
     toMenu();
   };

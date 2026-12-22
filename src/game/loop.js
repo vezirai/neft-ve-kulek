@@ -4,6 +4,7 @@ import { B, DEF_FIELDS, DIFF, FAC, LIST, SUPT, TUPT, U, UT } from './data/rules.
 import * as Voice from './voice.js';
 import { frand, rand, seed as seedRand } from './rng.js';
 import { IRON, MISSIONS } from './data/campaign.js';
+import { hypot, sin } from './dmath.js';
 import { S } from './state.js';
 import { victoryHTML } from './victory.js';
 import {
@@ -47,6 +48,7 @@ import { boom, hurt, kill, ping } from './combat.js';
 import { nearestOwn, separate, updProj, updTurret, updUnit } from './units.js';
 import { updProd } from './production.js';
 import { issue } from './cmd.js';
+import { Net, simHash } from './net.js';
 import { aiInit, aiTarget, aiThink, deployMCV, fireSuper, sellB, updSpecials } from './ai.js';
 import { computeVis, seen } from './vision.js';
 import { drawUnit, render, renderMini, updFx } from './draw.js';
@@ -107,7 +109,7 @@ function update(dt) {
       updUnit(e, dt);
       if (!e.dead && e.hp < e.maxhp && S.time - (e.hitT ?? -99) > 3)
         for (const h of hqs)
-          if (h.team === e.team && Math.hypot(e.x - h.x, e.y - h.y) < HEAL_R) {
+          if (h.team === e.team && hypot(e.x - h.x, e.y - h.y) < HEAL_R) {
             e.hp = Math.min(e.maxhp, e.hp + e.maxhp * HEAL_RATE * dt);
             if (puff && frand() < 0.25)
               S.fx.push({ k: 'tx', x: e.x, y: e.y - 14, l: 0.7, m: 0.7, s: '+', c: '#6dffa8' });
@@ -133,7 +135,7 @@ function update(dt) {
             o.team !== e.team &&
             o.cat === 'u' &&
             !U[o.type].fly &&
-            Math.hypot(o.x - e.x, o.y - e.y) < 18
+            hypot(o.x - e.x, o.y - e.y) < 18
           ) {
             for (const q of S.ents)
               if (
@@ -141,7 +143,7 @@ function update(dt) {
                 q.team !== e.team &&
                 q.cat === 'u' &&
                 !U[q.type].fly &&
-                Math.hypot(q.x - e.x, q.y - e.y) < 46
+                hypot(q.x - e.x, q.y - e.y) < 46
               )
                 hurt(q, 240, null);
             kill(e);
@@ -310,12 +312,15 @@ const pickMode = m => {
 /** Onlayn döyüşün sonu; winner: 0/1, heç-heçədə -1. Hər iki telefonda eyni addımda çağırılır. */
 export function endNet(winner, why) {
   if (S.over || !S.NET) return;
-  S.NET.finish(winner, why);
+  S.NET.finish(winner);
   endGame(winner === S.me, netReason(winner, why));
 }
-/**
- * draw — onlayn döyüşdə heç kim qalib deyil (S.NET.winner === -1).
- */
+/** Onlayn döyüş nəticəsiz dayandı (server bağlandı, vəziyyət fərqləndi). */
+function abortNet(reason) {
+  if (S.over || !S.NET) return;
+  S.NET.winner = -1;
+  endGame(false, reason);
+}
 export function endGame(win, reason) {
   if (S.over) return;
   const net = S.NET,
@@ -402,7 +407,7 @@ export function endGame(win, reason) {
           : win
             ? 'Qələbə!'
             : draw
-              ? 'Heç-heçə'
+              ? 'Heç kim qalib deyil'
               : 'Məğlubiyyət';
     s.querySelector('.lead, .vlead').textContent = S.MS
       ? win
@@ -609,7 +614,7 @@ function startCine(M) {
 function cineTick(dt) {
   S.cine.t += dt;
   const k = Math.min(1, S.cine.t / (S.cine.dur - 1.5)),
-    e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);
   center(
     S.cine.from.x + (S.cine.to.x - S.cine.from.x) * e,
     S.cine.from.y + (S.cine.to.y - S.cine.from.y) * e
@@ -739,7 +744,7 @@ export function drawWeather(t) {
     ctx.fillStyle = 'rgba(225,190,130,.35)';
     for (let i = 0; i < 120; i++) {
       const x = ((((i * 97.1) % 1) * S.VW * 1.5 + t * (300 + (i % 5) * 60)) % (S.VW * 1.5)) - S.VW * 0.25,
-        y = ((i * 53.7) % 1) * S.VH + Math.sin(t * 2 + i) * 10;
+        y = ((i * 53.7) % 1) * S.VH + sin(t * 2 + i) * 10;
       ctx.fillRect(x, y, 20 + (i % 4) * 12, 1.5);
     }
   }
@@ -1348,6 +1353,7 @@ export const api = {
   startMission,
   startCustom,
   startNet,
+  abortNet,
   onRoom: null,
   genMapData,
   MISSIONS,
@@ -1362,6 +1368,10 @@ export const api = {
     },
 
     sprites: spriteOpts,
+    // Onlayn döyüşün testi (tests/net.mjs)
+    Net,
+    simHash,
+    issue,
     addB,
     spriteStatus,
     addU,

@@ -1,4 +1,6 @@
 /* Oyun məsləhətləri: yükləmə ekranında göstərilir. Hər biri oyunun həqiqi qaydasına əsaslanır. */
+import { online } from './netcfg.js';
+
 export const TIPS = [
   'Raketçilər tanklara və dronlara qarşı ən yaxşı seçimdir.',
   'Düşmən toplayıcısını partlatsan, yükünün yarısı sənin olur.',
@@ -32,5 +34,11 @@ export const TIPS = [
   'Bölmələri seçib mini-xəritənin yanındakı "+ Qrup" panelinə toxun: qrupu bir toxunuşla seçirsən (klaviaturada Ctrl + 1..5).',
   'Qrup panelinə iki dəfə toxunsan kamera qrupa gedir; basıb saxlasan qrup indiki seçimlə yenilənir.',
   'Mağazada bir kolleksiyanın görünüşünü alsan, nişanı açılır: taxanda anqarda və Qərargahın yanında bayrağı görünür.',
-  'Qərargahı qoru rejimində Qərargahını itirsən, ordun qalsa da uduzursan.'
+  'Qərargahı qoru rejimində Qərargahını itirsən, ordun qalsa da uduzursan.',
+  ...(online
+    ? [
+        '"Dostla oyna": otaq yarat, 6 rəqəmli kodu dostuna göndər və ona qarşı döyüş.',
+        'Dostluq döyüşündə bağlantın qırılsa, tələsmə: rəqib səni 90 saniyəyə qədər gözləyir, oyunu yenidən açsan da qayıdırsan.'
+      ]
+    : [])
 ];

@@ -18,6 +18,9 @@ npm run preview   # dist/ yoxlaması
 npm run lint      # ESLint (0 xəta olmalıdır)
 npm run format    # Prettier
 npm run test:sim  # simulyasiya reqressiyası (dev server açıq olmalıdır); qəsdən dəyişiklikdə: -- --update
+npm run server    # "Dostla oyna" serveri (yerli, hesabsız; dev server /net-i ona ötürür). İlk dəfə: npm --prefix server ci
+npm run test:room # serverin otaq məntiqi (Node, saniyələr)
+npm run test:net  # iki brauzerlə onlayn döyüş (dev + server açıq olmalıdır); -- det | room: yalnız bir hissə
 npm run apk       # Android debug APK (Capacitor); -- --install: USB ilə qoşulu telefona quraşdırıb açır
 ```
 
@@ -33,6 +36,12 @@ npm run apk       # Android debug APK (Capacitor); -- --install: USB ilə qoşul
   - Yalnız öz modulunda dəyişdirilən dəyişən `let` qalır; başqa moduldan dəyişdirilməli olsa, `S`-ə köçür.
 - **Təsadüfilik**: simulyasiyada yalnız `rand()` (toxumlu, `rng.js`), görünüş/səsdə `frand()`. `Math.random` simulyasiyada qadağandır
   (determinizm: təkrar və PvP üçün). Hər matçın toxumu `setup`-da seçilir.
+- **Oyunçunun əmrləri** (`src/game/cmd.js`): simulyasiyanı dəyişən hər düymə/toxunuş `issue({k, ...})` ilə gedir, `exec(tərəf, əmr)`
+  icra edir (onlaynda hər iki telefonda eyni addımda). Yeni əmr = `RUN`-da yeni funksiya, bütün sahələri yoxlanılmış.
+  Oyunçunun tərəfi `S.me`-dir (tək oyunda 0, onlaynda 0 və ya 1): UI-da `team === 0` yazma. Simulyasiya (`update`-in içi,
+  `exec`) `S.me`, `S.sel`, `S.META`, `vis/expl` oxumamalıdır, yoxsa iki telefon ayrılır.
+- **Riyaziyyat**: simulyasiyada `Math.sin/cos/atan2/hypot/pow` və `**` qadağandır (nəticə brauzer versiyasından asılıdır; ESLint
+  tutur) → `src/game/dmath.js`. `Math.sqrt/floor/abs` olar.
 - `src/intro.js` (`window.Intro`), `src/meta.js` (`window.Meta`: anqar, kartlar, sandıqlar, mağaza, `localStorage` açarı `neft-meta`),
   `src/app.js` (menyular, kampaniya xəritəsi, parametrlər, xəritə redaktoru).
 - Modullar hələ `window.*` qlobalları ilə əlaqələnir; `main.js`-dəki import sırası vacibdir.
@@ -55,7 +64,7 @@ npm run apk       # Android debug APK (Capacitor); -- --install: USB ilə qoşul
 4. Capacitor ilə Android: tam ekran, landscape, geri düyməsi, səs — debug APK hazırdır; qalıb: imzalı AAB.
 5. Server: hesablar, bulud yaddaşı, reytinq. Real pul alışı olarsa iqtisadiyyat (qızıl, sandıqlar) **serverdə** hesablanmalıdır — indi hamısı `localStorage`-dadır.
 6. Play Store: imzalı AAB, məxfilik siyasəti, Data safety, yaş reytinqi; yeni şəxsi hesablarda bağlı test (12 tester, 14 gün).
-7. Onlayn PvP — ən sonda (simulyasiya artıq deterministikdir: toxumlu RNG).
+7. Onlayn PvP: "Dostla oyna" (otaq kodu) hazırdır, server hələ dərc olunmayıb. Təsadüfi rəqib və reytinq — sonra.
 
 ## Qərarlar
 
@@ -173,6 +182,16 @@ npm run apk       # Android debug APK (Capacitor); -- --install: USB ilə qoşul
   Komandir sandığı alınır), **Almaz** (dəyərli: indi rütbə və kampaniyadan, gələcəkdə həqiqi pulla; Əfsanəvi sandıq
   və Paketlər). İkonlar `index.html`-də rəngli simvollardır (`#cur-gold`, `#cur-honor`, `#cur-gem`). Döyüşün içindəki
   kredit (₼) ayrı şeydir. Sandıqlar: taxta, gümüş, qızıl, `epic` (Komandir), `leg` (Əfsanəvi).
+- **"Dostla oyna"** (1-ə 1, otaq kodu və ya `?otaq=123456` keçidi): `src/online.js` (ekran `#frScr`, bağlantı, yenidən qoşulma),
+  `src/game/net.js` (`S.NET`: növbələr, ehtiyat, sürətli çatma, `simHash`), `src/netcfg.js` (server ünvanı — boşdursa düymə,
+  brifinq addımı və məsləhətlər görünmür), `server/` (Cloudflare Worker + Durable Object; məntiq `room.js`). Server oyunu
+  hesablamır: hər 100 ms-dən bir əmrləri paylayır (1 növbə = 6 addım) və matçın bütün əmrlərini saxlayır, ona görə oyunu
+  bağlayıb açan da qayıdır. Qaydalar: bütün bölmələr açıq, kart səviyyəsi yoxdur, mükafat və kubok yoxdur (iqtisadiyyat serverdə
+  deyil); tərəflər həmişə fərqli fraksiyadır, xəritənin başı püşklə; bağlantısı qırılan 90 san (cəmi 180) gözlənilir, sonra uduzur;
+  Müdafiə rejimi yoxdur. Vəziyyətin izi 2 saniyədən bir tutuşdurulur, fərqdə döyüş qalibsiz dayanır. İki telefonda
+  `__SIM__` (simulyasiya fayllarının izi, `vite.config.js` → `SIM` siyahısı) eyni olmalıdır: simulyasiyaya yeni fayl
+  əlavə edəndə siyahıya da yaz. Server versiyaya baxmır, yəni oyun yenilənəndə serveri yenidən dərc etmək lazım deyil.
+  Dərc: `cd server && npx wrangler deploy` (istifadəçinin Cloudflare hesabı ilə) → ünvanı `netcfg.js` → `SERVER`-ə yaz.
 - **Sərbəst döyüş rejimləri** (`modes.js`, `S.MODE`): Nöqtələr (köhnə qayda), Tam məhv (nöqtə yoxdur, bina + ordu),
   Müdafiə (düşmən bazası yoxdur, 10 dalğa, üç tərəfdən), Neft yarışı (20 000 neft: toplayıcı + nöqtə gəliri, `pl.oil`),
   Qərargahı qoru (HQ itən uduzur). Seçim `localStorage` `neft-mode`; "Yenidən oyna" eyni rejimlə başlayır.
@@ -197,6 +216,6 @@ npm run apk       # Android debug APK (Capacitor); -- --install: USB ilə qoşul
 ## Yoxlama
 
 Dəyişiklikdən sonra: `npm run lint`, `npm run build`, sonra oyunu brauzerdə aç (menyu → Döyüş → xəritə → döyüş; kampaniya missiyası).
-Refaktordan sonra `npm run test:sim` mütləqdir (11 ssenarinin hash-i `tests/sim-golden.json`-la eyni olmalıdır).
+Simulyasiyaya, əmrlərə və ya onlayna toxunanda `npm run test:net` (iki telefonun eyniliyi, ~1 dəq). Refaktordan sonra `npm run test:sim` mütləqdir (11 ssenarinin hash-i `tests/sim-golden.json`-la eyni olmalıdır).
 `playwright-core` quruludur, sistemdəki Chrome/Edge-dən istifadə edir (brauzer yükləmir). Köhnə `tests/t*.js` ssenariləri
 `require('playwright')` gözləyir və yenilənməlidir.

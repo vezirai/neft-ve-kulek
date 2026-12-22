@@ -1,0 +1,14 @@
+{
+  "name": "neft-ve-kulek-server",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Dostla oyna: otaqlar və növbələr (Cloudflare Workers + Durable Objects).",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --ip 127.0.0.1 --port 8787 --var ORIGINS:",
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

@@ -36,6 +36,12 @@ const STEPS = [
     x: 'Süni intellektə qarşı <b>Sərbəst döyüş</b>. Tərəfi, çətinliyi, xəritəni və <b>rejimi</b> seçirsən: nöqtələr, tam məhv, müdafiə dalğaları, neft yarışı və ya qərargahı qoru. Qələbə qızıl, kubok və sandıq gətirir.'
   },
   {
+    t: ['#bFr'],
+    p: 'explain',
+    h: 'Dostla oyna',
+    x: 'Dostuna qarşı <b>onlayn döyüş</b>. Otaq yaradıb 6 rəqəmli <b>kodu</b> ona göndərirsən, o da kodu yazıb qoşulur. Hər iki tərəfin bütün bölmələri açıq və səviyyələri bərabərdir. Kubok və mükafat verilmir.'
+  },
+  {
     t: ['#bCamp'],
     p: 'brief',
     h: 'Kampaniya',

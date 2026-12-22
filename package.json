@@ -8,9 +8,12 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "lint": "eslint src public/sw.js",
-    "format": "prettier --write index.html src public/sw.js",
+    "server": "npm --prefix server run dev",
+    "lint": "eslint src public/sw.js server",
+    "format": "prettier --write index.html src public/sw.js server/src server/test",
     "test:sim": "node tests/sim-golden.mjs",
+    "test:room": "npm --prefix server test",
+    "test:net": "node tests/net.mjs",
     "apk": "node tools/android/apk.mjs"
   },
   "devDependencies": {
