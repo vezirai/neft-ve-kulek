@@ -13,6 +13,7 @@ import {
   canHit,
   collide,
   dist,
+  human,
   navOf,
   pass,
   passW,
@@ -148,14 +149,10 @@ function embark(u, tr) {
   u.order = { t: 'idle' };
   byId.delete(u.id);
   S.sel = S.sel.filter(s => s !== u);
-  if (tr.team === 0) sfx('click', tr.x, tr.y);
+  if (tr.team === S.me) sfx('click', tr.x, tr.y);
 }
-/**
- * Sərnişinləri yaxındakı quru xanalara düşürür. Quru 2 xanadan uzaqdırsa (hoverkraft dənizdədir) düşmür.
- * Qaytarır: düşənlərin sayı (heç kim düşmədisə 0).
- */
-export function disembark(tr) {
-  if (!tr.pass || !tr.pass.length) return 0;
+/** Sərnişinlərin düşə biləcəyi quru xanalar (ən çoxu 2 xana aralıda); boşdursa, burada düşmək olmaz. */
+export function dropCells(tr) {
   const cx = (tr.x / T) | 0,
     cy = (tr.y / T) | 0,
     cells = [];
@@ -164,6 +161,12 @@ export function disembark(tr) {
     for (let y = cy - r; y <= cy + r; y++)
       for (let x = cx - r; x <= cx + r; x++)
         if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) === r && pass(x, y)) cells.push([x, y]);
+  return cells;
+}
+/** Sərnişinləri yaxındakı quruya düşürür. Qaytarır: düşənlərin sayı (quru uzaqdırsa 0). */
+export function disembark(tr) {
+  if (!tr.pass || !tr.pass.length) return 0;
+  const cells = dropCells(tr);
   if (!cells.length) return 0;
   const out = tr.pass;
   tr.pass = [];
@@ -183,7 +186,7 @@ export function disembark(tr) {
     S.ents.push(p);
     byId.set(p.id, p);
   });
-  if (tr.team === 0) sfx('ack', tr.x, tr.y);
+  if (tr.team === S.me) sfx('ack', tr.x, tr.y);
   return out.length;
 }
 
@@ -346,10 +349,10 @@ function updHarv(u, dt) {
       u.mt += dt;
       u.a = turn(u.a, -Math.PI / 2, 3 * dt);
       if (u.mt >= 1.2) {
-        const v = Math.round(u.cargo * (u.team === 1 ? S.AI.inc : 1));
+        const v = Math.round(u.cargo * (human(u.team) ? 1 : S.AI.inc));
         S.P[u.team].credits += v;
         S.P[u.team].oil += v;
-        if (u.team === 0) {
+        if (u.team === S.me) {
           S.fx.push({ k: 'tx', x: u.x, y: u.y - 20, l: 1.4, m: 1.4, s: '+₼' + v });
           sfx('cash');
         }

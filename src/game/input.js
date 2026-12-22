@@ -3,30 +3,11 @@
 import { B, U } from './data/rules.js';
 import * as Voice from './voice.js';
 import { S } from './state.js';
-import {
-  $,
-  I,
-  MH,
-  MW,
-  T,
-  WH,
-  WW,
-  armOf,
-  byId,
-  cam,
-  canHit,
-  cv,
-  keys,
-  mini,
-  nameOf,
-  navOf,
-  res
-} from './core.js';
-import { addB, relocB } from './entities.js';
-import { moveGroup, pathTo } from './pathfinding.js';
+import { $, T, WH, WW, armOf, byId, cam, cv, keys, mini, nameOf } from './core.js';
+import { idsOf, issue } from './cmd.js';
+import { relocT } from './entities.js';
 import { canPlaceHere } from './production.js';
 import { fits } from './units.js';
-import { fireSuper } from './ai.js';
 import { seen } from './vision.js';
 import { showTab, toast } from './ui.js';
 import { audioInit, sfx } from './audio.js';
@@ -58,7 +39,7 @@ function pickAt(wx, wy, touch) {
 export function click(wx, wy, shift, touch) {
   if (S.targeting) {
     S.targeting = false;
-    fireSuper(0, wx, wy);
+    issue({ k: 'sup', x: wx, y: wy });
     return;
   }
   if (S.placing) {
@@ -68,20 +49,17 @@ export function click(wx, wy, shift, touch) {
     const mv = S.relocB ? byId.get(S.relocB) : null;
     if (canPlaceHere(S.placing, tx, ty)) {
       if (mv && !mv.dead && mv.type === S.placing) {
-        relocB(mv, tx, ty);
-        toast(nameOf(mv.type, 0) + ' köçürülür: ' + Math.round(mv.rbT) + ' saniyə');
+        issue({ k: 'rel', id: mv.id, x: tx, y: ty });
+        toast(nameOf(mv.type, S.me) + ' köçürülür: ' + Math.round(relocT(mv.type)) + ' saniyə');
         S.sel = [mv];
-      } else {
-        addB(0, S.placing, tx, ty, true);
-        S.P[0].bq = null;
-      }
+      } else issue({ k: 'plc', b: S.placing, x: tx, y: ty });
       S.placing = null;
       S.relocB = 0;
       sfx('place');
     } else {
       toast(
         d.coast
-          ? nameOf(S.placing, 0) + ' sahildə tikilir: yaşıl xəttin içində dənizə toxunan boş yer seç.'
+          ? nameOf(S.placing, S.me) + ' sahildə tikilir: yaşıl xəttin içində dənizə toxunan boş yer seç.'
           : 'Bura tikmək olmaz: yaşıl xəttin içində boş yer seç.'
       );
       Voice.say('cannot_deploy');
@@ -92,24 +70,20 @@ export function click(wx, wy, shift, touch) {
   const e = pickAt(wx, wy, touch),
     units = S.sel.filter(s => s.cat === 'u' && !s.dead);
   // Seçilmiş piyadanı (hoverkraftda texnikanı da) öz nəqliyyatına toxunanda mindirir.
-  if (e && e.team === 0 && e.cat === 'u' && U[e.type].cargo && !shift) {
+  if (e && e.team === S.me && e.cat === 'u' && U[e.type].cargo && !shift) {
     const ride = units.filter(u => fits(u, e));
     if (ride.length) {
-      for (const u of ride) {
-        u.order = { t: 'board', id: e.id };
-        u.repath = 0;
-        u.path = [];
-      }
+      issue({ k: 'brd', ids: idsOf(ride), id: e.id });
       S.fx.push({ k: 'mk', x: e.x, y: e.y, l: 0.5, m: 0.5, c: '#7dffc0' });
       sfx('ack');
       Voice.ack('move', ride, armOf);
       return;
     }
   }
-  if (e && e.team === 0) {
+  if (e && e.team === S.me) {
     const now = performance.now();
     if (e.cat === 'u' && now - S.lastClick.t < 380 && S.lastClick.type === e.type) {
-      S.sel = S.ents.filter(o => !o.dead && o.team === 0 && o.type === e.type && inView(o.x, o.y));
+      S.sel = S.ents.filter(o => !o.dead && o.team === S.me && o.type === e.type && inView(o.x, o.y));
     } else if (shift) {
       S.sel = S.sel.includes(e) ? S.sel.filter(s => s !== e) : [...S.sel, e];
     } else S.sel = [e];
@@ -119,37 +93,14 @@ export function click(wx, wy, shift, touch) {
     return;
   }
   if (units.length) {
-    if (e && e.team === 1) {
-      for (const u of units)
-        if (u.type !== 'harv' && canHit(u, e)) {
-          u.order = { t: 'attack', id: e.id };
-          u.repath = 0;
-          u.raid = false;
-        }
+    if (e) {
+      issue({ k: 'atk', ids: idsOf(units), id: e.id });
       S.fx.push({ k: 'mk', x: e.x, y: e.y, l: 0.5, m: 0.5, c: '#ff6a4a' });
       sfx('ack');
       Voice.ack('attack', units, armOf);
       return;
     }
-    const ti = I(Math.max(0, Math.min(MW - 1, (wx / T) | 0)), Math.max(0, Math.min(MH - 1, (wy / T) | 0))),
-      harvs = units.filter(u => u.type === 'harv'),
-      fight = units.filter(u => u.type !== 'harv');
-    if (harvs.length && res[ti]) {
-      for (const h of harvs) {
-        h.order = { t: 'harvest' };
-        h.rt = ti;
-        h.hs = 'go';
-        pathTo(h, (ti % MW) * T + 16, ((ti / MW) | 0) * T + 16);
-      }
-    } else moveGroup(harvs, wx, wy, 'move');
-    // Quru, dəniz və suda-quruda gedənlər ayrı qruplardır: hər birinin keçə bildiyi xanalar başqadır.
-    for (const nv of [false, true, 'amph'])
-      moveGroup(
-        fight.filter(u => navOf(u.type) === nv),
-        wx,
-        wy,
-        S.amode ? 'amove' : 'move'
-      );
+    issue({ k: 'mv', ids: idsOf(units), x: wx, y: wy, a: S.amode ? 1 : 0 });
     S.fx.push({ k: 'mk', x: wx, y: wy, l: 0.5, m: 0.5, c: S.amode ? '#ffb347' : '#7dffc0' });
     sfx('ack');
     Voice.ack(S.amode ? 'attack' : 'move', units, armOf);
@@ -157,7 +108,7 @@ export function click(wx, wy, shift, touch) {
   }
   const sb = S.sel.length === 1 && S.sel[0].cat === 'b' && !S.sel[0].dead ? S.sel[0] : null;
   if (sb && (sb.type === 'barracks' || sb.type === 'factory' || sb.type === 'helipad')) {
-    sb.rally = { x: wx, y: wy };
+    issue({ k: 'rly', id: sb.id, x: wx, y: wy });
     S.fx.push({ k: 'mk', x: wx, y: wy, l: 0.5, m: 0.5, c: '#7dffc0' });
     sfx('ack');
     return;
@@ -171,7 +122,7 @@ function boxSelect(b, shift) {
     y0 = Math.min(b.y0, b.y1),
     y1 = Math.max(b.y0, b.y1);
   let got = S.ents.filter(e => {
-    if (e.dead || e.team !== 0 || e.cat !== 'u') return false;
+    if (e.dead || e.team !== S.me || e.cat !== 'u') return false;
     const p = toScreen(e.x, e.y);
     return p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1;
   });
@@ -337,7 +288,7 @@ addEventListener('keydown', e => {
   } else if (k === 'a' && !e.ctrlKey) {
     S.amode = !S.amode;
   } else if (k === ' ' || k === 'h') {
-    const hq = S.ents.find(x => !x.dead && x.team === 0 && x.type === 'hq');
+    const hq = S.ents.find(x => !x.dead && x.team === S.me && x.type === 'hq');
     if (hq) center(hq.x, hq.y);
     e.preventDefault();
   } else if (k === 'p') togglePause();
@@ -350,7 +301,7 @@ document
   .forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 $('aAll').onclick = () => {
   S.sel = S.ents.filter(
-    e => !e.dead && e.team === 0 && e.cat === 'u' && e.type !== 'harv' && e.type !== 'mcv'
+    e => !e.dead && e.team === S.me && e.cat === 'u' && e.type !== 'harv' && e.type !== 'mcv'
   );
   sfx('click');
 };
@@ -368,5 +319,5 @@ $('aX').onclick = () => {
 };
 $('bMenu').onclick = () => togglePause();
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && S.running && !S.paused && !S.over) togglePause();
+  if (document.hidden && S.running && !S.paused && !S.over && !S.NET) togglePause();
 });

@@ -163,8 +163,8 @@ export function hurt(tg, dmg, src) {
   if (tg.dead) return;
   tg.hp -= dmg;
   tg.hitT = S.time;
-  if (tg.team === 0 || (src && src.team === 0)) MUS.int = Math.min(1, MUS.int + 0.025);
-  if (tg.team === 0) {
+  if (tg.team === S.me || (src && src.team === S.me)) MUS.int = Math.min(1, MUS.int + 0.025);
+  if (tg.team === S.me) {
     if (tg.cat === 'b' && S.time - S.alertT > 12) {
       S.alertT = S.time;
       toast('Bazamız hücum altındadır!', 'bad');
@@ -236,7 +236,7 @@ export function kill(e, src) {
       src.maxhp = Math.round(src.base * (1 + nr * 0.25));
       src.hp = src.maxhp;
       S.fx.push({ k: 'tx', x: src.x, y: src.y - 18, l: 1.4, m: 1.4, s: nr === 2 ? 'Elit!' : 'Veteran!' });
-      if (src.team === 0 && S.time - S.vetT > 4) {
+      if (src.team === S.me && S.time - S.vetT > 4) {
         S.vetT = S.time;
         toast(U[src.type].n + ' rütbə qazandı: ' + (nr === 2 ? 'elit' : 'veteran'));
         Voice.say('unit_promoted');
@@ -257,13 +257,13 @@ export function kill(e, src) {
     if (veh) S.scorch.push({ x: e.x, y: e.y, r: 16 });
     sfx(veh ? 'boom' : 'shot', e.x, e.y);
   }
-  if (e.type === 'hq' && e.team === 0 && !S.over)
+  if (e.type === 'hq' && e.team === S.me && !S.over)
     toast('Qərargah dağıldı! Texnika zavodunda Səyyar qərargah hazırla və yenidən qur.', 'bad');
   if (e.type === 'harv' && e.cargo > 0) {
     const w = src && src.team !== e.team ? src.team : 1 - e.team,
       v = Math.round(e.cargo / 2);
     S.P[w].credits += v;
-    if (w === 0) {
+    if (w === S.me) {
       S.fx.push({ k: 'tx', x: e.x, y: e.y - 16, l: 1.6, m: 1.6, s: '+₼' + v });
       toast('Düşmən toplayıcısından ₼' + v + ' qənimət!');
       sfx('cash');
@@ -282,7 +282,7 @@ export function kill(e, src) {
       }
     }
   }
-  if (e.team === 0) {
+  if (e.team === S.me) {
     S.stats.lost++;
     if (S.running && !S.over && e.type !== 'mine')
       Voice.say(e.type === 'hq' ? 'hq_destroyed' : e.cat === 'b' ? 'structure_lost' : 'unit_lost');

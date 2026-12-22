@@ -1220,18 +1220,18 @@ export function render(t) {
     }
   drawPts(ctx, t);
   // Seçilmiş öz bölmələrin və müdafiə binalarının atış məsafəsi (çox seçiləndə solğun: üst-üstə düşür).
-  const ranged = S.sel.filter(e => e.team === 0 && !e.dead && rangeR(e));
+  const ranged = S.sel.filter(e => e.team === S.me && !e.dead && rangeR(e));
   drawRanges(
     ranged.map(e => [e.x, e.y, rangeR(e)]),
     ranged.length > 6 ? 0.45 : 1
   );
   // Tikinti sərhədi: bina yerləşdiriləndə, Qərargah və ya Qərargah maşını seçiləndə.
-  const one = S.sel.length === 1 && S.sel[0].team === 0 && !S.sel[0].dead ? S.sel[0] : null,
+  const one = S.sel.length === 1 && S.sel[0].team === S.me && !S.sel[0].dead ? S.sel[0] : null,
     spot = one && one.type === 'mcv' ? deploySpot(one) : null;
   let own = null;
   if (S.placing || spot || (one && one.type === 'hq')) {
     own = S.ents
-      .filter(e => e.cat === 'b' && !e.dead && e.team === 0 && e.type !== 'mine')
+      .filter(e => e.cat === 'b' && !e.dead && e.team === S.me && e.type !== 'mine')
       .map(e => [e.tx, e.ty, e.w, e.h]);
     if (spot) {
       own.push([spot.tx, spot.ty, 3, 3]);
@@ -1366,7 +1366,7 @@ export function render(t) {
     drawCells(tx, ty, d.w, d.h, ok);
   }
   if (S.targeting) {
-    const r = S.fac[0] === 'green' ? 60 : 150;
+    const r = S.fac[S.me] === 'green' ? 60 : 150;
     ctx.strokeStyle = 'rgba(255,90,60,.95)';
     ctx.setLineDash([8, 6]);
     ctx.lineWidth = 2.5;

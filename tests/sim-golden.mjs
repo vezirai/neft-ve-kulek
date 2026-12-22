@@ -45,6 +45,10 @@ async function run([name, code]) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.on('pageerror', e => errors.push(`${name}: ${e.message}`));
   await page.addInitScript(() => localStorage.setItem('neft-tut', '1'));
+  // Şəkil və səs simulyasiyaya aid deyil: yüklənməsə test xeyli tez bitir (.webp?import moduldur, o qalır).
+  await page.route('**/*', r =>
+    ['image', 'media', 'font'].includes(r.request().resourceType()) ? r.abort() : r.continue()
+  );
   await page.goto(GAME_URL);
   await page.waitForTimeout(600);
   const snaps = await page.evaluate(code => {

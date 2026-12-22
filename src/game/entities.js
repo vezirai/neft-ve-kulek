@@ -25,6 +25,8 @@ export function mkPlayer(team, c) {
     shown: c
   };
 }
+/** Tərəfin kosmetik seçimi ({ skin, badge }): onlayn döyüşdə hər iki oyunçununku, yoxsa yalnız oyunçununku. */
+const lookOf = team => (S.NET ? S.NET.looks[team] : team === 0 ? S.META : null);
 export function recalcPower() {
   for (const p of S.P) {
     p.pow = 0;
@@ -36,7 +38,7 @@ export function recalcPower() {
       if (v > 0) S.P[e.team].pow += v;
       else S.P[e.team].use -= v;
     }
-  const p0 = S.P[0];
+  const p0 = S.P[S.me];
   if (p0) {
     const low = p0.use > p0.pow;
     if (low && !p0.lowPow && S.running) Voice.say('low_power');
@@ -62,6 +64,8 @@ function pushOut(tx, ty, w, h) {
       }
     }
 }
+/** Köçürülən binanın yeni yerdə qalxma vaxtı (saniyə). */
+export const relocT = type => Math.max(4, B[type].time * 0.5);
 /**
  * Binanı yeni yerə köçürür: köhnə yer boşalır, yenisində bina tikinti vaxtının yarısı ərzində "qalxır"
  * (bt < 1 olan bina işləmir: istehsal, gəlir, atəş dayanır). Pulsuzdur.
@@ -76,7 +80,7 @@ export function relocB(b, tx, ty) {
   for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) occ[I(tx + x, ty + y)] = b.id;
   pushOut(tx, ty, b.w, b.h);
   b.bt = 0;
-  b.rbT = Math.max(4, B[b.type].time * 0.5);
+  b.rbT = relocT(b.type);
   b.repair = false;
   b.rally = null;
   S.dirty = true;
@@ -103,11 +107,12 @@ export function addB(team, type, tx, ty, anim) {
       r: (Math.max(d.w, d.h) * T) / 2,
       tg: 0
     };
-  // Görünüş (kosmetik, yalnız oyunçunun binası) və Qərargahın yanında kolleksiya bayrağı.
-  if (team === 0 && S.META) {
-    const m = skinOf(S.META, type);
+  // Görünüş (kosmetik, yalnız insanın binası) və Qərargahın yanında kolleksiya bayrağı.
+  const look = lookOf(team);
+  if (look) {
+    const m = skinOf(look, type);
     if (m) e.skin = m;
-    if (type === 'hq' && SKINS[S.META.badge]) e.flag = S.META.badge + '-flag';
+    if (type === 'hq' && SKINS[look.badge]) e.flag = look.badge + '-flag';
   }
   S.ents.push(e);
   byId.set(e.id, e);
@@ -125,8 +130,8 @@ export function addB(team, type, tx, ty, anim) {
   recalcPower();
   if (type === 'super') {
     S.P[team].sup = 0;
-    if (team === 1 && S.running) toast('Düşmən super silah tikdi! Onu dağıtmağa çalış.', 'bad');
-    if (team === 1 && S.running) Voice.say('enemy_superweapon');
+    if (team !== S.me && S.running) toast('Düşmən super silah tikdi! Onu dağıtmağa çalış.', 'bad');
+    if (team !== S.me && S.running) Voice.say('enemy_superweapon');
   }
   return e;
 }
@@ -164,12 +169,14 @@ export function addU(team, type, x, y) {
       base: d.hp
     };
   if (S.fac[team] === 'iron' && d.arm === 'veh') e.hp = e.maxhp = e.base = Math.round(d.hp * 1.15);
-  if (team === 0 && S.SKM && S.META && S.META.lv && S.META.lv[type] > 1) {
+  // Onlayn döyüşdə kart səviyyələri bərabərdir: güc nə anqardan, nə də mağazadan gəlir.
+  if (team === 0 && !S.NET && S.SKM && S.META && S.META.lv && S.META.lv[type] > 1) {
     e.lvm = 1 + 0.08 * (S.META.lv[type] - 1);
     e.hp = e.maxhp = e.base = Math.round(e.hp * e.lvm);
   }
-  // Görünüş (kosmetik): yalnız oyunçunun bölmələri, seçilmiş kolleksiyanın modeli və atəş rəngi.
-  const sk = team === 0 && S.META && S.META.skin ? SKINS[S.META.skin[type]] : null;
+  // Görünüş (kosmetik): yalnız insanın bölmələri, seçilmiş kolleksiyanın modeli və atəş rəngi.
+  const look = lookOf(team),
+    sk = look && look.skin ? SKINS[look.skin[type]] : null;
   if (sk && sk.units[type]) {
     e.skin = sk.units[type];
     e.fxc = sk.fx;
@@ -187,10 +194,10 @@ export const reqOk = (team, type) =>
 export function reqName(k) {
   if (S.MS && S.MS.cfg.build === false) return 'bu missiyada yoxdur';
   if (B[k]) {
-    const m = B[k].req.find(r => !hasB(0, r));
-    return m ? nameOf(m, 0) : '';
+    const m = B[k].req.find(r => !hasB(S.me, r));
+    return m ? nameOf(m, S.me) : '';
   }
-  return S.SKM && (UT[k] || 1) > S.P[0].tier ? 'Qərargah ' + ROM[UT[k]] : nameOf(U[k].from, 0);
+  return S.SKM && (UT[k] || 1) > S.P[S.me].tier ? 'Qərargah ' + ROM[UT[k]] : nameOf(U[k].from, S.me);
 }
 export function dock(r) {
   let tx = r.tx + 1,

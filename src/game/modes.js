@@ -11,7 +11,7 @@ import { pathTo } from './pathfinding.js';
 import { ping } from './combat.js';
 import { sfx } from './audio.js';
 import { toast } from './ui.js';
-import { endGame, spawnNear } from './loop.js';
+import { endGame, endNet, spawnNear } from './loop.js';
 
 export const MODES = {
   pts: { n: 'Nöqtələr', d: 'Bayraqlı nöqtələr gəlir verir. Düşmənin bütün binalarını dağıt.' },
@@ -159,6 +159,35 @@ export function modeCheck(pb, pu, eb) {
   return false;
 }
 
+/** Onlayn döyüşdə tərəf uduzubmu. Hər iki tərəf üçün eyni qayda. */
+function lost(t) {
+  // Yerləşdirilməmiş Qərargah maşını da bazadır (döyüş onunla başlayır).
+  const base = alive(t, e => (e.cat === 'b' && e.type !== 'mine') || e.type === 'mcv');
+  if (S.MODE === 'annih') return !base && !alive(t, e => e.cat === 'u' && e.type !== 'harv');
+  if (S.MODE === 'hq') return !hasHQ(t);
+  if (S.MODE === 'oil' && S.P[1 - t].oil >= OIL_GOAL) return true;
+  return !base;
+}
+/** Onlayn döyüşün saniyədə bir yoxlaması. İkisi eyni anda uduzubsa heç-heçədir. */
+export function netCheck() {
+  const a = lost(0),
+    b = lost(1);
+  if (a || b) endNet(a && b ? -1 : a ? 1 : 0, 'base');
+}
+/** Nəticənin bu telefondakı oyunçuya izahı. why: base, end (təslim), left (çıxdı), net (bağlantı kəsildi). */
+export function netReason(winner, why) {
+  const win = winner === S.me,
+    foe = S.NET.names[1 - S.me];
+  if (winner < 0) return 'Hər iki tərəf eyni anda uduzdu.';
+  if (why === 'end') return win ? foe + ' təslim oldu.' : 'Təslim oldun.';
+  if (why === 'left') return win ? foe + ' döyüşdən çıxdı.' : 'Döyüşdən çıxdın.';
+  if (why === 'net') return win ? foe + ' bağlantını itirdi və vaxtında qayıtmadı.' : 'Bağlantın kəsildi.';
+  if (S.MODE === 'oil' && S.P[winner].oil >= OIL_GOAL)
+    return win ? num(OIL_GOAL) + ' neft hasil etdik. Yarışı qazandıq!' : foe + ' neft yarışını qazandı.';
+  if (S.MODE === 'hq') return win ? foe + ' Qərargahını itirdi.' : 'Qərargahımız düşdü.';
+  return win ? foe + ' bazasını itirdi.' : 'Bazamız düşdü.';
+}
+
 const num = v => String(Math.floor(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const bar = (v, c) =>
   `<span class="mbar"><b style="width:${Math.min(100, (v / OIL_GOAL) * 100)}%;background:${c}"></b></span>`;
@@ -167,8 +196,9 @@ const bar = (v, c) =>
 export function modeObjs() {
   switch (S.MODE) {
     case 'annih': {
-      const nb = S.ents.filter(e => !e.dead && e.team === 1 && e.cat === 'b' && e.type !== 'mine').length;
-      return `<div class="oh">Tam məhv</div><div class="ob"><i></i><span>Düşmən: ${nb} bina · ${armyOf(1).length} bölmə</span></div>`;
+      const foe = 1 - S.me,
+        nb = S.ents.filter(e => !e.dead && e.team === foe && e.cat === 'b' && e.type !== 'mine').length;
+      return `<div class="oh">Tam məhv</div><div class="ob"><i></i><span>Düşmən: ${nb} bina · ${armyOf(foe).length} bölmə</span></div>`;
     }
     case 'waves': {
       const W = S.WV,
@@ -180,7 +210,7 @@ export function modeObjs() {
       return `<div class="oh">Müdafiə · dalğa ${W.n}/${WAVES}</div>${nx}<div class="ob pro"><i></i><span>Bazanı qoru · düşmən: ${left}</span></div>`;
     }
     case 'oil':
-      return `<div class="oh">Neft yarışı · ${num(OIL_GOAL)}</div><div class="ob oil"><span>Biz ${num(S.P[0].oil)}</span>${bar(S.P[0].oil, '#58e6a8')}</div><div class="ob oil"><span>Düşmən ${num(S.P[1].oil)}</span>${bar(S.P[1].oil, '#ff7a5c')}</div>`;
+      return `<div class="oh">Neft yarışı · ${num(OIL_GOAL)}</div><div class="ob oil"><span>Biz ${num(S.P[S.me].oil)}</span>${bar(S.P[S.me].oil, '#58e6a8')}</div><div class="ob oil"><span>Düşmən ${num(S.P[1 - S.me].oil)}</span>${bar(S.P[1 - S.me].oil, '#ff7a5c')}</div>`;
     case 'hq':
       return `<div class="oh">Qərargahı qoru</div><div class="ob pro"><i></i><span>Öz qərargahını qoru</span></div><div class="ob"><i></i><span>Düşmən qərargahını dağıt</span></div>`;
   }

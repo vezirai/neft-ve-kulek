@@ -764,12 +764,13 @@
       </aside>
       <section id="pauseScr" class="screen dim" hidden>
         <div class="card">
-          <h2>Fasilə</h2>
+          <h2 id="pauseH">Fasilə</h2>
+          <p id="pauseNote" class="note" hidden>Onlayn döyüş dayanmır, oyun arxada davam edir.</p>
           <button class="pri" data-a="resume">Davam et</button
-          ><button class="sec" data-a="again">Yenidən başla</button
+          ><button class="sec" id="pauseAgain" data-a="again">Yenidən başla</button
           ><button class="sec" id="musBtn" data-a="mus">Musiqi: açıq</button
           ><button class="sec" id="sfxBtn" data-a="sfx">Səs effektləri: açıq</button
-          ><button class="sec" data-a="menu">Əsas menyu</button>
+          ><button class="sec" id="pauseExit" data-a="menu">Əsas menyu</button>
         </div>
       </section>
       <section id="endScr" class="screen dim" hidden></section>

@@ -4,7 +4,7 @@ import { B, U } from './data/rules.js';
 import * as Voice from './voice.js';
 import { rand } from './rng.js';
 import { S } from './state.js';
-import { I, T, byId, expl, inb, nameOf, navOf, occ, pass, res, ter } from './core.js';
+import { I, T, byId, expl, human, inb, nameOf, navOf, occ, pass, res, ter } from './core.js';
 import { addU, nearestFree } from './entities.js';
 import { pathTo } from './pathfinding.js';
 import { toast } from './ui.js';
@@ -14,14 +14,14 @@ import { sfx } from './audio.js';
 export const BUILD_GAP = 5;
 
 export function updProd(pl, dt) {
-  const f = (pl.use > pl.pow ? 0.5 : 1) * (pl.team === 1 ? S.AI.spd : 1);
+  const f = (pl.use > pl.pow ? 0.5 : 1) * (human(pl.team) ? 1 : S.AI.spd);
   if (pl.bq && !pl.bq.done) {
     pl.bq.p += (dt * f) / B[pl.bq.type].time;
     if (pl.bq.p >= 1) {
       pl.bq.p = 1;
       pl.bq.done = true;
-      if (pl.team === 0) {
-        toast(nameOf(pl.bq.type, 0) + ' hazırdır. Yerləşdirmək üçün aşağıdakı kartına bas.');
+      if (pl.team === S.me) {
+        toast(nameOf(pl.bq.type, S.me) + ' hazırdır. Yerləşdirmək üçün aşağıdakı kartına bas.');
         // Müdafiə (atəş açan bina və ya mina) "Qurğu hazırdır", qalanları "Bina hazırdır".
         const b = B[pl.bq.type];
         Voice.say(b.dmg || b.mine ? 'defense_ready' : 'construction_complete');
@@ -57,7 +57,7 @@ function spawnFrom(b, type) {
     if (!q) return;
     const u = addU(b.team, type, q[0] * T + 16, q[1] * T + 16);
     u.guard = { x: u.x, y: u.y };
-    if (b.team === 0) {
+    if (b.team === S.me) {
       S.stats.built++;
       if (S.time - S.readyT > 1.5) {
         S.readyT = S.time;
@@ -89,7 +89,7 @@ function spawnFrom(b, type) {
   if (type === 'harv') {
     u.order = { t: 'harvest' };
     u.hs = 'seek';
-  } else if (b.team === 0) {
+  } else if (human(b.team)) {
     const rp = b.rally || { x: u.x + (rand() - 0.5) * 48, y: u.y + 44 };
     u.order = { t: 'move', x: rp.x, y: rp.y };
     pathTo(u, rp.x, rp.y);
@@ -100,7 +100,7 @@ function spawnFrom(b, type) {
     u.order = { t: 'move', x, y };
     pathTo(u, x, y);
   }
-  if (b.team === 0) {
+  if (b.team === S.me) {
     S.stats.built++;
     if (S.time - S.readyT > 1.5) {
       S.readyT = S.time;
@@ -110,10 +110,14 @@ function spawnFrom(b, type) {
     sfx('ready');
   }
 }
-/** Oyunçunun yerləşdirmə yoxlaması: köçürülən bina öz köhnə yerinə mane olmasın. */
+/** Bu telefondakı oyunçunun yerləşdirmə yoxlaması (xəyal bina və toxunuş). Mina yalnız görülmüş yerə qoyulur. */
 export function canPlaceHere(type, tx, ty) {
+  if (B[type].mine && !(inb(tx, ty) && expl[I(tx, ty)])) return false;
   const b = S.relocB ? byId.get(S.relocB) : null;
-  if (!b || b.dead || b.type !== type) return canPlace(0, type, tx, ty);
+  return b && !b.dead && b.type === type ? canReloc(b, tx, ty) : canPlace(S.me, type, tx, ty);
+}
+/** Bina bu yerə köçürülə bilərmi: köhnə yeri özünə mane olmasın. */
+export function canReloc(b, tx, ty) {
   const cells = [];
   for (let y = 0; y < b.h; y++)
     for (let x = 0; x < b.w; x++) {
@@ -124,7 +128,7 @@ export function canPlaceHere(type, tx, ty) {
       }
     }
   b.dead = true; // "öz binalarına yaxın" yoxlamasında özünü saymasın
-  const ok = canPlace(0, type, tx, ty) || nearOwn(b, tx, ty);
+  const ok = canPlace(b.team, b.type, tx, ty) || nearOwn(b, tx, ty);
   b.dead = false;
   for (const i of cells) occ[i] = b.id;
   return ok && !(b.tx === tx && b.ty === ty);
@@ -158,7 +162,7 @@ export function canPlace(team, type, tx, ty, margin = 0) {
   if (d.mine) {
     if (!inb(tx, ty)) return false;
     const i = I(tx, ty);
-    if (ter[i] >= 2 || occ[i] || (team === 0 && !expl[i])) return false;
+    if (ter[i] >= 2 || occ[i]) return false;
     return !S.ents.some(e => !e.dead && e.type === 'mine' && e.tx === tx && e.ty === ty);
   }
   for (let y = ty - margin; y < ty + d.h + margin; y++)

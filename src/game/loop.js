@@ -23,6 +23,7 @@ import {
   expl,
   fmt,
   hqInc,
+  human,
   inb,
   keys,
   nameOf,
@@ -38,13 +39,14 @@ import {
 import { carve, genMap, reach, renderTerrain, tidyRocks } from './map.js';
 import { MAPS, deco, genNamed, mapPreview } from './named-maps.js';
 import { updPts } from './points.js';
-import { MODES, modeCheck, modeObjs, modeSetup, modeTick } from './modes.js';
+import { MODES, modeCheck, modeObjs, modeSetup, modeTick, netCheck, netReason } from './modes.js';
 import { TUT, tutEnd, tutNext, tutStart, tutTick } from './tutorial.js';
 import { addB, addU, dock, hasB, mkPlayer, nearestFree } from './entities.js';
 import { pathTo } from './pathfinding.js';
 import { boom, hurt, kill, ping } from './combat.js';
 import { nearestOwn, separate, updProj, updTurret, updUnit } from './units.js';
 import { updProd } from './production.js';
+import { issue } from './cmd.js';
 import { aiInit, aiTarget, aiThink, deployMCV, fireSuper, sellB, updSpecials } from './ai.js';
 import { computeVis, seen } from './vision.js';
 import { drawUnit, render, renderMini, updFx } from './draw.js';
@@ -74,14 +76,14 @@ function update(dt) {
     updProd(pl, dt);
     const sb = S.ents.find(e => !e.dead && e.team === pl.team && e.type === 'super' && e.bt >= 1);
     if (sb) {
-      if (pl.sup < SUPT) pl.sup += dt * (pl.use > pl.pow ? 0.5 : 1) * (pl.team === 1 ? S.AI.spd : 1);
-      if (pl.team === 0 && pl.sup >= SUPT && !pl.ann) {
+      if (pl.sup < SUPT) pl.sup += dt * (pl.use > pl.pow ? 0.5 : 1) * (human(pl.team) ? 1 : S.AI.spd);
+      if (pl.team === S.me && pl.sup >= SUPT && !pl.ann) {
         pl.ann = true;
-        toast(nameOf('super', 0) + ' hazırdır! Yuxarı sağdakı düyməyə bas.');
+        toast(nameOf('super', S.me) + ' hazırdır! Yuxarı sağdakı düyməyə bas.');
         Voice.say('superweapon_ready');
         sfx('ready');
       }
-      if (pl.team === 1 && pl.sup >= SUPT - 30 && !pl.warn) {
+      if (pl.team !== S.me && pl.sup >= SUPT - 30 && !pl.warn) {
         pl.warn = true;
         toast('Düşmənin super silahı 30 saniyəyə hazır olacaq!', 'bad');
         Voice.say('enemy_launch_30');
@@ -117,8 +119,8 @@ function update(dt) {
         e.bt = Math.min(1, e.bt + dt * (e.rbT ? 1 / e.rbT : 1.2));
         if (e.bt >= 1 && e.rbT) {
           e.rbT = 0;
-          if (e.team === 0) {
-            toast(nameOf(e.type, 0) + ' yeni yerində işə düşdü');
+          if (e.team === S.me) {
+            toast(nameOf(e.type, S.me) + ' yeni yerində işə düşdü');
             sfx('place');
           }
         }
@@ -144,7 +146,7 @@ function update(dt) {
                 hurt(q, 240, null);
             kill(e);
             boom(e.x, e.y, 1.4);
-            if (o.team === 0) toast('Mina partladı!', 'bad');
+            if (o.team === S.me) toast('Mina partladı!', 'bad');
             break;
           }
       }
@@ -190,41 +192,19 @@ function update(dt) {
           m: 0.7,
           s: 4
         });
-      if (puff && e.type === 'power' && e.team === 1 && frand() < 0.5)
+      if (puff && e.type === 'power' && S.fac[e.team] === 'iron' && frand() < 0.5)
         S.fx.push({ k: 'sm', x: e.tx * T + 46, y: e.ty * T + 12, vx: 4, vy: -14, l: 2, m: 2, s: 4 });
     }
   }
   for (const pl of S.P)
-    if (hasB(pl.team, 'hq')) pl.credits += hqInc(pl.team) * dt * (pl.team === 1 ? S.AI.inc : 1);
+    if (hasB(pl.team, 'hq')) pl.credits += hqInc(pl.team) * dt * (human(pl.team) ? 1 : S.AI.inc);
   if (S.SKM) {
-    const a = S.P[1],
-      at = 1 + (S.time > S.D.first + 30) + (S.time > S.D.first + 330);
-    if (at > a.tier) a.tier = at;
-    const p = S.P[0];
-    if (p.tup) {
-      if (!hasB(0, 'hq')) {
-        p.credits += p.tup.c;
-        p.tup = null;
-        toast('Qərargah itdi: yüksəltmə ləğv edildi.', 'bad');
-      } else {
-        p.tup.p += (dt / TUPT[p.tier]) * (p.use > p.pow ? 0.5 : 1);
-        if (p.tup.p >= 1) {
-          p.tup = null;
-          p.tier++;
-          sfx('ready');
-          Voice.say('upgrade_complete');
-          toast(
-            'Qərargah ' +
-              ROM[p.tier] +
-              ' səviyyəsinə yüksəldi! Yeni bölmələr, +gəlir, ordu limiti ' +
-              popCap(0) +
-              '.'
-          );
-          const h = S.ents.find(e => !e.dead && e.team === 0 && e.type === 'hq');
-          if (h) S.fx.push({ k: 'tx', x: h.x, y: h.y - 30, l: 2, m: 2, s: 'Səviyyə ' + ROM[p.tier] });
-        }
-      }
+    if (!human(1)) {
+      const a = S.P[1],
+        at = 1 + (S.time > S.D.first + 30) + (S.time > S.D.first + 330);
+      if (at > a.tier) a.tier = at;
     }
+    for (const p of S.P) if (human(p.team)) updTier(p, dt);
   }
   if (S.PTS.length) updPts(dt);
   if (S.WV) modeTick();
@@ -235,7 +215,7 @@ function update(dt) {
       const hv = S.ents.some(e => !e.dead && e.team === pl.team && e.type === 'harv'),
         rf = nearestOwn({ team: pl.team, x: S.PB[0] * T, y: S.PB[1] * T }, 'refinery');
       if (!hv && rf && !pl.q.factory.some(q => q.type === 'harv')) {
-        if (pl.noH === 0 && pl.team === 0)
+        if (pl.noH === 0 && pl.team === S.me)
           toast('Toplayıcı qalmadı. 20 saniyəyə ehtiyat toplayıcı gələcək.', 'bad');
         if (++pl.noH >= 20) {
           pl.noH = 0;
@@ -243,7 +223,7 @@ function update(dt) {
             h = addU(pl.team, 'harv', dk[0], dk[1]);
           h.order = { t: 'harvest' };
           h.hs = 'seek';
-          if (pl.team === 0) {
+          if (pl.team === S.me) {
             toast('Ehtiyat toplayıcı gəldi.');
             sfx('ready');
           }
@@ -268,7 +248,7 @@ function update(dt) {
   S.aiT -= dt;
   if (S.aiT <= 0) {
     S.aiT = 1;
-    aiThink();
+    if (!S.NET) aiThink();
   }
   S.endT -= dt;
   if (S.endT <= 0) {
@@ -276,8 +256,39 @@ function update(dt) {
     checkEnd();
   }
 }
+/** Qərargahın səviyyəsinin yüksəlməsi (insan oyunçu). */
+function updTier(p, dt) {
+  if (!p.tup) return;
+  const mine = p.team === S.me;
+  if (!hasB(p.team, 'hq')) {
+    p.credits += p.tup.c;
+    p.tup = null;
+    if (mine) toast('Qərargah itdi: yüksəltmə ləğv edildi.', 'bad');
+    return;
+  }
+  p.tup.p += (dt / TUPT[p.tier]) * (p.use > p.pow ? 0.5 : 1);
+  if (p.tup.p < 1) return;
+  p.tup = null;
+  p.tier++;
+  if (!mine) return;
+  sfx('ready');
+  Voice.say('upgrade_complete');
+  toast(
+    'Qərargah ' +
+      ROM[p.tier] +
+      ' səviyyəsinə yüksəldi! Yeni bölmələr, +gəlir, ordu limiti ' +
+      popCap(p.team) +
+      '.'
+  );
+  const h = S.ents.find(e => !e.dead && e.team === p.team && e.type === 'hq');
+  if (h) S.fx.push({ k: 'tx', x: h.x, y: h.y - 30, l: 2, m: 2, s: 'Səviyyə ' + ROM[p.tier] });
+}
 function checkEnd() {
   if (S.over) return;
+  if (S.NET) {
+    if (S.MODE !== 'pts') renderObjs();
+    return netCheck();
+  }
   const pb = S.ents.some(e => !e.dead && e.team === 0 && e.cat === 'b' && e.type !== 'mine'),
     pu = S.ents.some(e => !e.dead && e.team === 0 && e.cat === 'u' && e.type !== 'harv'),
     eb = S.ents.some(e => !e.dead && e.team === 1 && e.cat === 'b' && e.type !== 'mine');
@@ -296,14 +307,25 @@ let lastMap = null,
 const pickMode = m => {
   if (m !== undefined) nextMode = MODES[m] ? m : 'pts';
 };
+/** Onlayn döyüşün sonu; winner: 0/1, heç-heçədə -1. Hər iki telefonda eyni addımda çağırılır. */
+export function endNet(winner, why) {
+  if (S.over || !S.NET) return;
+  S.NET.finish(winner, why);
+  endGame(winner === S.me, netReason(winner, why));
+}
+/**
+ * draw — onlayn döyüşdə heç kim qalib deyil (S.NET.winner === -1).
+ */
 export function endGame(win, reason) {
   if (S.over) return;
+  const net = S.NET,
+    draw = !!net && net.winner < 0;
   S.wasTut = !!TUT || (S.wasTut && false);
   if (TUT) tutEnd(false);
   S.over = true;
   Voice.say(win ? 'mission_accomplished' : 'mission_failed');
   let rwH = '';
-  if (S.SKM && !S.wasTut && api.onResult) {
+  if (S.SKM && !net && !S.wasTut && api.onResult) {
     try {
       rwH =
         api.onResult({
@@ -341,17 +363,21 @@ export function endGame(win, reason) {
             ? '<button class="pri" data-a="next">Növbəti missiya</button>'
             : '') + '<button class="sec" data-a="camp">Kampaniya xəritəsi</button>'
         : '<button class="pri" data-a="again">Yenidən cəhd et</button><button class="sec" data-a="camp">Kampaniya xəritəsi</button>'
-      : '<button class="pri" data-a="again">Yenidən oyna</button><button class="sec" data-a="menu">Əsas menyu</button>';
+      : net
+        ? '<button class="pri" data-a="room">Otağa qayıt</button><button class="sec" data-a="menu">Əsas menyu</button>'
+        : '<button class="pri" data-a="again">Yenidən oyna</button><button class="sec" data-a="menu">Əsas menyu</button>';
     // Qələbə: tam ekran səhnə (victory.js); məğlubiyyət və təlim: adi kart.
     const vic = win && !S.wasTut;
     s.classList.toggle('vicScr', vic);
     if (vic)
       s.innerHTML = victoryHTML({
         badge: S.META && S.META.badge,
-        fac: S.fac[0],
+        fac: S.fac[S.me],
         eyebrow: S.MS
           ? 'MİSSİYA ' + (S.MS.i + 1) + ' · ' + S.MS.cfg.name.toUpperCase()
-          : 'BU GÜN TARİX SƏNİN ADINI YAZIR',
+          : net
+            ? 'DOSTLUQ DÖYÜŞÜ · RƏQİB: ' + net.names[1 - S.me].toLocaleUpperCase('az')
+            : 'BU GÜN TARİX SƏNİN ADINI YAZIR',
         stats: [
           ['Vaxt', fmt(S.time)],
           ['Hazırlanan', S.stats.built],
@@ -375,17 +401,21 @@ export function endGame(win, reason) {
             : 'Missiya uğursuz'
           : win
             ? 'Qələbə!'
-            : 'Məğlubiyyət';
+            : draw
+              ? 'Heç-heçə'
+              : 'Məğlubiyyət';
     s.querySelector('.lead, .vlead').textContent = S.MS
       ? win
         ? S.MS.cfg.win + (S.MS.i === S.MS.list.length - 1 ? ' Kampaniya bitdi, təbriklər, komandir!' : '')
         : reason || 'Bazamız düşdü.'
-      : win
-        ? reason ||
-          (S.fac[0] === 'green'
-            ? 'Dəmir Birliyin bazası dağıdıldı. Xəzər sahili azaddır.'
-            : 'Yaşıl Cəbhənin bazası dağıdıldı. Xəzərin nefti bizimdir.')
-        : (reason ? reason + ' ' : 'Bazamız düşdü. ') + 'Amma müharibə hələ bitməyib.';
+      : net
+        ? reason
+        : win
+          ? reason ||
+            (S.fac[0] === 'green'
+              ? 'Dəmir Birliyin bazası dağıdıldı. Xəzər sahili azaddır.'
+              : 'Yaşıl Cəbhənin bazası dağıdıldı. Xəzərin nefti bizimdir.')
+          : (reason ? reason + ' ' : 'Bazamız düşdü. ') + 'Amma müharibə hələ bitməyib.';
     if (S.wasTut && win)
       s.querySelector('.lead').textContent =
         'Əla iş, komandir! Artıq nöqtə tutmağı, baza qurmağı, ordu hazırlamağı və hücumu bilirsən. İndi Sərbəst döyüşdə və ya Kampaniyada özünü sına.';
@@ -648,13 +678,13 @@ export function drawWeather(t) {
       };
     for (const e of S.ents) {
       if (e.dead || e.type === 'mine') continue;
-      if (e.team === 0) hole(e.x, e.y, e.cat === 'b' ? Math.max(e.w, e.h) * T * 1.3 : 70);
+      if (e.team === S.me) hole(e.x, e.y, e.cat === 'b' ? Math.max(e.w, e.h) * T * 1.3 : 70);
       else if (seen(e) && e.cat === 'u') hole(e.x, e.y, 22);
     }
     for (const f of S.fx) if (f.k === 'fl' && !(f.w > 0)) hole(f.x, f.y, f.s * 3);
     for (const p of S.proj) hole(p.x, p.y, 26);
     for (const [x, y] of S.LAMPS) if (expl[I(x | 0, y | 0)]) hole(x * T, y * T, 110);
-    for (const p of S.PTS) if (p.own === 0) hole(p.x, p.y, p.r * 1.8); // tutulan nöqtə gecə də işıqlıdır
+    for (const p of S.PTS) if (p.own === S.me) hole(p.x, p.y, p.r * 1.8); // tutulan nöqtə gecə də işıqlıdır
     ctx.drawImage(S.nightC, 0, 0, S.VW, S.VH);
     // Fənərlərin isti işığı (Bakı limanı): ekran koordinatında, toplama rejimində.
     if (S.LAMPS.length) {
@@ -737,10 +767,18 @@ function wxStop() {
   } catch (e) {}
   S.wxNode = null;
 }
+let giveT = 0; // "Təslim ol" iki dəfə basılır
 export function togglePause() {
   if (S.over || !S.running) return;
-  S.paused = !S.paused;
-  $('pauseScr').hidden = !S.paused;
+  // Onlayn döyüş dayanmır: menyu açılır, oyun arxada davam edir.
+  const open = $('pauseScr').hidden;
+  S.paused = open && !S.NET;
+  $('pauseScr').hidden = !open;
+  $('pauseH').textContent = S.NET ? 'Menyu' : 'Fasilə';
+  $('pauseNote').hidden = !S.NET;
+  $('pauseAgain').hidden = !!S.NET;
+  $('pauseExit').textContent = S.NET ? 'Təslim ol' : 'Əsas menyu';
+  giveT = 0;
   nextFrame();
   $('musBtn').textContent = 'Musiqi: ' + (S.musOn ? 'açıq' : 'bağlı');
   $('sfxBtn').textContent = 'Səs effektləri: ' + (S.sfxOn ? 'açıq' : 'bağlı');
@@ -766,6 +804,18 @@ function onScreenBtn(e) {
       sd = S.MS.side;
     stop();
     api.onCampaign && api.onCampaign(i, sd);
+  } else if (a === 'menu' && S.NET && !S.over) {
+    const now = performance.now();
+    if (now - giveT < 3000) {
+      togglePause();
+      issue({ k: 'end' });
+    } else {
+      giveT = now;
+      $('pauseExit').textContent = 'Əminsən? Yenə bas';
+    }
+  } else if (a === 'room') {
+    stop();
+    api.onRoom && api.onRoom();
   } else if (a === 'menu') {
     stop();
     api.onExit && api.onExit();
@@ -798,7 +848,7 @@ $('sideTab').onclick = () => {
   setPanels();
 };
 $('popBox').onclick = () => {
-  const h = S.ents.find(e => !e.dead && e.team === 0 && e.type === 'hq');
+  const h = S.ents.find(e => !e.dead && e.team === S.me && e.type === 'hq');
   if (h) {
     S.sel = [h];
     center(h.x, h.y);
@@ -857,6 +907,7 @@ function loop(now) {
   S.last = now;
   if (!frozen) rt += dt;
   if (S.cine) cineTick(dt);
+  else if (S.NET && !S.over) step = S.NET.advance(dt, update);
   else if (!S.paused && !S.over) {
     S.acc += dt;
     let n = 0;
@@ -955,13 +1006,23 @@ function genMapData(seed) {
   };
 }
 const SETUP_T = 40;
+/**
+ * İnsan oyunçu Qərargah maşını ilə başlayır və bazanın yerini özü seçir. Düşmənin (AI) hazır stansiya və emal
+ * zavodunun əvəzinə onların pulu verilir. Onlayn döyüşdə hər iki tərəf belə başlayır.
+ */
+function startForce(team, [bx, by]) {
+  addU(team, 'mcv', (bx + 1.5) * T, (by + 1.5) * T);
+  for (let i = 0; i < 4; i++) addU(team, 'rifle', (bx + 3.4 + i * 0.8) * T, (by + 3.5) * T);
+  addU(team, 'tank', (bx + 4.4) * T, (by + 1.5) * T);
+  S.P[team].credits += B.power.cost + B.refinery.cost;
+}
 function setup(M, custom, mapId) {
   // Hər matçın öz toxumu: eyni toxum = eyni oyun (təkrar və PvP üçün).
   loadSprites();
-  S.matchSeed = (Math.random() * 2147483647) | 0;
+  S.matchSeed = S.NET ? S.NET.seed : (Math.random() * 2147483647) | 0;
   seedRand(S.matchSeed);
   S.SKM = !M && mapId !== 'tut';
-  S.MODE = S.SKM ? nextMode : 'pts';
+  S.MODE = S.NET ? S.NET.mode : S.SKM ? nextMode : 'pts';
   S.ents = [];
   byId.clear();
   S.nid = 1;
@@ -1021,14 +1082,10 @@ function setup(M, custom, mapId) {
     for (let i = 0; i < 2; i++) spawnNear(1, 'rifle', ex + 1 + i, ey + 3);
     S.TUT_OUT = [ex, ey];
   } else if (!M) {
-    // Oyunçu Qərargah maşını ilə başlayır və bazanın yerini özü seçir. Düşmənin hazır stansiya və emal
-    // zavodunun əvəzinə onların pulu verilir.
-    addU(0, 'mcv', (S.PB[0] + 1.5) * T, (S.PB[1] + 1.5) * T);
-    for (let i = 0; i < 4; i++) addU(0, 'rifle', (S.PB[0] + 3.4 + i * 0.8) * T, (S.PB[1] + 3.5) * T);
-    addU(0, 'tank', (S.PB[0] + 4.4) * T, (S.PB[1] + 1.5) * T);
-    S.P[0].credits += B.power.cost + B.refinery.cost;
+    startForce(0, S.PB);
+    if (S.NET) startForce(1, S.EB);
     // Müdafiə rejimində düşmən bazası yoxdur: ordu dalğalarla gəlir (modes.js).
-    if (S.MODE !== 'waves') {
+    else if (S.MODE !== 'waves') {
       addB(1, 'hq', S.EB[0], S.EB[1]);
       addB(1, 'power', S.EB[0] + 4, S.EB[1]);
       addB(1, 'refinery', S.EB[0], S.EB[1] + 4);
@@ -1071,8 +1128,8 @@ function setup(M, custom, mapId) {
   computeVis();
 }
 export function theme(di) {
-  $('game').dataset.fac = S.fac[0];
-  $('facName').textContent = FAC[S.fac[0]].n;
+  $('game').dataset.fac = S.fac[S.me];
+  $('facName').textContent = FAC[S.fac[S.me]].n;
   $('facSub').textContent = S.MS
     ? 'Missiya ' + (S.MS.i + 1) + ': ' + S.MS.cfg.name
     : 'Rəqib: ' + FAC[S.fac[1]].n + ' · ' + (['Asan', 'Normal', 'Çətin'][di] || '');
@@ -1090,11 +1147,12 @@ export function begin(M, custom, mapId) {
   resize();
   tryLandscape();
   cam.z = S.VW < 700 ? 0.95 : 1.2;
-  const hq = S.ents.find(e => e.type === 'hq' && e.team === 0);
+  const hq = S.ents.find(e => e.type === 'hq' && e.team === S.me),
+    home = S.me ? S.EB : S.PB;
   if (hq) center(hq.x - 60, hq.y);
-  else center((S.PB[0] + 2) * T, (S.PB[1] + 2) * T);
+  else center((home[0] + 2) * T, (home[1] + 2) * T);
   // Qərargah maşını seçilmiş başlayır: "Yerləşdir" düyməsi və tikinti sərhədi dərhal görünsün.
-  const mcv = !hq && S.ents.find(e => e.type === 'mcv' && e.team === 0);
+  const mcv = !hq && S.ents.find(e => e.type === 'mcv' && e.team === S.me);
   if (mcv) S.sel = [mcv];
   S.running = true;
   S.redraw = true;
@@ -1142,6 +1200,27 @@ function start(di, fi, mapId, mode) {
         'Qərargah maşınını sərfəli yerə sür və "Yerləşdir" düyməsinə bas. Yaşıl xətt tikinti sərhədidir.'
       );
   }, 3200);
+}
+/**
+ * Onlayn döyüş. net — net.js-in matç obyekti: { me, seed, mode, map, fac: [tərəf 0, tərəf 1], names, looks, ... }.
+ * Çağırandan sonra səhnə qurulub, amma simulyasiya serverin ilk növbəsini gözləyir.
+ */
+function startNet(net) {
+  S.MS = null;
+  S.CUSTOM = null;
+  S.cine = null;
+  $('cine').hidden = true;
+  S.NET = net;
+  S.me = net.me;
+  S.fac = net.fac;
+  S.D = DIFF[1];
+  S.wasTut = false;
+  theme(1);
+  begin(null, null, net.map);
+  const mm = MAPS.find(q => q.id === net.map);
+  $('facSub').textContent = mm.n + ' · rəqib: ' + net.names[1 - S.me];
+  toast(mm.n + ' · ' + MODES[S.MODE].n + '. Rəqib: ' + net.names[1 - S.me]);
+  toast('Qərargah maşınını sərfəli yerə sür və "Yerləşdir" düyməsinə bas. Yaşıl xətt tikinti sərhədidir.');
 }
 function startCustom(map, di, fi, mode) {
   pickMode(mode);
@@ -1195,6 +1274,10 @@ function stop() {
   if (TUT) tutEnd(false);
   S.running = false;
   S.cine = null;
+  // Onlayn döyüşdən qalan tərəf menyuya və növbəti tək oyuna keçməsin.
+  if (S.NET) S.NET.close();
+  S.NET = null;
+  S.me = 0;
   wxStop();
   $('game').hidden = true;
 }
@@ -1264,6 +1347,8 @@ export const api = {
   start,
   startMission,
   startCustom,
+  startNet,
+  onRoom: null,
   genMapData,
   MISSIONS,
   IRON,

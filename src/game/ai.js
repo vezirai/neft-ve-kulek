@@ -291,9 +291,9 @@ export function fireSuper(team, x, y) {
     sfx('incoming');
   }
   MUS.int = 1;
-  if (team === 1) {
-    toast(S.fac[1] === 'green' ? 'Düşmən tornado buraxdı!' : 'Düşmən raketi gəlir!', 'bad');
-    Voice.say(S.fac[1] === 'green' ? 'tornado_detected' : 'missile_launch');
+  if (team !== S.me) {
+    toast(S.fac[team] === 'green' ? 'Düşmən tornado buraxdı!' : 'Düşmən raketi gəlir!', 'bad');
+    Voice.say(S.fac[team] === 'green' ? 'tornado_detected' : 'missile_launch');
     ping(x, y);
     sfx('alarm');
   } else sfx('ack');
@@ -382,11 +382,13 @@ export function deployMCV(u) {
   byId.delete(u.id);
   S.sel = S.sel.filter(x => x !== u);
   const hq = addB(u.team, 'hq', tx, ty, true);
-  if (u.team === 0) {
+  if (u.team === S.me) {
     S.sel = [hq]; // tikinti sərhədi dərhal görünsün
     toast(
       first
-        ? 'Qərargah quruldu! Yaşıl xəttin içində tik: əvvəlcə ' + nameOf('power', 0) + ', sonra Emal zavodu.'
+        ? 'Qərargah quruldu! Yaşıl xəttin içində tik: əvvəlcə ' +
+            nameOf('power', S.me) +
+            ', sonra Emal zavodu.'
         : 'Qərargah yenidən quruldu!'
     );
     Voice.say(first ? 'construction_complete' : 'hq_online');
@@ -394,12 +396,8 @@ export function deployMCV(u) {
   }
   return true;
 }
+/** Binanı satır (yoxlamalar: cmd.js → sel). */
 export function sellB(b) {
-  if (b.type === 'hq' || b.vip) {
-    toast(b.vip ? 'Bu turbini satmaq olmaz' : 'Qərargahı satmaq olmaz');
-    sfx('err');
-    return;
-  }
   const v = Math.round((B[b.type].cost * 0.5 * b.hp) / b.maxhp);
   S.P[b.team].credits += v;
   b.dead = true;
@@ -410,7 +408,7 @@ export function sellB(b) {
     for (let y = 0; y < b.h; y++)
       for (let x = 0; x < b.w; x++) if (occ[I(b.tx + x, b.ty + y)] === b.id) occ[I(b.tx + x, b.ty + y)] = 0;
   recalcPower();
-  S.fx.push({ k: 'tx', x: b.x, y: b.y, l: 1.4, m: 1.4, s: '+₼' + v });
+  if (b.team === S.me) S.fx.push({ k: 'tx', x: b.x, y: b.y, l: 1.4, m: 1.4, s: '+₼' + v });
   for (let i = 0; i < 4; i++)
     S.fx.push({
       k: 'sm',
@@ -426,7 +424,7 @@ export function sellB(b) {
     const f = nearestFree(b.tx, b.ty + b.h, b.tx, b.ty + b.h);
     if (f) addU(b.team, 'rifle', f[0] * T + 16, f[1] * T + 16);
   }
-  sfx('cash');
+  if (b.team === S.me) sfx('cash');
 }
 export function aiTarget(from) {
   let b = null,

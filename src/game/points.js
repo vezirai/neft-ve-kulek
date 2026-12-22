@@ -4,7 +4,7 @@ import { U } from './data/rules.js';
 import * as Voice from './voice.js';
 import { rand } from './rng.js';
 import { S } from './state.js';
-import { I, T, col, dist, expl, inb, ter } from './core.js';
+import { I, T, col, dist, expl, human, inb, ter } from './core.js';
 import { pathTo } from './pathfinding.js';
 import { ping } from './combat.js';
 import { toast } from './ui.js';
@@ -39,22 +39,22 @@ export function updPts(dt) {
     else if (p.prog >= 1) p.own = 1;
     else if ((p.own === 0 && p.prog > 0) || (p.own === 1 && p.prog < 0)) p.own = -1;
     if (p.own !== pv) {
-      if (p.own === 0) {
+      if (p.own === S.me) {
         toast(p.n + ' ' + p.L + ' ələ keçirildi: +' + p.inc + '/san');
         Voice.say('derrick_captured');
         sfx('ready');
-      } else if (pv === 0) {
+      } else if (pv === S.me) {
         toast(p.n + ' ' + p.L + ' itirildi!', 'bad');
         Voice.say('derrick_lost');
         sfx('alarm');
         ping(p.x, p.y);
-      } else if (p.own === 1) {
+      } else if (p.own >= 0) {
         toast('Düşmən ' + p.n + ' ' + p.L + ' nöqtəsini tutdu', 'bad');
         ping(p.x, p.y);
       }
     }
     if (p.own >= 0 && S.P[p.own]) {
-      const v = p.inc * dt * (p.own === 1 ? S.AI.inc : 1);
+      const v = p.inc * dt * (human(p.own) ? 1 : S.AI.inc);
       S.P[p.own].credits += v;
       S.P[p.own].oil += v; // nöqtələr də neft hasilatıdır (Neft yarışı)
     }

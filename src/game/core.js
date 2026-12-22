@@ -17,6 +17,10 @@ export const cv = $('gameCv'),
   mini = $('mini'),
   mctx = mini.getContext('2d');
 S.fac = ['green', 'iron'];
+S.me = 0; // bu telefonun tərəfi (onlayn döyüşdə 0 və ya 1); simulyasiya bunu oxumamalıdır
+S.NET = null; // onlayn döyüş (net.js); tək oyunda null
+/** Bu tərəfi insan idarə edir (onlayn döyüşdə hər iki tərəf). */
+export const human = t => t === 0 || !!S.NET;
 export const col = t => FAC[S.fac[t]];
 S.META = null;
 S.SKM = false;

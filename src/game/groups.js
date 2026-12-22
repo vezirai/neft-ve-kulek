@@ -17,8 +17,8 @@ const N = 5,
 const $ = id => document.getElementById(id);
 
 /** Qrupun sağ (döyüşdə, nəqliyyatda olmayan) bölmələri. */
-const members = g => g.map(id => byId.get(id)).filter(e => e && !e.dead && e.team === 0);
-const army = () => S.sel.filter(e => e && !e.dead && e.team === 0 && e.cat === 'u');
+const members = g => g.map(id => byId.get(id)).filter(e => e && !e.dead && e.team === S.me);
+const army = () => S.sel.filter(e => e && !e.dead && e.team === S.me && e.cat === 'u');
 
 export function resetGroups() {
   S.groups = Array.from({ length: N }, () => []);

@@ -187,7 +187,7 @@ export function sfx(k, x, y) {
         break;
       case 'ack': {
         nz(now, 0.07, 2600, 'bandpass', 0.06, { q: 2 });
-        const b = S.fac[0] === 'green' ? 880 : 620;
+        const b = S.fac[S.me] === 'green' ? 880 : 620;
         tn(now + 0.06, b, b, 0.06, 0.05, 'square');
         tn(now + 0.13, b * 1.26, b * 1.26, 0.08, 0.05, 'square');
         break;
@@ -260,7 +260,7 @@ function musTick() {
   }
 }
 function musStep(st, t) {
-  const ch = PROG[S.fac[0]][Math.floor(st / 16) % 4],
+  const ch = PROG[S.fac[S.me]][Math.floor(st / 16) % 4],
     s = st % 16,
     I = MUS.int,
     D = { dest: musG };

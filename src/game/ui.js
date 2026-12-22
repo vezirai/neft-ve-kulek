@@ -4,11 +4,11 @@ import { B, LIST, SUPT, TUPC, TUPT, U, UT } from './data/rules.js';
 import * as Voice from './voice.js';
 import { S } from './state.js';
 import { $, CAP, ROM, T, armOf, byId, col, fmt, hqInc, nameOf, popCap, popOf, popUsed } from './core.js';
-import { moveGroup } from './pathfinding.js';
-import { cargoText, disembark } from './units.js';
+import { idsOf, issue } from './cmd.js';
+import { cargoText, dropCells } from './units.js';
 import { toScreen } from './view.js';
 import { hasB, reqName, reqOk } from './entities.js';
-import { deployMCV, sellB } from './ai.js';
+import { deploySpot } from './ai.js';
 import { drawBuilding, drawUnit } from './draw.js';
 import { drawIconSprite, wantSprite, whenSprites } from './sprites.js';
 import { SKIN_MODEL } from './data/skins.js';
@@ -16,7 +16,7 @@ import { audioInit, sfx } from './audio.js';
 import { small } from './loop.js';
 
 const BTN = () => {
-  const L = LIST[S.fac[0]];
+  const L = LIST[S.fac[S.me]];
   if (!S.SKM || !S.META || !S.META.deck) return L;
   return { b: L.b, u: L.u.filter(k => k === 'harv' || k === 'mcv' || S.META.deck.includes(k)) };
 };
@@ -28,7 +28,7 @@ const BTN = () => {
 function deckLock(k) {
   if (!B[k] || !S.SKM || !S.META || !S.META.deck || Object.values(B).some(b => b.req.includes(k)))
     return null;
-  const us = LIST[S.fac[0]].u.filter(u => U[u].from === k);
+  const us = LIST[S.fac[S.me]].u.filter(u => U[u].from === k);
   if (!us.length || us.some(u => S.META.deck.includes(u))) return null;
   const have = us.find(u => S.META.lv && S.META.lv[u]);
   return { n: U[have || us[0]].n, own: !!have };
@@ -61,7 +61,7 @@ function drawIconFlat(cn, k) {
     c.transform(s, 0, 0, s, 48 - (d.w * T * s) / 2, 48 - (d.h * T * s) / 2);
     drawBuilding(
       c,
-      { tx: 0, ty: 0, w: d.w, h: d.h, team: 0, type: k, ta: -0.7, hp: 1, maxhp: 1, bt: 1 },
+      { tx: 0, ty: 0, w: d.w, h: d.h, team: S.me, type: k, ta: -0.7, hp: 1, maxhp: 1, bt: 1 },
       0.6
     );
   } else {
@@ -88,7 +88,7 @@ function drawIconFlat(cn, k) {
         y: 0,
         a: -0.6,
         ta: -0.6,
-        team: 0,
+        team: S.me,
         type: k,
         moving: false,
         anim: 0,
@@ -136,11 +136,11 @@ export const DESC = {
 };
 function descOf(k) {
   if (k === 'super')
-    return S.fac[0] === 'green'
+    return S.fac[S.me] === 'green'
       ? 'Tornado: 10 saniyə ərazini süpürür, düşmənləri savurur. 4 dəqiqədən bir hazır olur.'
       : 'Raket: 3 saniyəlik xəbərdarlıqdan sonra nəhəng partlayış. 4 dəqiqədən bir hazır olur.';
   if (k === 'power')
-    return S.fac[0] === 'iron'
+    return S.fac[S.me] === 'iron'
       ? 'Neftdən enerji alır. Enerji çatmasa istehsal yarıya düşür.'
       : 'Küləkdən enerji alır, adi stansiyadan çox. Enerji çatmasa istehsal yarıya düşür.';
   return DESC[k];
@@ -148,7 +148,7 @@ function descOf(k) {
 function showTip(k) {
   const isB = !!B[k],
     d = isB ? B[k] : U[k];
-  $('tipName').textContent = nameOf(k, 0);
+  $('tipName').textContent = nameOf(k, S.me);
   $('tipCost').textContent = '₼' + d.cost;
   $('tipText').textContent = descOf(k);
   const st = $('tipStats');
@@ -156,7 +156,7 @@ function showTip(k) {
   const rows = [];
   if (!isB) {
     if (S.SKM) rows.push(['Ordu yeri', popOf(k), 3]);
-    rows.push(['Can', S.fac[0] === 'iron' && d.arm === 'veh' ? Math.round(d.hp * 1.15) : d.hp, 700]);
+    rows.push(['Can', S.fac[S.me] === 'iron' && d.arm === 'veh' ? Math.round(d.hp * 1.15) : d.hp, 700]);
     if (d.dmg) rows.push(['Zərər/san', Math.round(d.dmg / d.rof), 110]);
     if (d.range) rows.push(['Məsafə', d.range, 7]);
     rows.push(['Sürət', d.spd, 110]);
@@ -164,7 +164,11 @@ function showTip(k) {
     rows.push(['Can', d.hp, 1600]);
     if (d.range) rows.push(['Məsafə', d.range, 7]);
     if (d.pow)
-      rows.push(['Enerji', (d.pow > 0 ? '+' : '') + (k === 'power' && S.fac[0] === 'green' ? 25 : d.pow), 0]);
+      rows.push([
+        'Enerji',
+        (d.pow > 0 ? '+' : '') + (k === 'power' && S.fac[S.me] === 'green' ? 25 : d.pow),
+        0
+      ]);
   }
   for (const [l, v, mx] of rows) {
     const r = document.createElement('div');
@@ -224,7 +228,7 @@ export function buildUI() {
     el.type = 'button';
     el.innerHTML =
       '<span class="ic"><canvas width="96" height="96"></canvas><i class="ring"></i><svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg><em class="q"></em></span><b class="cx" role="button" aria-label="Ləğv et">✕</b><span class="nm"></span><span class="pr"></span><span class="st"></span>';
-    el.querySelector('.nm').textContent = nameOf(k, 0);
+    el.querySelector('.nm').textContent = nameOf(k, S.me);
     el.querySelector('.pr').textContent = '₼' + d.cost;
     drawIcon(el.querySelector('canvas'), k);
     el.addEventListener('click', () => onBtn(k));
@@ -261,7 +265,7 @@ export function showTab(t, from = null) {
 export function onBtn(k) {
   audioInit();
   showTip(k);
-  const pl = S.P[0];
+  const pl = S.P[S.me];
   if (S.over) return;
   if (B[k]) {
     if (pl.bq) {
@@ -272,7 +276,7 @@ export function onBtn(k) {
         toast('Yeri seç: xəritəyə toxun.');
         sfx('click');
       } else if (pl.bq.type !== k) {
-        toast('Başqa tikinti gedir: ' + nameOf(pl.bq.type, 0));
+        toast('Başqa tikinti gedir: ' + nameOf(pl.bq.type, S.me));
         sfx('err');
       }
       return;
@@ -281,13 +285,13 @@ export function onBtn(k) {
     if (need) {
       toast(
         need.own
-          ? nameOf(k, 0) + ' üçün anqarda dəstəyə ' + need.n + ' əlavə et.'
-          : nameOf(k, 0) + ' hələ bağlıdır: ' + need.n + ' anqarda açılandan sonra tikilir.'
+          ? nameOf(k, S.me) + ' üçün anqarda dəstəyə ' + need.n + ' əlavə et.'
+          : nameOf(k, S.me) + ' hələ bağlıdır: ' + need.n + ' anqarda açılandan sonra tikilir.'
       );
       sfx('err');
       return;
     }
-    if (!reqOk(0, k)) {
+    if (!reqOk(S.me, k)) {
       toast('Əvvəlcə lazımdır: ' + reqName(k));
       sfx('err');
       return;
@@ -298,14 +302,13 @@ export function onBtn(k) {
       sfx('err');
       return;
     }
-    pl.credits -= B[k].cost;
-    pl.bq = { type: k, p: 0, done: false };
+    issue({ k: 'bld', b: k });
     sfx('click');
     return;
   }
   const from = U[k].from;
-  if (!hasB(0, from)) {
-    toast('Əvvəlcə lazımdır: ' + nameOf(from, 0));
+  if (!hasB(S.me, from)) {
+    toast('Əvvəlcə lazımdır: ' + nameOf(from, S.me));
     sfx('err');
     return;
   }
@@ -314,11 +317,11 @@ export function onBtn(k) {
     sfx('err');
     return;
   }
-  if (S.SKM && popUsed(0) + popOf(k) > popCap(0)) {
+  if (S.SKM && popUsed(S.me) + popOf(k) > popCap(S.me)) {
     toast(
       pl.tier < 3
-        ? 'Ordu limiti doludur (' + popCap(0) + '). Qərargahı yüksəlt.'
-        : 'Ordu limiti doludur (' + popCap(0) + ').'
+        ? 'Ordu limiti doludur (' + popCap(S.me) + '). Qərargahı yüksəlt.'
+        : 'Ordu limiti doludur (' + popCap(S.me) + ').'
     );
     sfx('err');
     return;
@@ -334,39 +337,33 @@ export function onBtn(k) {
     sfx('err');
     return;
   }
-  pl.credits -= U[k].cost;
-  pl.q[from].push({ type: k, p: 0 });
+  issue({ k: 'trn', u: k });
   sfx('click');
 }
 function onCancel(k) {
-  const pl = S.P[0];
+  const pl = S.P[S.me];
   if (B[k]) {
     if (pl.bq && pl.bq.type === k) {
-      pl.credits += B[k].cost;
-      pl.bq = null;
+      issue({ k: 'cnl', w: k });
       if (S.placing === k) S.placing = null;
       toast('Tikinti ləğv edildi');
       Voice.say('cancelled');
     }
     return;
   }
-  const q = pl.q[U[k].from];
-  for (let i = q.length - 1; i >= 0; i--)
-    if (q[i].type === k) {
-      q.splice(i, 1);
-      pl.credits += U[k].cost;
-      toast(U[k].n + ' ləğv edildi');
-      Voice.say('cancelled');
-      return;
-    }
+  if (!pl.q[U[k].from].some(i => i.type === k)) return;
+  issue({ k: 'cnl', w: k });
+  toast(U[k].n + ' ləğv edildi');
+  Voice.say('cancelled');
 }
 export function refreshUI() {
-  const pl = S.P[0];
+  const pl = S.P[S.me];
   pl.shown += (pl.credits - pl.shown) * 0.3;
   if (Math.abs(pl.credits - pl.shown) < 1) pl.shown = pl.credits;
   $('cred').textContent = Math.floor(pl.shown);
   {
-    const inc = (hasB(0, 'hq') ? hqInc(0) : 0) + S.PTS.reduce((a, p) => a + (p.own === 0 ? p.inc : 0), 0),
+    const inc =
+        (hasB(S.me, 'hq') ? hqInc(S.me) : 0) + S.PTS.reduce((a, p) => a + (p.own === S.me ? p.inc : 0), 0),
       sm = $('credBox').querySelector('small');
     if (sm && sm.dataset.v != inc) {
       sm.dataset.v = inc;
@@ -377,8 +374,8 @@ export function refreshUI() {
     const pb = $('popBox');
     pb.hidden = !S.SKM;
     if (S.SKM) {
-      const u = popUsed(0),
-        c = popCap(0),
+      const u = popUsed(S.me),
+        c = popCap(S.me),
         k = u + '/' + c + pl.tier + (pl.tup ? Math.round(pl.tup.p * 20) : '');
       if (pb.dataset.k !== k) {
         pb.dataset.k = k;
@@ -398,16 +395,16 @@ export function refreshUI() {
     const sc = $('score');
     sc.hidden = !S.PTS.length;
     if (S.PTS.length) {
-      const a = S.PTS.filter(q => q.own === 0).length,
-        b = S.PTS.filter(q => q.own === 1).length;
+      const a = S.PTS.filter(q => q.own === S.me).length,
+        b = S.PTS.filter(q => q.own === 1 - S.me).length;
       $('scA').textContent = a;
       $('scB').textContent = b;
       const f = $('scF');
       f.style.width = (a + b ? (a / (a + b)) * 100 : 50) + '%';
-      f.style.background = col(0).m;
-      f.parentNode.style.background = col(1).d;
-      $('scA').style.color = col(0).m;
-      $('scB').style.color = col(1).m;
+      f.style.background = col(S.me).m;
+      f.parentNode.style.background = col(1 - S.me).d;
+      $('scA').style.color = col(S.me).m;
+      $('scB').style.color = col(1 - S.me).m;
       const h = S.PTS.map(
         q =>
           `<span style="background:${q.own >= 0 ? col(q.own).m : '#2b3440'};color:${q.own >= 0 ? '#0b0f14' : '#fff'}">${q.L}</span>`
@@ -427,14 +424,14 @@ export function refreshUI() {
       q = 0,
       st = '';
     if (isB) {
-      lock = !!need || !reqOk(0, k);
+      lock = !!need || !reqOk(S.me, k);
       if (pl.bq && pl.bq.type === k) {
         prog = pl.bq.p;
         st = pl.bq.done ? 'Yerləşdir' : Math.round(prog * 100) + '%';
       }
     } else {
       const from = U[k].from;
-      lock = !hasB(0, from) || (S.SKM && (UT[k] || 1) > pl.tier);
+      lock = !hasB(S.me, from) || (S.SKM && (UT[k] || 1) > pl.tier);
       const qq = pl.q[from];
       q = qq.filter(i => i.type === k).length;
       if (qq[0] && qq[0].type === k) {
@@ -477,12 +474,12 @@ export function refreshUI() {
   if (S.targeting) {
     key = 'tg';
     icon = 'super';
-    name = nameOf('super', 0);
+    name = nameOf('super', S.me);
     sub = 'Hədəfi seç: xəritəyə toxun. Ləğv üçün ✕.';
   } else if (S.placing) {
     key = 'pl' + S.placing;
     icon = S.placing;
-    name = nameOf(S.placing, 0);
+    name = nameOf(S.placing, S.me);
     sub = S.relocB
       ? 'Yeni yeri seç: yaşıl xəttin içində boş sahə. Ləğv üçün ✕.'
       : 'Yeri seç: yaşıl xəttin içində boş sahə. Ləğv üçün ✕.';
@@ -491,7 +488,7 @@ export function refreshUI() {
       pr = b.type === 'barracks' || b.type === 'factory' || b.type === 'helipad',
       arm = b.sellT && S.time - b.sellT < 3;
     icon = b.type;
-    name = nameOf(b.type, 0);
+    name = nameOf(b.type, S.me);
     hp = b.hp / b.maxhp;
     sub =
       b.bt < 1 && b.rbT
@@ -502,12 +499,12 @@ export function refreshUI() {
             ? 'Toplanma nöqtəsi üçün xəritəyə toxun.'
             : '';
     key = 'b' + b.id + (b.repair ? 1 : 0) + (arm ? 1 : 0);
-    const hqU = S.SKM && b.type === 'hq' && S.P[0].tier < 3;
+    const hqU = S.SKM && b.type === 'hq' && S.P[S.me].tier < 3;
     if (hqU) {
-      key += 't' + S.P[0].tier + (S.P[0].tup ? 'u' : '');
-      sub = S.P[0].tup
+      key += 't' + S.P[S.me].tier + (S.P[S.me].tup ? 'u' : '');
+      sub = S.P[S.me].tup
         ? 'Yüksəltmə gedir…'
-        : 'Səviyyə ' + ROM[S.P[0].tier] + ' · gəlir +' + hqInc(0) + '/san · ordu ' + popCap(0);
+        : 'Səviyyə ' + ROM[S.P[S.me].tier] + ' · gəlir +' + hqInc(S.me) + '/san · ordu ' + popCap(S.me);
     }
     // Binanın əmrləri kartda deyil, binanın üstündəki menyudadır (bCtx).
   } else if (live.length) {
@@ -545,7 +542,7 @@ export function refreshUI() {
     if (S.amode) sub += (sub ? ' · ' : '') + 'hücum rejimi';
     key = 'u' + JSON.stringify(c) + (low ? 'l' : '') + loaded.length;
   }
-  updCtx(live.length === 1 && live[0].cat === 'b' && live[0].team === 0 ? live[0] : null);
+  updCtx(live.length === 1 && live[0].cat === 'b' && live[0].team === S.me ? live[0] : null);
   card.hidden = !key;
   if (!key) card.dataset.k = '';
   if (key) {
@@ -565,7 +562,7 @@ export function refreshUI() {
     }
   }
   const sb = $('supBtn'),
-    has = hasB(0, 'super');
+    has = hasB(S.me, 'super');
   sb.hidden = !has;
   if (has) {
     const r = pl.sup >= SUPT;
@@ -573,7 +570,7 @@ export function refreshUI() {
     sb.classList.toggle('on', S.targeting);
     sb.style.setProperty('--p', Math.min(100, (pl.sup / SUPT) * 100).toFixed(1));
     $('supTxt').textContent =
-      nameOf('super', 0) +
+      nameOf('super', S.me) +
       (r ? (S.targeting ? ': hədəf seç' : ': HAZIR') : ' ' + Math.floor((pl.sup / SUPT) * 100) + '%');
   }
 }
@@ -581,7 +578,8 @@ $('selBtns').addEventListener('click', e => {
   const a = e.target.closest('button')?.dataset.sa;
   const b = S.sel[0];
   if (a === 'deploy' && b && b.type === 'mcv' && !b.dead) {
-    if (!deployMCV(b)) {
+    if (deploySpot(b).ok) issue({ k: 'dep', id: b.id });
+    else {
       toast('Bura yerləşmək olmaz: boş, düz sahə lazımdır (neft yox).');
       Voice.say('cannot_deploy');
       sfx('err');
@@ -589,12 +587,11 @@ $('selBtns').addEventListener('click', e => {
     refreshUI();
     return;
   }
-  if (a === 'back') retreat(S.sel.filter(u => u.cat === 'u' && !u.dead && u.team === 0));
+  if (a === 'back') retreat(S.sel.filter(u => u.cat === 'u' && !u.dead && u.team === S.me));
   if (a === 'unload') {
     const trs = S.sel.filter(u => u.cat === 'u' && !u.dead && u.pass && u.pass.length);
-    let n = 0;
-    for (const t of trs) n += disembark(t);
-    if (!n) {
+    if (trs.some(t => dropCells(t).length)) issue({ k: 'unl', ids: idsOf(trs) });
+    else {
       toast('Burada düşmək olmaz: sahilə yaxınlaş');
       sfx('err');
     }
@@ -604,7 +601,7 @@ $('selBtns').addEventListener('click', e => {
 
 /** Seçilmiş bölmələri Qərargaha qaytarır: orada (son 3 san zərbə almayıbsa) canları dolur. */
 function retreat(units) {
-  const hq = S.ents.find(e => !e.dead && e.team === 0 && e.type === 'hq' && e.bt >= 1);
+  const hq = S.ents.find(e => !e.dead && e.team === S.me && e.type === 'hq' && e.bt >= 1);
   if (!hq) {
     toast('Qərargah yoxdur: geri çəkiləcək yer yoxdur');
     sfx('err');
@@ -612,11 +609,7 @@ function retreat(units) {
   }
   const land = units.filter(u => !U[u.type].nav && u.type !== 'harv' && u.type !== 'mcv'),
     sea = units.filter(u => U[u.type].nav);
-  // Qərargahın önünə (ekranda aşağı), binanın içinə yox.
-  moveGroup(land, hq.x, hq.y + (hq.h * T) / 2 + T, 'move');
-  const yard = S.ents.find(e => !e.dead && e.team === 0 && e.type === 'shipyard' && e.bt >= 1);
-  if (sea.length && yard) moveGroup(sea, yard.x, yard.y, 'move');
-  for (const u of [...land, ...sea]) u.raid = false;
+  issue({ k: 'bak', ids: idsOf([...land, ...sea]) });
   S.fx.push({ k: 'mk', x: hq.x, y: hq.y + (hq.h * T) / 2 + T, l: 0.6, m: 0.6, c: '#6dffa8' });
   toast('Geri çəkilirlər: Qərargahın yanında canları dolacaq');
   sfx('ack');
@@ -647,7 +640,7 @@ const PROD = {
 
 function ctxItems(b) {
   if (b.bt < 1) return []; // tikilir və ya köçürülür
-  const pl = S.P[0],
+  const pl = S.P[S.me],
     arm = b.sellT && S.time - b.sellT < 3,
     it = [];
   if (PROD[b.type]) it.push({ a: 'prod', n: PROD[b.type][0], i: PROD[b.type][1] });
@@ -725,14 +718,14 @@ export function placeCtx() {
 $('bCtx').addEventListener('click', e => {
   const btn = e.target.closest('button');
   const b = byId.get(+$('bCtx').dataset.id);
-  if (!btn || !b || b.dead || b.team !== 0) return;
+  if (!btn || !b || b.dead || b.team !== S.me) return;
   audioInit();
   bAct(btn.dataset.a, b);
   $('bCtx').dataset.k = '';
   refreshUI();
 });
 function bAct(a, b) {
-  const p = S.P[0];
+  const p = S.P[S.me];
   if (a === 'prod') {
     showTab('u', b.type);
     if ($('sideTab').offsetParent) $('sideTab').click();
@@ -747,8 +740,7 @@ function bAct(a, b) {
     sfx('click');
   } else if (a === 'up' && b.type === 'hq' && S.SKM) {
     if (p.tup) {
-      p.credits += p.tup.c;
-      p.tup = null;
+      issue({ k: 'tup', on: 0 });
       toast('Yüksəltmə ləğv edildi');
       Voice.say('cancelled');
     } else if (p.tier < 3) {
@@ -758,8 +750,7 @@ function bAct(a, b) {
         Voice.say('insufficient_funds');
         sfx('err');
       } else {
-        p.credits -= c;
-        p.tup = { p: 0, c };
+        issue({ k: 'tup', on: 1 });
         sfx('click');
         toast('Qərargah yüksəlir: ' + TUPT[p.tier] + ' saniyə');
         Voice.say('upgrade_started');
@@ -771,10 +762,10 @@ function bAct(a, b) {
       toast('Bina tamdır');
       return;
     }
-    b.repair = !b.repair;
+    issue({ k: 'rep', id: b.id, on: b.repair ? 0 : 1 });
     sfx('click');
   } else if (a === 'sell') {
-    if (b.sellT && S.time - b.sellT < 3) sellB(b);
+    if (b.sellT && S.time - b.sellT < 3) issue({ k: 'sel', id: b.id });
     else {
       b.sellT = S.time;
       sfx('click');
@@ -783,7 +774,7 @@ function bAct(a, b) {
 }
 $('supBtn').addEventListener('click', () => {
   audioInit();
-  if (S.P[0].sup >= SUPT) {
+  if (S.P[S.me].sup >= SUPT) {
     S.targeting = !S.targeting;
     S.placing = null;
     if (S.targeting) toast('Hədəfi seç: xəritəyə toxun.');

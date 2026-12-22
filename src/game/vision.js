@@ -19,9 +19,9 @@ export function computeVis() {
         }
   };
   // Ələ keçirilmiş nöqtə, orada bölmə qalmasa da, ətrafını işıqlandırır.
-  for (const p of S.PTS) if (p.own === 0) light(p.x / T, p.y / T, p.r / T + PT_SIGHT);
+  for (const p of S.PTS) if (p.own === S.me) light(p.x / T, p.y / T, p.r / T + PT_SIGHT);
   for (const e of S.ents) {
-    if (e.dead || e.team !== 0) continue;
+    if (e.dead || e.team !== S.me) continue;
     light(
       e.x / T,
       e.y / T,
@@ -41,7 +41,7 @@ export function computeVis() {
   fctx.putImageData(fimg, 0, 0);
 }
 export const seen = e =>
-  e.team === 0 ||
+  e.team === S.me ||
   (e.type !== 'mine' &&
     (e.cat === 'u'
       ? vis[I(Math.min(MW - 1, (e.x / T) | 0), Math.min(MH - 1, (e.y / T) | 0))]
