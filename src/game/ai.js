@@ -3,6 +3,7 @@
 import { B, DIFF, SUPT, U } from './data/rules.js';
 import { frand, rand } from './rng.js';
 import * as Voice from './voice.js';
+import { atan2, cos, sin } from './dmath.js';
 import { S } from './state.js';
 import { I, MW, T, byId, dist, inb, nameOf, occ, pass, passW, popCap, popUsed, res, ter } from './core.js';
 import { nearWater } from './named-maps.js';
@@ -208,8 +209,8 @@ export function aiThink() {
     for (let k = 0; k < 30; k++) {
       const a = Math.PI / 4 + (rand() - 0.5) * 1.4,
         r = 6 + rand() * 7,
-        tx = Math.round(hq.tx + 1 + Math.cos(a) * r),
-        ty = Math.round(hq.ty + 1 + Math.sin(a) * r);
+        tx = Math.round(hq.tx + 1 + cos(a) * r),
+        ty = Math.round(hq.ty + 1 + sin(a) * r);
       if (canPlace(1, 'mine', tx, ty)) {
         pl.credits -= 150;
         addB(1, 'mine', tx, ty);
@@ -303,17 +304,17 @@ export function updSpecials(dt) {
     s.t -= dt;
     if (s.k === 'tor') {
       s.a += dt;
-      s.x = s.cx + Math.cos(s.a * 0.9) * 36 + Math.sin(s.a * 2.1) * 14;
-      s.y = s.cy + Math.sin(s.a * 0.7) * 36;
+      s.x = s.cx + cos(s.a * 0.9) * 36 + sin(s.a * 2.1) * 14;
+      s.y = s.cy + sin(s.a * 0.7) * 36;
       for (const e of S.ents) {
         if (e.dead || e.team === s.team || e.type === 'mine') continue;
         const d = e.cat === 'b' ? edgeDist(s, e) : dist(s, e);
         if (d < 64) {
           hurt(e, (e.cat === 'b' ? 150 : 230) * dt, null);
           if (e.cat === 'u' && !e.dead && !U[e.type].fly) {
-            const a = Math.atan2(e.y - s.y, e.x - s.x) + 1.2,
-              nx = e.x + Math.cos(a) * 40 * dt,
-              ny = e.y + Math.sin(a) * 40 * dt;
+            const a = atan2(e.y - s.y, e.x - s.x) + 1.2,
+              nx = e.x + cos(a) * 40 * dt,
+              ny = e.y + sin(a) * 40 * dt;
             if (passW(nx, ny)) {
               e.x = nx;
               e.y = ny;
@@ -466,8 +467,8 @@ function aiSpot(type) {
   for (let k = 0; k < 400; k++) {
     const r = 2 + k / 25,
       a = type === 'turret' ? Math.PI / 4 + (rand() - 0.5) * 1.8 : rand() * 6.283,
-      tx = Math.round(hq.tx + 1 + Math.cos(a) * r * 1.3 - d.w / 2),
-      ty = Math.round(hq.ty + 1 + Math.sin(a) * r - d.h / 2);
+      tx = Math.round(hq.tx + 1 + cos(a) * r * 1.3 - d.w / 2),
+      ty = Math.round(hq.ty + 1 + sin(a) * r - d.h / 2);
     if (canPlace(1, type, tx, ty, 1)) return [tx, ty];
   }
   return null;

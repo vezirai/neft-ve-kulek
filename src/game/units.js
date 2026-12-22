@@ -2,6 +2,7 @@
 
 import { B, MULT, TURRET_U, U } from './data/rules.js';
 import { frand } from './rng.js';
+import { atan2, cos, hypot, sin } from './dmath.js';
 import { S } from './state.js';
 import {
   CAP,
@@ -56,7 +57,7 @@ export function updUnit(u, dt) {
       pathTo(u, tr.x, tr.y, tr);
       // Yol nəqliyyatın xanasına qədər çatmırsa (xananın kənarında dayanır), son addım düz ona doğru.
       const L = u.path[u.path.length - 1];
-      if (!L || Math.hypot(L[0] - tr.x, L[1] - tr.y) > 8) u.path.push([tr.x, tr.y]);
+      if (!L || hypot(L[0] - tr.x, L[1] - tr.y) > 8) u.path.push([tr.x, tr.y]);
     }
     moveAlong(u, dt);
     return;
@@ -86,7 +87,7 @@ export function updUnit(u, dt) {
       u.path = [];
       aim(u, tg, dt);
     } else {
-      if (o.guard && Math.hypot(u.x - u.guard.x, u.y - u.guard.y) > d.sight * T * 1.6) {
+      if (o.guard && hypot(u.x - u.guard.x, u.y - u.guard.y) > d.sight * T * 1.6) {
         u.order = { t: 'move', x: u.guard.x, y: u.guard.y };
         pathTo(u, u.guard.x, u.guard.y);
         return;
@@ -218,7 +219,7 @@ function fixNear(u, d, dt) {
 const FIX_RATE = 0.04; // saniyədə canın 4%-i
 
 function aim(u, tg, dt) {
-  const ang = Math.atan2(tg.y - u.y, tg.x - u.x);
+  const ang = atan2(tg.y - u.y, tg.x - u.x);
   if (TURRET_U.has(u.type)) {
     u.ta = turn(u.ta, ang, 3.5 * dt);
     if (Math.abs(adiff(u.ta, ang)) < 0.12 && u.cool <= 0) fire(u, tg);
@@ -234,7 +235,7 @@ function nearestRes(u) {
     if (!res[i]) continue;
     const x = (i % MW) * T + 16,
       y = ((i / MW) | 0) * T + 16;
-    let d = Math.hypot(x - u.x, y - u.y);
+    let d = hypot(x - u.x, y - u.y);
     for (const o of S.ents)
       if (o !== u && o.type === 'harv' && !o.dead && o.rt === i && (o.hs === 'go' || o.hs === 'mine'))
         d += 96;
@@ -292,7 +293,7 @@ function updHarv(u, dt) {
       }
       if (moveAlong(u, dt)) {
         const c = tc(u.rt);
-        u.hs = Math.hypot(u.x - c[0], u.y - c[1]) < 22 ? 'mine' : 'seek';
+        u.hs = hypot(u.x - c[0], u.y - c[1]) < 22 ? 'mine' : 'seek';
         u.mt = 0;
       }
       break;
@@ -308,8 +309,8 @@ function updHarv(u, dt) {
         if (frand() < 0.6)
           S.fx.push({
             k: 'du',
-            x: u.x + Math.cos(u.a) * 12,
-            y: u.y + Math.sin(u.a) * 12,
+            x: u.x + cos(u.a) * 12,
+            y: u.y + sin(u.a) * 12,
             vx: (frand() - 0.5) * 20,
             vy: (frand() - 0.5) * 20,
             l: 0.6,
@@ -338,7 +339,7 @@ function updHarv(u, dt) {
       }
       if (moveAlong(u, dt)) {
         const dk = dock(r);
-        if (Math.hypot(u.x - dk[0], u.y - dk[1]) < 26) {
+        if (hypot(u.x - dk[0], u.y - dk[1]) < 26) {
           u.hs = 'unload';
           u.mt = 0;
         } else u.hs = 'ret';
@@ -374,7 +375,7 @@ export function updTurret(b, dt) {
   }
   const tg = byId.get(b.tg);
   if (tg && !tg.dead && edgeDist(b, tg) <= d.range * T) {
-    const ang = Math.atan2(tg.y - b.y, tg.x - b.x);
+    const ang = atan2(tg.y - b.y, tg.x - b.x);
     b.ta = turn(b.ta, ang, 3 * dt);
     if (Math.abs(adiff(b.ta, ang)) < 0.1 && b.cool <= 0) fire(b, tg);
   }
@@ -392,7 +393,7 @@ export function updProj(dt) {
     }
     const dx = p.tx - p.x,
       dy = p.ty - p.y,
-      d = Math.hypot(dx, dy),
+      d = hypot(dx, dy),
       st = p.sp * dt;
     if (d <= st) {
       p.dead = true;
@@ -402,7 +403,7 @@ export function updProj(dt) {
         const hit =
           tg.cat === 'b'
             ? Math.abs(p.tx - tg.x) < (tg.w * T) / 2 + 6 && Math.abs(p.ty - tg.y) < (tg.h * T) / 2 + 6
-            : Math.hypot(tg.x - p.tx, tg.y - p.ty) < tg.r + 10;
+            : hypot(tg.x - p.tx, tg.y - p.ty) < tg.r + 10;
         if (hit) hurt(tg, p.dmg, byId.get(p.src));
       }
       if (p.spl) {
@@ -413,14 +414,14 @@ export function updProj(dt) {
             o !== tg &&
             o.team !== p.tm &&
             !(o.cat === 'u' && U[o.type].fly) &&
-            Math.hypot(o.x - p.tx, o.y - p.ty) < 40
+            hypot(o.x - p.tx, o.y - p.ty) < 40
           )
             hurt(o, p.spl * 0.45 * MULT[p.k][armOf(o)], byId.get(p.src));
       }
     } else {
       p.x += (dx / d) * st;
       p.y += (dy / d) * st;
-      p.a = Math.atan2(dy, dx);
+      p.a = atan2(dy, dx);
       if (p.k === 'rocket' && frand() < 0.7)
         S.fx.push({ k: 'sm', x: p.x, y: p.y, vx: 0, vy: 0, l: 0.5, m: 0.5, s: 2.5 });
     }
@@ -450,7 +451,7 @@ export function separate() {
           if (o.id <= e.id || !collide(e, o)) continue;
           const dx = o.x - e.x,
             dy = o.y - e.y,
-            d = Math.hypot(dx, dy) || 0.01,
+            d = hypot(dx, dy) || 0.01,
             m = (e.r + o.r) * 0.8;
           if (d >= m) continue;
           const push = (m - d) / 2,

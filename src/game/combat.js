@@ -3,6 +3,7 @@
 import { B, MULT, TURRET_U, U } from './data/rules.js';
 import { frand, rand } from './rng.js';
 import * as Voice from './voice.js';
+import { cos, hypot, sin } from './dmath.js';
 import { S } from './state.js';
 import { I, T, armOf, byId, canHit, col, dist, occ } from './core.js';
 import { recalcPower } from './entities.js';
@@ -14,7 +15,7 @@ export function edgeDist(a, b) {
   if (b.cat === 'b') {
     const dx = Math.max(Math.abs(a.x - b.x) - (b.w * T) / 2, 0),
       dy = Math.max(Math.abs(a.y - b.y) - (b.h * T) / 2, 0);
-    return Math.hypot(dx, dy);
+    return hypot(dx, dy);
   }
   return Math.max(0, dist(a, b) - b.r * 0.5);
 }
@@ -67,8 +68,8 @@ export function fire(s, tg) {
         sam: 10,
         bunker: 10
       }[s.type] || 8,
-    mx = s.x + Math.cos(a) * ml,
-    my = s.y + Math.sin(a) * ml;
+    mx = s.x + cos(a) * ml,
+    my = s.y + sin(a) * ml;
   const dmg = d.dmg * (1 + (s.rank || 0) * 0.25) * (s.lvm || 1) * MULT[d.wpn][armOf(tg)];
   if (d.salvo) {
     // Raket yaylımı: hədəfin ətrafına səpələnir, özünü yönəltmir, hər raket ətrafa da zərər verir.
@@ -135,7 +136,7 @@ export function fire(s, tg) {
         o.team !== s.team &&
         o.cat === 'u' &&
         !U[o.type].fly &&
-        Math.hypot(o.x - tg.x, o.y - tg.y) < 24
+        hypot(o.x - tg.x, o.y - tg.y) < 24
       )
         hurt(o, dmg * 0.5, s);
     sfx('flame', s.x, s.y);
@@ -199,8 +200,8 @@ export function boom(x, y, s0 = 1, w = 0) {
       k: 'fi',
       x,
       y,
-      vx: Math.cos(a) * v,
-      vy: Math.sin(a) * v,
+      vx: cos(a) * v,
+      vy: sin(a) * v,
       l: 0.4 + frand() * 0.3,
       m: 0.7,
       s: (3 + frand() * 4) * s,
@@ -214,8 +215,8 @@ export function boom(x, y, s0 = 1, w = 0) {
       k: 'sm',
       x,
       y,
-      vx: Math.cos(a) * v,
-      vy: Math.sin(a) * v - 8,
+      vx: cos(a) * v,
+      vy: sin(a) * v - 8,
       l: 1 + frand(),
       m: 2,
       s: (5 + frand() * 6) * s,

@@ -2,6 +2,7 @@
 
 import { U } from './data/rules.js';
 import { frand } from './rng.js';
+import { atan2, cos, hypot, sin } from './dmath.js';
 import { S } from './state.js';
 import { I, MH, MW, N, T, WH, WW, adiff, collide, navOf, pass, passW, ter, turn } from './core.js';
 import { nearestFree } from './entities.js';
@@ -140,7 +141,7 @@ function astar(sx, sy, gx, gy) {
   return out.reverse();
 }
 function los(ax, ay, bx, by) {
-  const d = Math.hypot(bx - ax, by - ay),
+  const d = hypot(bx - ax, by - ay),
     n = Math.ceil(d / 8);
   for (let i = 1; i <= n; i++) {
     const x = ax + ((bx - ax) * i) / n,
@@ -218,8 +219,8 @@ export function moveAlong(u, dt) {
     )
       S.fx.push({
         k: 'wk',
-        x: u.x - Math.cos(u.a) * u.r,
-        y: u.y - Math.sin(u.a) * u.r,
+        x: u.x - cos(u.a) * u.r,
+        y: u.y - sin(u.a) * u.r,
         l: 1.2,
         m: 1.2,
         s: u.r * 0.5
@@ -234,7 +235,7 @@ function moveAlong0(u, dt) {
   const [px, py] = u.path[0],
     dx = px - u.x,
     dy = py - u.y,
-    dd = Math.hypot(dx, dy),
+    dd = hypot(dx, dy),
     lastP = u.path.length === 1;
   if (dd < (lastP ? 3 : 10)) {
     u.path.shift();
@@ -242,20 +243,20 @@ function moveAlong0(u, dt) {
   }
   const d = U[u.type],
     veh = d.arm === 'veh';
-  let ang = Math.atan2(dy, dx);
+  let ang = atan2(dy, dx);
   if (!d.fly) {
     const o = blocker(u, ang);
     if (o) {
       const ox = o.x - u.x,
         oy = o.y - u.y,
-        cr = Math.cos(ang) * oy - Math.sin(ang) * ox;
+        cr = cos(ang) * oy - sin(ang) * ox;
       ang -= (cr >= 0 ? 1 : -1) * 1.1;
     }
   }
   u.a = veh ? turn(u.a, ang, 4.5 * dt) : ang;
   const sp = d.spd * dt * (Math.abs(adiff(u.a, ang)) > 1 ? 0.25 : 1),
-    nx = u.x + Math.cos(u.a) * sp,
-    ny = u.y + Math.sin(u.a) * sp;
+    nx = u.x + cos(u.a) * sp,
+    ny = u.y + sin(u.a) * sp;
   if (d.fly || passW(nx, ny) || !passW(u.x, u.y)) {
     u.x = nx;
     u.y = ny;
@@ -265,7 +266,7 @@ function moveAlong0(u, dt) {
   u.anim += dt;
   u.prog += dt;
   if (u.prog > 1) {
-    const m = Math.hypot(u.x - u.lx, u.y - u.ly);
+    const m = hypot(u.x - u.lx, u.y - u.ly);
     u.lx = u.x;
     u.ly = u.y;
     u.prog = 0;
@@ -284,8 +285,8 @@ function moveAlong0(u, dt) {
   return false;
 }
 function blocker(u, ang) {
-  const c = Math.cos(ang),
-    s = Math.sin(ang);
+  const c = cos(ang),
+    s = sin(ang);
   let best = null,
     bd = 1e9;
   for (const o of S.ents) {
@@ -293,7 +294,7 @@ function blocker(u, ang) {
     const ox = o.x - u.x,
       oy = o.y - u.y;
     if (Math.abs(ox) > 50 || Math.abs(oy) > 50) continue;
-    const dd = Math.hypot(ox, oy),
+    const dd = hypot(ox, oy),
       look = u.r + o.r + 10;
     if (dd > look || dd < 0.01) continue;
     if ((ox * c + oy * s) / dd < 0.55) continue;
@@ -324,7 +325,7 @@ function moveGroup0(us, wx, wy, kind) {
     gy = f[1];
   }
   // Hədəfə yol yoxdursa (su, binalarla bağlanmış yer), ordu ona ən yaxın çatılan yerdə düzülür, qayaya dirənmir.
-  const far = u => Math.hypot(u.x - wx, u.y - wy),
+  const far = u => hypot(u.x - wx, u.y - wy),
     lead = us.filter(u => !U[u.type].fly).sort((a, b) => far(a) - far(b))[0];
   if (lead && pass((lead.x / T) | 0, (lead.y / T) | 0)) {
     astar((lead.x / T) | 0, (lead.y / T) | 0, gx, gy);
@@ -362,13 +363,13 @@ function moveGroup0(us, wx, wy, kind) {
   }
   const pts = tiles.map(c => [(c % MW) * T + 16, ((c / MW) | 0) * T + 16]);
   if (passW(wx, wy)) pts[0] = [wx, wy];
-  const order = [...us].sort((a, b) => Math.hypot(a.x - wx, a.y - wy) - Math.hypot(b.x - wx, b.y - wy));
+  const order = [...us].sort((a, b) => hypot(a.x - wx, a.y - wy) - hypot(b.x - wx, b.y - wy));
   for (const u of order) {
     let bi = -1,
       bd = 1e9;
     for (let i = 0; i < pts.length; i++) {
       if (!pts[i]) continue;
-      const d = Math.hypot(pts[i][0] - u.x, pts[i][1] - u.y);
+      const d = hypot(pts[i][0] - u.x, pts[i][1] - u.y);
       if (d < bd) {
         bd = d;
         bi = i;

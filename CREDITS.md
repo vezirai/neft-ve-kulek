@@ -64,3 +64,5 @@ ElevenLabs şərtləri (2026-12-06 yoxlanılıb, [Music Terms](https://elevenlab
 | `src/assets/ui/chests/*.webp`                                                                                                                                                    | Poly Haven — [Wooden Military Crate](https://polyhaven.com/a/wooden_military_crate) (Prabhjinder Singh), [Ammo Box](https://polyhaven.com/a/ammo_box) (DanKit), [Treasure Chest](https://polyhaven.com/a/treasure_chest) (Rico Cilliers; Qızıl, Komandir və Əfsanəvi sandıqlar bu modeldəndir); `tools/render/chests.py` ilə render, rəngləri dəyişdirilib | CC0                                                |
 
 Kitabxana: [three.js](https://threejs.org) (MIT lisenziyası) — yalnız mağazanın 3D baxışında.
+
+`src/game/dmath.js` (sin, cos, atan2) — fdlibm polinomları, Copyright (C) 1993 Sun Microsystems, Inc.; bildiriş saxlanmaqla sərbəst istifadə.

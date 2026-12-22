@@ -1,6 +1,7 @@
 /* Xəritə generasiyası (relyef, neft yataqları, keçidlər). */
 
 import { PALS } from './data/palettes.js';
+import { atan2, cos, hypot, sin } from './dmath.js';
 import { S } from './state.js';
 import { I, MH, MW, N, T, WH, WW, inb, res, res0, rng, ter, vnoise } from './core.js';
 import { deco, isW } from './named-maps.js';
@@ -41,7 +42,7 @@ function placeCodexProps() {
     if (h % 5 === 0) {
       q.k = 'crane';
       q.v = 0;
-      q.a = snap4(Math.atan2(w[2], w[1]) + QUARTER); // modelin oxu −y istiqamətindədir
+      q.a = snap4(atan2(w[2], w[1]) + QUARTER); // modelin oxu −y istiqamətindədir
     } else if (h % 4 !== 0) {
       q.k = 'container';
       q.v = 0;
@@ -54,7 +55,7 @@ function placeCodexProps() {
     for (let k = 1; k < rd.length; k++) {
       const [ax, ay] = rd[k - 1],
         [bx, by] = rd[k],
-        L = Math.hypot(bx - ax, by - ay);
+        L = hypot(bx - ax, by - ay);
       for (; acc < L; acc += 6) {
         const f = acc / L,
           side = (k + Math.round(acc)) % 2 ? 1 : -1,
@@ -62,7 +63,7 @@ function placeCodexProps() {
           y = ay + (by - ay) * f + ((bx - ax) / L) * 1.05 * side,
           i = I(x | 0, y | 0);
         if (inb(x | 0, y | 0) && ter[i] === 0 && !res[i])
-          S.props.push({ k: 'pole', v: 0, x: x * T, y: y * T, a: snap4(Math.atan2(by - ay, bx - ax)) });
+          S.props.push({ k: 'pole', v: 0, x: x * T, y: y * T, a: snap4(atan2(by - ay, bx - ax)) });
       }
       acc -= L;
     }
@@ -72,8 +73,8 @@ function placeCodexProps() {
     const h = hash(pt.tx * 131 + pt.ty);
     for (let j = 0; j < 3; j++) {
       const th = (h % 628) / 100 + (j * 2 * Math.PI) / 3,
-        x = pt.x + Math.cos(th) * pt.r * 1.08,
-        y = pt.y + Math.sin(th) * pt.r * 1.08,
+        x = pt.x + cos(th) * pt.r * 1.08,
+        y = pt.y + sin(th) * pt.r * 1.08,
         i = I((x / T) | 0, (y / T) | 0);
       if (inb((x / T) | 0, (y / T) | 0) && ter[i] === 0)
         S.props.push({ k: 'jersey', v: 0, x, y, a: snap4(th) });
@@ -91,12 +92,9 @@ export function genMap(seed, rock = 0.66) {
       const i = I(x, y),
         coast = 55.5 + n2(y / 4, 2) * 4.5 - (y > 40 ? (y - 40) * 0.5 : 0);
       let t = x > coast ? 2 : x > coast - 1.8 ? 1 : 0;
-      const dB = Math.min(
-        Math.hypot(x - S.PB[0] - 1, y - S.PB[1] - 1),
-        Math.hypot(x - S.EB[0] - 1, y - S.EB[1] - 1)
-      );
+      const dB = Math.min(hypot(x - S.PB[0] - 1, y - S.PB[1] - 1), hypot(x - S.EB[0] - 1, y - S.EB[1] - 1));
       let dF = 99;
-      for (const f of S.FIELDS) dF = Math.min(dF, Math.hypot(x - f[0], y - f[1]) - f[2]);
+      for (const f of S.FIELDS) dF = Math.min(dF, hypot(x - f[0], y - f[1]) - f[2]);
       if (t === 0 && n1(x / 3.6, y / 3.6) > rock && dB > 7.5 && dF > 2) t = 3;
       ter[i] = t;
     }
@@ -105,7 +103,7 @@ export function genMap(seed, rock = 0.66) {
       for (let x = f[0] - 4; x <= f[0] + 4; x++) {
         if (!inb(x, y)) continue;
         const i = I(x, y),
-          d = Math.hypot(x - f[0], y - f[1]) + n1(x / 2, y / 2) * 1.2 - 0.6;
+          d = hypot(x - f[0], y - f[1]) + n1(x / 2, y / 2) * 1.2 - 0.6;
         if (d < f[2] && ter[i] < 2) {
           ter[i] = 0;
           res[i] = res0[i] = Math.round(f[3] * 1.7 * (1 - (d / f[2]) * 0.4));
@@ -152,7 +150,7 @@ export function reach(from) {
   return seen;
 }
 export function carve(a, b) {
-  const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const d = hypot(b[0] - a[0], b[1] - a[1]);
   for (let s = 0; s <= d; s += 0.5) {
     const x = Math.round(a[0] + ((b[0] - a[0]) * s) / d),
       y = Math.round(a[1] + ((b[1] - a[1]) * s) / d);
@@ -169,7 +167,7 @@ function roadPoints() {
     },
     mix = (a, b, t) => a + (b - a) * t,
     line = (a, b) =>
-      curve(Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2) || 1, t => [
+      curve(Math.ceil(hypot(b[0] - a[0], b[1] - a[1]) * 2) || 1, t => [
         mix(a[0], b[0], t),
         mix(a[1], b[1], t)
       ]);
@@ -224,7 +222,7 @@ export function tidyRocks(pocketsOnly) {
     zone = (cx, cy, r) => {
       for (let y = Math.floor(cy - r); y <= cy + r; y++)
         for (let x = Math.floor(cx - r); x <= cx + r; x++)
-          if (inb(x, y) && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r) {
+          if (inb(x, y) && hypot(x + 0.5 - cx, y + 0.5 - cy) <= r) {
             keep[I(x, y)] = 1;
             free(I(x, y));
           }
@@ -297,7 +295,7 @@ export function tidyRocks(pocketsOnly) {
         const c = q.pop(),
           x = c % MW,
           y = (c / MW) | 0,
-          d = Math.hypot(x - gx, y - gy);
+          d = hypot(x - gx, y - gy);
         if (d < bd) {
           bd = d;
           best = c;
@@ -457,8 +455,8 @@ export function renderTerrain(seed) {
           if (
             ter[I(x, y)] !== 0 ||
             res[I(x, y)] ||
-            Math.hypot(x - S.PB[0] - 2, y - S.PB[1] - 2) < 8 ||
-            Math.hypot(x - S.EB[0] - 2, y - S.EB[1] - 2) < 8
+            hypot(x - S.PB[0] - 2, y - S.PB[1] - 2) < 8 ||
+            hypot(x - S.EB[0] - 2, y - S.EB[1] - 2) < 8
           ) {
             ok = false;
             break;
@@ -563,8 +561,8 @@ export function renderTerrain(seed) {
       ter[i] !== 0 ||
       res[i] ||
       deco[i] === 9 ||
-      Math.hypot(tx - S.PB[0], ty - S.PB[1]) < 8 ||
-      Math.hypot(tx - S.EB[0], ty - S.EB[1]) < 8
+      hypot(tx - S.PB[0], ty - S.PB[1]) < 8 ||
+      hypot(tx - S.EB[0], ty - S.EB[1]) < 8
     )
       continue;
     k++;
@@ -698,7 +696,7 @@ export function renderTerrain(seed) {
             nx += dx;
             ny += dy;
           }
-      const l = Math.hypot(nx, ny) || 1;
+      const l = hypot(nx, ny) || 1;
       S.coast.push([x * T + 16, y * T + 16, nx / l, ny / l, ((i * 2654435761) % 628) / 100]);
     }
   // bridges
@@ -899,7 +897,7 @@ export function renderTerrain(seed) {
       ty = 1 + ((r() * (MH - 2)) | 0),
       i = I(tx, ty);
     if (ter[i] !== 0 || res[i]) continue;
-    if (Math.hypot(tx - S.PB[0], ty - S.PB[1]) < 7 || Math.hypot(tx - S.EB[0], ty - S.EB[1]) < 7) continue;
+    if (hypot(tx - S.PB[0], ty - S.PB[1]) < 7 || hypot(tx - S.EB[0], ty - S.EB[1]) < 7) continue;
     const x = tx * T + 16,
       y = ty * T + 16,
       a = r() * 0.6 - 0.3;
@@ -964,7 +962,7 @@ export function renderTerrain(seed) {
   S.deposits = [];
   if (hasSprites(['deposit', 'deposit_dry']))
     for (const f of S.FIELDS) {
-      const tiles = S.resTiles.filter(i => Math.hypot((i % MW) - f[0], ((i / MW) | 0) - f[1]) < f[2] + 0.5);
+      const tiles = S.resTiles.filter(i => hypot((i % MW) - f[0], ((i / MW) | 0) - f[1]) < f[2] + 0.5);
       if (tiles.length)
         S.deposits.push({
           k: 'deposit',

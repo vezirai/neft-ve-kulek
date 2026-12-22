@@ -1,7 +1,9 @@
 /* Əsas sabitlər, köməkçilər və oyun vəziyyəti. */
 
 import { B, CAPS, DEF_FIELDS, DIFF, FAC, HQI, MULT, POPU, U } from './data/rules.js';
+import { adiff, hypot } from './dmath.js';
 import { S } from './state.js';
+export { adiff };
 
 export const T = 32,
   MW = 64,
@@ -137,12 +139,11 @@ export const collide = (a, b) =>
   !!U[a.type].nav === !!U[b.type].nav &&
   !(a.ghost > 0 || b.ghost > 0) &&
   !(a.team === b.team && (a.type === 'harv' || b.type === 'harv'));
-export const adiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 export const turn = (a, b, m) => {
   const d = adiff(a, b);
   return Math.abs(d) <= m ? b : a + Math.sign(d) * m;
 };
-export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export const dist = (a, b) => hypot(a.x - b.x, a.y - b.y);
 export const fmt = s => {
   s = Math.floor(s);
   return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');

@@ -3,6 +3,7 @@
 import { U } from './data/rules.js';
 import * as Voice from './voice.js';
 import { rand } from './rng.js';
+import { cos, hypot, sin } from './dmath.js';
 import { S } from './state.js';
 import { I, T, col, dist, expl, human, inb, ter } from './core.js';
 import { pathTo } from './pathfinding.js';
@@ -23,7 +24,7 @@ export function updPts(dt) {
         !!U[e.type].nav !== p.sea
       )
         continue;
-      if (Math.abs(e.x - p.x) < p.r && Math.abs(e.y - p.y) < p.r && Math.hypot(e.x - p.x, e.y - p.y) < p.r)
+      if (Math.abs(e.x - p.x) < p.r && Math.abs(e.y - p.y) < p.r && hypot(e.x - p.x, e.y - p.y) < p.r)
         c[e.team]++;
     }
     p.c = c;
@@ -118,7 +119,7 @@ export function drawPts(c, t) {
       c.moveTo(x - 6, y - 8);
       c.lineTo(x - 2, y - 8);
       c.stroke();
-      c.fillStyle = 'rgba(255,140,40,' + (0.6 + 0.4 * Math.sin(t * 9)) + ')';
+      c.fillStyle = 'rgba(255,140,40,' + (0.6 + 0.4 * sin(t * 9)) + ')';
       c.beginPath();
       c.arc(x + 15, y - 14, 3, 0, 7);
       c.fill();
@@ -127,7 +128,7 @@ export function drawPts(c, t) {
       for (let k = 0; k < 10; k++) {
         const a = (k / 10) * 6.28;
         c.beginPath();
-        c.ellipse(x + Math.cos(a) * 15, y + Math.sin(a) * 12, 5, 3.4, a, 0, 7);
+        c.ellipse(x + cos(a) * 15, y + sin(a) * 12, 5, 3.4, a, 0, 7);
         c.fill();
       }
       c.fillStyle = '#4a4743';
@@ -139,7 +140,7 @@ export function drawPts(c, t) {
       c.lineTo(x, y - 9);
       c.lineTo(x + 5, y + 3);
       c.stroke();
-      const a = Math.sin(t * 2.2 + p.tx) * 0.3;
+      const a = sin(t * 2.2 + p.tx) * 0.3;
       c.save();
       c.translate(x, y - 9);
       c.rotate(a);
@@ -166,7 +167,7 @@ export function drawPts(c, t) {
       c.fillStyle = oc;
       c.beginPath();
       c.moveTo(fx0, fy);
-      c.lineTo(fx0 + 12 + Math.sin(t * 6) * 1.5, fy + 3);
+      c.lineTo(fx0 + 12 + sin(t * 6) * 1.5, fy + 3);
       c.lineTo(fx0, fy + 7);
       c.fill();
     }
@@ -232,14 +233,14 @@ export function aiPts(my, home) {
       for (let y = ty - 7; y <= ty + 7; y++)
         for (let x = tx - 7; x <= tx + 7; x++)
           if (inb(x, y) && ter[I(x, y)] === 2) {
-            const d = Math.hypot(x - tx, y - ty);
+            const d = hypot(x - tx, y - ty);
             if (d < wd) {
               wd = d;
               w = [x, y];
             }
           }
       if (!w) continue;
-      const d = Math.hypot(w[0] * T - idleS[0].x, w[1] * T - idleS[0].y) + (e.cat === 'b' ? 0 : 200);
+      const d = hypot(w[0] * T - idleS[0].x, w[1] * T - idleS[0].y) + (e.cat === 'b' ? 0 : 200);
       if (d < bd) {
         bd = d;
         best = w;

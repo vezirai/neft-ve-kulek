@@ -3,6 +3,7 @@
 import { DIFF } from './data/rules.js';
 import * as Voice from './voice.js';
 import { rand } from './rng.js';
+import { hypot } from './dmath.js';
 import { S } from './state.js';
 import { I, MH, MW, T, fmt } from './core.js';
 import { reach } from './map.js';
@@ -58,7 +59,7 @@ function waveSpawns() {
           best = [x, y];
           break;
         }
-    if (best && Math.hypot(best[0] - px, best[1] - py) > 18) out.push(best);
+    if (best && hypot(best[0] - px, best[1] - py) > 18) out.push(best);
   }
   return out.length ? out : [[ex + 3, ey + 3]];
 }

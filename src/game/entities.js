@@ -218,7 +218,7 @@ export function nearestFree(gx, gy, sx, sy) {
     for (let y = gy - r; y <= gy + r; y++)
       for (let x = gx - r; x <= gx + r; x++) {
         if (Math.max(Math.abs(x - gx), Math.abs(y - gy)) !== r || !pass(x, y)) continue;
-        const d = (x - sx) ** 2 + (y - sy) ** 2;
+        const d = (x - sx) * (x - sx) + (y - sy) * (y - sy);
         if (d < bd) {
           bd = d;
           best = [x, y];

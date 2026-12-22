@@ -2,6 +2,7 @@
 
 import { DEF_FIELDS } from './data/rules.js';
 import { PALS } from './data/palettes.js';
+import { hypot, sin } from './dmath.js';
 import { S } from './state.js';
 import { I, MH, MW, N, T, inb, res, res0, ter, vnoise } from './core.js';
 import { carve, genMap, reach, tidyRocks } from './map.js';
@@ -119,7 +120,7 @@ export function nearWater(x, y) {
         [0, -1]
       ])
         if (!inb(xx + dx, yy + dy) || ter[I(xx + dx, yy + dy)] !== 2) deep = 0;
-      const d = (xx - x) ** 2 + (yy - y) ** 2 + (deep ? 0 : 20);
+      const d = (xx - x) * (xx - x) + (yy - y) * (yy - y) + (deep ? 0 : 20);
       if (d < bd) {
         bd = d;
         best = [xx, yy];
@@ -157,7 +158,7 @@ function finishMap() {
       for (let x = f[0] - 4; x <= f[0] + 4; x++) {
         if (!inb(x, y)) continue;
         const i = I(x, y),
-          d = Math.hypot(x - f[0], y - f[1]);
+          d = hypot(x - f[0], y - f[1]);
         if (d < f[2] && ter[i] < 2) {
           ter[i] = 0;
           deco[i] = 0;
@@ -220,7 +221,7 @@ function genKur(seed) {
     n2 = vnoise(seed + 5),
     n3 = vnoise(seed + 19),
     ph = seed % 7;
-  const cx = y => 31 + 5 * Math.sin(y / 7.5 + ph) + (n2(y / 4, 3) - 0.5) * 3;
+  const cx = y => 31 + 5 * sin(y / 7.5 + ph) + (n2(y / 4, 3) - 0.5) * 3;
   for (let y = 0; y < MH; y++)
     for (let x = 0; x < MW; x++) {
       const d = Math.abs(x - cx(y));
@@ -321,7 +322,7 @@ function genAdalar(seed) {
     for (let x = 0; x < MW; x++) {
       let m = 9;
       for (const [a, b, r] of IS)
-        m = Math.min(m, Math.hypot(x - a, (y - b) * 1.05) / (r * (0.82 + n2(x / 3, y / 3) * 0.36)));
+        m = Math.min(m, hypot(x - a, (y - b) * 1.05) / (r * (0.82 + n2(x / 3, y / 3) * 0.36)));
       let t = m < 0.9 ? 0 : m < 1 ? 1 : 2;
       if (t === 0 && n1(x / 3.4, y / 3.4) > 0.74) t = 3;
       setT(x, y, t);
@@ -369,8 +370,8 @@ function genQafqaz(seed) {
       let t = 0;
       const r = Math.abs(n1(x / 4, y / 4) - 0.5);
       if (r < 0.055 || n2(x / 3.2, y / 3.2) > 0.68) t = 3;
-      if (Math.hypot(x - 15, (y - 40) * 1.3) < 3.6 + n3(x, y)) t = 2;
-      else if (Math.hypot(x - 15, (y - 40) * 1.3) < 4.6) t = 1;
+      if (hypot(x - 15, (y - 40) * 1.3) < 3.6 + n3(x, y)) t = 2;
+      else if (hypot(x - 15, (y - 40) * 1.3) < 4.6) t = 1;
       setT(x, y, t);
     }
   forest(n3, 0.55, 0.8);
@@ -487,7 +488,7 @@ function genKecid() {
   for (const f of S.FIELDS)
     for (let y = f[1] - 3; y <= f[1] + 3; y++)
       for (let x = f[0] - 3; x <= f[0] + 3; x++)
-        if (inb(x, y) && Math.hypot(x - f[0], y - f[1]) <= f[2] + 0.5 && ter[I(x, y)] === 3) setT(x, y, 0);
+        if (inb(x, y) && hypot(x - f[0], y - f[1]) <= f[2] + 0.5 && ter[I(x, y)] === 3) setT(x, y, 0);
   S.ROADS = KECID.ROADS;
   addPt('Neft buruğu', 31, 17, false);
   addPt('Neft buruğu', 33, 31, false);
@@ -513,7 +514,7 @@ function genCodex(M, o) {
   for (const f of S.FIELDS)
     for (let y = f[1] - 3; y <= f[1] + 3; y++)
       for (let x = f[0] - 3; x <= f[0] + 3; x++)
-        if (inb(x, y) && Math.hypot(x - f[0], y - f[1]) <= f[2] + 0.5 && ter[I(x, y)] === 3) setT(x, y, 0);
+        if (inb(x, y) && hypot(x - f[0], y - f[1]) <= f[2] + 0.5 && ter[I(x, y)] === 3) setT(x, y, 0);
   S.ROADS = M.ROADS;
   S.ROADW = M.ROADW;
   S.CPROPS = M.PROPS.map(([k, v, x, y]) => [M.PREFIX + '_' + k, v, x, y]).concat(
