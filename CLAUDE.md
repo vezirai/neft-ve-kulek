@@ -148,6 +148,17 @@ npm run apk       # Android debug APK (Capacitor); -- --install: USB ilə qoşul
 - **Oynanış qaydaları (istifadəçinin qərarı)**: bölmələr yalnız əsas **Qərargahın** yanında sağalır (hər bina öz bölməsini
   sağaltmır); "Geri çək" seçilmişləri Qərargaha aparır. Binanın əmrləri binanın üstündəki menyudadır (`#bCtx`, hər binaya
   öz seçimləri). Bina köçürmə pulsuzdur, bina yeni yerdə tikinti vaxtının yarısı ərzində qalxır və bu vaxt işləmir.
+- **Başlanğıc (istifadəçinin qərarı)**: Sərbəst döyüş və təlim Qərargah maşını (`mcv`), 1 tank və əsgərlərlə başlayır; oyunçu
+  bazanın yerini özü seçir ("Yerləşdir", `ai.js` → `deploySpot`/`deployMCV`). Hazır stansiya və emal zavodunun əvəzinə pulu
+  verilir, ilk hücum/dalğa `SETUP_T` (40 san) gec gəlir. Düşmənin bazası hazırdır; kampaniyada baza missiyada verilir.
+  Tikinti sərhədi (`draw.js` → `drawZone`, `BUILD_GAP`) maşın/Qərargah seçiləndə və bina yerləşdiriləndə görünür.
+- **Xəritə planı** (`map.js` → `tidyRocks`): yaradılan xəritələrdə yollar, yataqlar, nöqtələr açıqdır, hər keçid ən azı 3
+  xanadır, bağlı cib yoxdur (əvvəl ordu qayalara ilişirdi). Codex-in hazır xəritələrində (`plan: true`) yalnız ciblər
+  doldurulur. Hədəfə yol yoxdursa, `moveGroup` ordunu ən yaxın çatılan yerdə düzür.
+- **Tutulan nöqtə** ordu olmasa da ətrafını göstərir (`vision.js`, gecə də işıqlıdır). Yalnız bölmə hazırlayan bina
+  (Helikopter meydançası, Tərsanə) onun bölmələrindən heç biri dəstədə yoxdursa bağlıdır (`ui.js` → `deckLock`).
+- **Kampaniyanın çətinliyi**: düşmənin ordu həddi missiyadadır (`ai: { cap, capG, inc, spd }`). Hədsiz düşmən 8 dəqiqəyə 100
+  bölmə yığırdı. Ölçü: 3–5 saniyədən bir əmr verən bot missiyaların çoxunu udmalıdır, amma 5–6-cı missiyada uduza da bilər.
 - **Ordu qrupları** (`src/game/groups.js`, `#groups`): mini-xəritənin sağında 5 kiçik panel (sıra) (nömrə, əsas
   bölmənin ikonu, say, ümumi can). Toxun — seç, iki dəfə — kamera, basıb saxla — indiki seçimlə yenilə (seçim yoxdursa
   sil), "+ Qrup" — seçilmişlərdən yarat; klaviatura 1..5 / Ctrl+1..5. `S.groups` yalnız UI-dır (hash-ə düşmür).

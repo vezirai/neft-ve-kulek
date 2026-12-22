@@ -67,6 +67,8 @@ function open(x, y) {
   }
   return okV[i] === 1;
 }
+let reached = true, // son axtarış hədəfə çatdımı; çatmadısa end — hədəfə ən yaxın çatılan xana
+  endI = 0;
 function astar(sx, sy, gx, gy) {
   sx = Math.max(0, Math.min(MW - 1, sx));
   sy = Math.max(0, Math.min(MH - 1, sy));
@@ -80,6 +82,8 @@ function astar(sx, sy, gx, gy) {
   }
   const s = I(sx, sy),
     goal = I(gx, gy);
+  reached = true;
+  endI = goal;
   if (s === goal) return [];
   gen++;
   hn = 0;
@@ -128,6 +132,8 @@ function astar(sx, sy, gx, gy) {
     }
   }
   const end = found ? goal : best;
+  reached = found;
+  endI = end;
   if (end === s) return [];
   const out = [];
   for (let c = end; c !== s && c !== -1; c = came[c]) out.push([c % MW, (c / MW) | 0]);
@@ -158,7 +164,16 @@ function pathTo0(u, x, y, tgt) {
     u.stuck = 0;
     return true;
   }
-  const p = astar((u.x / T) | 0, (u.y / T) | 0, (x / T) | 0, (y / T) | 0);
+  let sx = (u.x / T) | 0,
+    sy = (u.y / T) | 0,
+    out0 = null;
+  // Bölmə bağlı xanaya düşübsə (qaya, bina), əvvəlcə ən yaxın boş xanaya çıxır (moveAlong0 buna icazə verir).
+  if (!pass(sx, sy)) {
+    out0 = nearestFree(sx, sy, sx, sy);
+    if (out0) [sx, sy] = out0;
+  }
+  const p = astar(sx, sy, (x / T) | 0, (y / T) | 0);
+  u.reach = reached;
   u.stuck = 0;
   u.prog = 0;
   u.lx = u.x;
@@ -168,7 +183,7 @@ function pathTo0(u, x, y, tgt) {
     return false;
   }
   const pts = p.map(([tx, ty]) => [tx * T + 16, ty * T + 16]);
-  if (!tgt && passW(x, y)) {
+  if (!tgt && reached && passW(x, y)) {
     if (pts.length) pts[pts.length - 1] = [x, y];
     else pts.push([x, y]);
   }
@@ -176,6 +191,11 @@ function pathTo0(u, x, y, tgt) {
   let cx = u.x,
     cy = u.y,
     i = 0;
+  if (out0) {
+    cx = out0[0] * T + 16;
+    cy = out0[1] * T + 16;
+    out.push([cx, cy]);
+  }
   while (i < pts.length) {
     let j = pts.length - 1;
     while (j > i && !los(cx, cy, pts[j][0], pts[j][1])) j--;
@@ -236,7 +256,7 @@ function moveAlong0(u, dt) {
   const sp = d.spd * dt * (Math.abs(adiff(u.a, ang)) > 1 ? 0.25 : 1),
     nx = u.x + Math.cos(u.a) * sp,
     ny = u.y + Math.sin(u.a) * sp;
-  if (d.fly || passW(nx, ny)) {
+  if (d.fly || passW(nx, ny) || !passW(u.x, u.y)) {
     u.x = nx;
     u.y = ny;
   } else if (passW(nx, u.y)) u.x = nx;
@@ -302,6 +322,18 @@ function moveGroup0(us, wx, wy, kind) {
     if (!f) return;
     gx = f[0];
     gy = f[1];
+  }
+  // Hədəfə yol yoxdursa (su, binalarla bağlanmış yer), ordu ona ən yaxın çatılan yerdə düzülür, qayaya dirənmir.
+  const far = u => Math.hypot(u.x - wx, u.y - wy),
+    lead = us.filter(u => !U[u.type].fly).sort((a, b) => far(a) - far(b))[0];
+  if (lead && pass((lead.x / T) | 0, (lead.y / T) | 0)) {
+    astar((lead.x / T) | 0, (lead.y / T) | 0, gx, gy);
+    if (!reached) {
+      gx = endI % MW;
+      gy = (endI / MW) | 0;
+      wx = gx * T + 16;
+      wy = gy * T + 16;
+    }
   }
   const seen = new Uint8Array(N),
     q = [I(gx, gy)],

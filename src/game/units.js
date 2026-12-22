@@ -91,7 +91,8 @@ export function updUnit(u, dt) {
         return;
       }
       u.repath -= dt;
-      if (u.repath <= 0 || !u.path.length) {
+      // Hədəfə yol yoxdursa hər addımda yox, 1.2 saniyədən bir yoxlanır.
+      if (u.repath <= 0 || (!u.path.length && u.reach !== false)) {
         u.repath = 1.2;
         pathTo(u, tg.x, tg.y, tg);
       }

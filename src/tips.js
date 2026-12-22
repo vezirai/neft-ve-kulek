@@ -2,6 +2,10 @@
 export const TIPS = [
   'Raketçilər tanklara və dronlara qarşı ən yaxşı seçimdir.',
   'Düşmən toplayıcısını partlatsan, yükünün yarısı sənin olur.',
+  'Sərbəst döyüş Qərargah maşını ilə başlayır: bazanı neft yatağına və ya sahilə yaxın qur.',
+  'Yaşıl xətt tikinti sərhədidir: hər yeni bina onu bir az da genişləndirir.',
+  'Tərsanə lazımdırsa, Qərargah maşınını dənizə yaxın yerləşdir.',
+  'Ələ keçirdiyin nöqtənin ətrafı, orada ordu qalmasa da, xəritədə açıq görünür.',
   'Qərargah dağılsa, Texnika zavodunda Səyyar qərargah hazırla.',
   'Göz düyməsi ilə panelləri gizlədib xəritəni tam ekranda gör.',
   'Barmağını xəritədə basılı saxlayıb sürüşdür: qutunun içindəki bütün bölmələr seçilir.',

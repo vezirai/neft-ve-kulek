@@ -55,6 +55,8 @@ async function run([name, code]) {
     new Function(code)();
     const G = Game._dbg,
       out = [];
+    // Sərbəst döyüş Qərargah maşını ilə başlayır: oyunçunun da bazası olsun.
+    if (G.ents.some(e => e.team === 0 && e.type === 'mcv')) G.deploy();
     for (let k = 0; k < 6; k++) {
       for (let i = 0; i < 60 * 30; i++) G.update(1 / 60);
       out.push(

@@ -20,6 +20,19 @@ const BTN = () => {
   if (!S.SKM || !S.META || !S.META.deck) return L;
   return { b: L.b, u: L.u.filter(k => k === 'harv' || k === 'mcv' || S.META.deck.includes(k)) };
 };
+/**
+ * Yalnız bölmə hazırlamaq üçün olan bina (Helikopter meydançası, Tərsanə): hazırladığı bölmələrdən heç biri
+ * dəstədə yoxdursa, tikmək pulu boşa xərcləmək olardı. Belə halda { n: bölmənin adı, own: anqarda açılıbmı }, yoxsa null.
+ * Başqa binalar üçün lazım olanlara (Kazarma, Texnika zavodu) aid deyil.
+ */
+function deckLock(k) {
+  if (!B[k] || !S.SKM || !S.META || !S.META.deck || Object.values(B).some(b => b.req.includes(k)))
+    return null;
+  const us = LIST[S.fac[0]].u.filter(u => U[u].from === k);
+  if (!us.length || us.some(u => S.META.deck.includes(u))) return null;
+  const have = us.find(u => S.META.lv && S.META.lv[u]);
+  return { n: U[have || us[0]].n, own: !!have };
+}
 export let btnEls = {};
 export let tab = 'b';
 /**
@@ -91,7 +104,7 @@ function drawIconFlat(cn, k) {
 export const DESC = {
   sniper: 'Çox uzaqdan piyadanı bir-iki atəşlə vurur. Texnikaya qarşı zəifdir.',
   arty: 'Ən uzaq məsafəli quru topu. Mərmisi ətrafa da zərər verir. Yaxın döyüşdə zəifdir, qoru.',
-  mcv: 'Qərargah dağılanda bərpa üçün. İstədiyin yerə sür və Yerləşdir düyməsi ilə Qərargaha çevir.',
+  mcv: 'Qərargaha çevrilən maşın: istədiyin yerə sür və Yerləşdir düyməsinə bas. Qərargah dağılsa, bazanı bununla bərpa et.',
   shipyard: 'Sahildə tikilir: dənizə toxunmalıdır. Hərbi gəmilər hazırlayır.',
   gunboat: 'Sürətli katər. Piyadaya və digər gəmilərə qarşı yaxşıdır.',
   frigate: 'Uzaq məsafəli top. Sahildəki hədəfləri dənizdən bombalayır.',
@@ -264,6 +277,16 @@ export function onBtn(k) {
       }
       return;
     }
+    const need = deckLock(k);
+    if (need) {
+      toast(
+        need.own
+          ? nameOf(k, 0) + ' üçün anqarda dəstəyə ' + need.n + ' əlavə et.'
+          : nameOf(k, 0) + ' hələ bağlıdır: ' + need.n + ' anqarda açılandan sonra tikilir.'
+      );
+      sfx('err');
+      return;
+    }
     if (!reqOk(0, k)) {
       toast('Əvvəlcə lazımdır: ' + reqName(k));
       sfx('err');
@@ -398,12 +421,13 @@ export function refreshUI() {
   for (const k in btnEls) {
     const el = btnEls[k],
       isB = !!B[k];
+    const need = isB ? deckLock(k) : null;
     let lock,
       prog = 0,
       q = 0,
       st = '';
     if (isB) {
-      lock = !reqOk(0, k);
+      lock = !!need || !reqOk(0, k);
       if (pl.bq && pl.bq.type === k) {
         prog = pl.bq.p;
         st = pl.bq.done ? 'Yerləşdir' : Math.round(prog * 100) + '%';
@@ -429,7 +453,11 @@ export function refreshUI() {
     );
     el.style.setProperty('--p', (ready ? 100 : prog * 100).toFixed(1));
     el.querySelector('.q').textContent = q > 0 ? q : '';
-    el.querySelector('.st').textContent = lock ? 'Tələb: ' + reqName(k) : st;
+    el.querySelector('.st').textContent = lock
+      ? need
+        ? (need.own ? 'Dəstədə yoxdur: ' : 'Anqarda bağlıdır: ') + need.n
+        : 'Tələb: ' + reqName(k)
+      : st;
   }
   document.querySelector('#side .tabs [data-tab="b"]').classList.toggle('dot', !!pl.bq && pl.bq.done);
   $('sideTab').classList.toggle('ready', !!pl.bq && pl.bq.done);
@@ -456,8 +484,8 @@ export function refreshUI() {
     icon = S.placing;
     name = nameOf(S.placing, 0);
     sub = S.relocB
-      ? 'Yeni yeri seç: öz binalarına yaxın boş sahə. Ləğv üçün ✕.'
-      : 'Yeri seç: öz binalarına yaxın boş sahə. Ləğv üçün ✕.';
+      ? 'Yeni yeri seç: yaşıl xəttin içində boş sahə. Ləğv üçün ✕.'
+      : 'Yeri seç: yaşıl xəttin içində boş sahə. Ləğv üçün ✕.';
   } else if (live.length === 1 && live[0].cat === 'b') {
     const b = live[0],
       pr = b.type === 'barracks' || b.type === 'factory' || b.type === 'helipad',
@@ -503,7 +531,7 @@ export function refreshUI() {
     sub =
       live.length === 1
         ? main === 'mcv'
-          ? 'Boş sahəyə sür və yerləşdir.'
+          ? 'İstədiyin yerə sür və yerləşdir. Yaşıl xətt tikinti sərhədidir.'
           : main === 'harv'
             ? 'Yük: ' + Math.round((live[0].cargo / CAP) * 100) + '%'
             : U[main].cargo

@@ -79,7 +79,11 @@ export function click(wx, wy, shift, touch) {
       S.relocB = 0;
       sfx('place');
     } else {
-      toast('Bura tikmək olmaz. Öz binalarına yaxın, boş yer seç.');
+      toast(
+        d.coast
+          ? nameOf(S.placing, 0) + ' sahildə tikilir: yaşıl xəttin içində dənizə toxunan boş yer seç.'
+          : 'Bura tikmək olmaz: yaşıl xəttin içində boş yer seç.'
+      );
       Voice.say('cannot_deploy');
       sfx('err');
     }

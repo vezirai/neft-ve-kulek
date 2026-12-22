@@ -161,6 +161,219 @@ export function carve(a, b) {
         if (inb(x + ox, y + oy) && ter[I(x + ox, y + oy)] === 3) ter[I(x + ox, y + oy)] = 0;
   }
 }
+/** Yolların çəkilən əyrisi (renderTerrain ilə eyni forma) üzrə nöqtələr, xana ilə. */
+function roadPoints() {
+  const out = [],
+    curve = (n, f) => {
+      for (let k = 0; k <= n; k++) out.push(f(k / n));
+    },
+    mix = (a, b, t) => a + (b - a) * t,
+    line = (a, b) =>
+      curve(Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2) || 1, t => [
+        mix(a[0], b[0], t),
+        mix(a[1], b[1], t)
+      ]);
+  if (!S.ROADS.length && !(S.PAL && S.PAL.city)) {
+    // Yolu olmayan xəritədə renderTerrain bazaların arasında bir yol çəkir.
+    const a = [S.PB[0] + 1.5, S.PB[1] + 1.5],
+      b = [S.EB[0] + 1.5, S.EB[1] + 1.5];
+    curve(160, t => {
+      const u = 1 - t;
+      return [0, 1].map(
+        j => u * u * u * a[j] + 3 * u * u * t * [36, 42][j] + 3 * u * t * t * [28, 18][j] + t * t * t * b[j]
+      );
+    });
+  }
+  for (const rd of S.ROADS) {
+    let at = rd[0];
+    for (let k = 1; k < rd.length - 1; k++) {
+      const c = rd[k],
+        m = [(c[0] + rd[k + 1][0]) / 2, (c[1] + rd[k + 1][1]) / 2],
+        a = at;
+      curve(60, t => [0, 1].map(j => (1 - t) * (1 - t) * a[j] + 2 * (1 - t) * t * c[j] + t * t * m[j]));
+      at = m;
+    }
+    line(at, rd[rd.length - 1]);
+  }
+  return out;
+}
+const MINROCK = 7; // bundan kiçik qaya/ağac topası xəritədə qalmır
+/**
+ * Qaya və ağacların planı. Küylə səpələnmiş xanalar hərəkətə mane olurdu: bir xanalıq keçidlər, hər tərəfdən bağlı
+ * ciblər, yolun üstündə qayalar. Burada: yollar, neft yataqları, nöqtələr və bazaların ətrafı açılır, tək-tük
+ * qayalar silinir, 3 xanadan dar aralıqlar bütöv massivə çevrilir, vacib yerlər ən azı 3 xanalıq keçidlə bağlanır.
+ * Nəticədə hər boş xanaya ordu ilə çatmaq olur. pocketsOnly: əllə qurulmuş plan — yalnız bağlı ciblər doldurulur.
+ * Təsadüfilik yoxdur (determinizm).
+ */
+export function tidyRocks(pocketsOnly) {
+  const rock = i => ter[i] === 3,
+    keep = new Uint8Array(N),
+    kind0 = new Uint8Array(N),
+    free = i => {
+      if (!rock(i)) return;
+      ter[i] = 0;
+      deco[i] = 0;
+    },
+    near = (i, r, f) => {
+      const x0 = i % MW,
+        y0 = (i / MW) | 0;
+      for (let y = y0 - r; y <= y0 + r; y++)
+        for (let x = x0 - r; x <= x0 + r; x++) if (inb(x, y) && f(I(x, y))) return true;
+      return false;
+    },
+    zone = (cx, cy, r) => {
+      for (let y = Math.floor(cy - r); y <= cy + r; y++)
+        for (let x = Math.floor(cx - r); x <= cx + r; x++)
+          if (inb(x, y) && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r) {
+            keep[I(x, y)] = 1;
+            free(I(x, y));
+          }
+    },
+    // Boş xana ən yaxın massivin növünü alır (meşədə ağac, şəhərdə ev, dağda qaya).
+    fill = i => {
+      const n = [0, 0, 0, 0, 0, 0],
+        count = j => {
+          if (kind0[j]) n[kind0[j] - 1]++;
+        };
+      for (let r = 1; r < 5 && !Math.max(...n); r++) near(i, r, count);
+      ter[i] = 3;
+      deco[i] = n.indexOf(Math.max(...n));
+    };
+  // İlkin növlər (1 + deco): doldurma öz doldurduğuna baxıb zolaq salmasın.
+  for (let i = 0; i < N; i++) kind0[i] = rock(i) ? 1 + deco[i] : 0;
+  if (!pocketsOnly) {
+    for (const [x, y] of roadPoints()) zone(x, y, 2.4);
+    for (const f of S.FIELDS) zone(f[0] + 0.5, f[1] + 0.5, f[2] + 2.2);
+    for (const p of S.PTS) if (!p.sea) zone(p.tx + 0.5, p.ty + 0.5, 3.6);
+    for (const b of [S.PB, S.EB]) zone(b[0] + 3.5, b[1] + 3.5, 7.5);
+    for (let i = 0; i < N; i++) if (deco[i] === 9) keep[i] = 1; // şəhərin küçələri
+    dropSmall(rock, free);
+    for (let k = 0; k < 8 && widen(); k++);
+    dropSmall(rock, free);
+    link();
+    widen();
+  }
+  const R = reach(S.PB);
+  for (let i = 0; i < N; i++) if (!R[i] && ter[i] < 2 && !res[i] && near(i, 1, rock)) sealed(i, R);
+
+  /** 3 × 3 boş yerə sığmayan xanalar: sahildə və qorunan yerdə qonşu qayalar silinir, qalan yerdə aralıq dolur. */
+  function widen() {
+    const wide = new Uint8Array(N),
+      ok = (x, y) => inb(x, y) && !rock(I(x, y));
+    for (let y = 0; y < MH - 2; y++)
+      for (let x = 0; x < MW - 2; x++) {
+        let a = true;
+        for (let k = 0; k < 9 && a; k++) a = ok(x + (k % 3), y + ((k / 3) | 0));
+        if (a) for (let k = 0; k < 9; k++) wide[I(x + (k % 3), y + ((k / 3) | 0))] = 1;
+      }
+    const add = [],
+      del = [];
+    for (let i = 0; i < N; i++) {
+      if (wide[i] || rock(i) || ter[i] === 2) continue;
+      if (keep[i] || ter[i] === 4 || near(i, 2, j => ter[j] === 2)) del.push(i);
+      else add.push(i);
+    }
+    for (const i of del)
+      near(i, 2, j => {
+        free(j);
+        return false;
+      });
+    for (const i of add) if (near(i, 2, rock)) fill(i);
+    return add.length + del.length > 0;
+  }
+  /** Bazadan enli (3 xana) yolla çatmayan yataq, nöqtə və ya düşmən bazası üçün ən yaxın enli yerə keçid açılır. */
+  function link() {
+    const goals = [[S.EB[0] + 3, S.EB[1] + 3]]
+      .concat(S.FIELDS.filter(f => !isW(I(f[0], f[1]))).map(f => [f[0], f[1]]))
+      .concat(S.PTS.filter(p => !p.sea).map(p => [p.tx, p.ty]));
+    for (const [gx, gy] of goals) {
+      const seen = new Uint8Array(N),
+        q = [I(S.PB[0] + 3, S.PB[1] + 3)],
+        open = i => ter[i] !== 2 && !near(i, 1, rock);
+      seen[q[0]] = 1;
+      let best = q[0],
+        bd = 1e9;
+      while (q.length) {
+        const c = q.pop(),
+          x = c % MW,
+          y = (c / MW) | 0,
+          d = Math.hypot(x - gx, y - gy);
+        if (d < bd) {
+          bd = d;
+          best = c;
+        }
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1]
+        ]) {
+          const n = I(x + dx, y + dy);
+          if (inb(x + dx, y + dy) && !seen[n] && open(n)) {
+            seen[n] = 1;
+            q.push(n);
+          }
+        }
+      }
+      if (bd < 3) continue;
+      const bx = best % MW,
+        by = (best / MW) | 0;
+      for (let s = 0; s <= bd; s += 0.5)
+        zone(bx + 0.5 + ((gx - bx) * s) / bd, by + 0.5 + ((gy - by) * s) / bd, 2.4);
+    }
+  }
+  /** Bağlı cib qaya ilə dolur; böyük ada (40 xanadan çox) olduğu kimi qalır: ora hoverkraft çıxa bilər. */
+  function sealed(i0, R) {
+    const q = [i0],
+      cells = new Set(q);
+    let water = false;
+    while (q.length) {
+      const c = q.pop(),
+        x = c % MW,
+        y = (c / MW) | 0;
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1]
+      ]) {
+        const n = I(x + dx, y + dy);
+        if (!inb(x + dx, y + dy) || cells.has(n)) continue;
+        if (ter[n] === 2) water = true;
+        else if (!rock(n)) {
+          cells.add(n);
+          q.push(n);
+        }
+      }
+    }
+    for (const c of cells) {
+      R[c] = 1;
+      if (!(water && cells.size > 40) && !res[c]) fill(c);
+    }
+  }
+}
+/** Kiçik topaları (8 qonşuluqla) silir. */
+function dropSmall(rock, free) {
+  const seen = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    if (seen[i] || !rock(i)) continue;
+    const q = [i];
+    seen[i] = 1;
+    for (let k = 0; k < q.length; k++) {
+      const x = q[k] % MW,
+        y = (q[k] / MW) | 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const n = I(x + dx, y + dy);
+          if (inb(x + dx, y + dy) && !seen[n] && rock(n)) {
+            seen[n] = 1;
+            q.push(n);
+          }
+        }
+    }
+    if (q.length < MINROCK) for (const c of q) free(c);
+  }
+}
 export function renderTerrain(seed) {
   S.terrC = document.createElement('canvas');
   S.terrC.width = WW;

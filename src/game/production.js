@@ -10,6 +10,9 @@ import { pathTo } from './pathfinding.js';
 import { toast } from './ui.js';
 import { sfx } from './audio.js';
 
+/** Yeni bina öz binalarından ən çox bu qədər xana aralıda ola bilər (draw.js → tikinti sərhədi). */
+export const BUILD_GAP = 5;
+
 export function updProd(pl, dt) {
   const f = (pl.use > pl.pow ? 0.5 : 1) * (pl.team === 1 ? S.AI.spd : 1);
   if (pl.bq && !pl.bq.done) {
@@ -126,7 +129,7 @@ export function canPlaceHere(type, tx, ty) {
   for (const i of cells) occ[i] = b.id;
   return ok && !(b.tx === tx && b.ty === ty);
 }
-/** Tək bina köçürülürsə (başqa bina yoxdur), köhnə yerindən 5 xana içində yer seçmək olar. */
+/** Tək bina köçürülürsə (başqa bina yoxdur), köhnə yerindən BUILD_GAP xana içində yer seçmək olar. */
 function nearOwn(b, tx, ty) {
   if (S.ents.some(e => e !== b && e.cat === 'b' && !e.dead && e.team === b.team)) return false;
   const d = B[b.type];
@@ -138,7 +141,7 @@ function nearOwn(b, tx, ty) {
     }
   const gx = Math.max(0, b.tx - (tx + d.w), tx - (b.tx + b.w)),
     gy = Math.max(0, b.ty - (ty + d.h), ty - (b.ty + b.h));
-  return Math.max(gx, gy) <= 5;
+  return Math.max(gx, gy) <= BUILD_GAP;
 }
 export function canPlace(team, type, tx, ty, margin = 0) {
   const d = B[type];
@@ -181,7 +184,7 @@ export function canPlace(team, type, tx, ty, margin = 0) {
     if (e.cat === 'b' && !e.dead && e.team === team) {
       const gx = Math.max(0, e.tx - (tx + d.w), tx - (e.tx + e.w)),
         gy = Math.max(0, e.ty - (ty + d.h), ty - (e.ty + e.h));
-      if (Math.max(gx, gy) <= 5) return true;
+      if (Math.max(gx, gy) <= BUILD_GAP) return true;
     }
   return false;
 }

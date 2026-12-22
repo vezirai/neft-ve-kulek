@@ -16,6 +16,7 @@ export function mkPlayer(team, c) {
     sup: 0,
     noH: 0,
     credits: c,
+    hadHQ: false, // Qərargahı olubmu (maşın ilk dəfə qurulur, yoxsa bərpadır)
     oil: 0, // daşınan neft (Neft yarışı rejimi)
     pow: 0,
     use: 0,
@@ -114,6 +115,7 @@ export function addB(team, type, tx, ty, anim) {
     for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) occ[I(tx + x, ty + y)] = e.id;
     pushOut(tx, ty, d.w, d.h);
   }
+  if (type === 'hq') S.P[team].hadHQ = true;
   if (type === 'refinery') {
     const dk = dock(e),
       h = addU(team, 'harv', dk[0], dk[1]);

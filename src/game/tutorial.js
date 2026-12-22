@@ -75,13 +75,14 @@ function tutBuildStep(type, txt) {
   return {
     txt,
     hand: () => {
-      const pl = S.P[0];
-      if (S.placing === type) {
-        const s = tutSpot(type);
+      if (S.placing) {
+        const s = tutSpot(S.placing);
         return s ? { w: s } : null;
       }
       if (tab !== 'b') return { el: document.querySelector('#side .tabs [data-tab="b"]') };
-      return { el: btnEls[type] };
+      // Karta iki dəfə basılıbsa, başqa bina növbəni tutur: əvvəlcə onu yerləşdirmək lazımdır.
+      const bq = S.P[0].bq;
+      return { el: btnEls[bq ? bq.type : type] };
     },
     check: () => hasB(0, type)
   };
@@ -90,6 +91,19 @@ const TUT_STEPS = [
   {
     txt: 'Salam, komandir! Mən Leytenant <b>Aysel</b>. Sənə 3 dəqiqəyə döyüşməyi öyrədəcəyəm.<br>Xəritəni <b>barmaqla sürüşdür</b>, iki barmaqla yaxınlaşdır və uzaqlaşdır.',
     btn: 'Başlayaq'
+  },
+  {
+    txt: 'Bu, sənin <b>Qərargah maşınındır</b>. Sərbəst döyüş onunla başlayır və bazanın yerini <b>özün seçirsən</b>: yerə toxun, maşın ora getsin. <b>Yaşıl xətt</b> tikinti sərhədini göstərir. Hazır olanda <b>Yerləşdir</b> düyməsinə bas.',
+    init: () => {
+      S.sel = S.ents.filter(e => !e.dead && e.team === 0 && e.type === 'mcv');
+    },
+    hand: () => {
+      const b = document.querySelector('#selBtns [data-sa="deploy"]');
+      if (b && b.offsetParent) return { el: b };
+      const m = S.ents.find(e => !e.dead && e.team === 0 && e.type === 'mcv');
+      return m ? { w: { x: m.x, y: m.y } } : null;
+    },
+    check: () => hasB(0, 'hq')
   },
   {
     txt: 'Bunlar sənin əsgərlərindir. Seçmək üçün <b>əsgərə toxun</b>, barmağını <b>basılı saxlayıb sürüşdür</b> (qutu ilə seçim) və ya sağdakı <b>Hamısı</b> düyməsinə bas.',
@@ -274,7 +288,13 @@ export function tutTick(dt) {
     ({ x, y } = toScreen(tg.w.x, tg.w.y));
     const sm = S.VH < 520,
       key = Math.round(tg.w.x / 64) + ',' + Math.round(tg.w.y / 64);
-    if ((x < 90 || x > S.VW - 90 || y < (sm ? 120 : 170) || y > S.VH - (sm ? 95 : 120)) && TUT.cKey !== key) {
+    if (
+      (x < 90 ||
+        x > S.VW - 90 ||
+        y < (sm ? 120 : 170) ||
+        y > S.VH - (sm ? 95 : 120) - $('coach').offsetHeight) &&
+      TUT.cKey !== key
+    ) {
       TUT.cKey = key;
       center(tg.w.x, tg.w.y + (sm ? 10 : 20));
       ({ x, y } = toScreen(tg.w.x, tg.w.y));

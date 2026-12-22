@@ -4,7 +4,7 @@ import { DEF_FIELDS } from './data/rules.js';
 import { PALS } from './data/palettes.js';
 import { S } from './state.js';
 import { I, MH, MW, N, T, inb, res, res0, ter, vnoise } from './core.js';
-import { carve, genMap, reach } from './map.js';
+import { carve, genMap, reach, tidyRocks } from './map.js';
 import * as KECID from './data/map-kecid.js';
 import * as LIMAN from './data/map-liman.js';
 import * as SENAYE from './data/map-senaye.js';
@@ -62,6 +62,7 @@ export const MAPS = [
     n: 'Abşeron keçidləri',
     d: 'Üç geniş yol və iki diaqonal keçid, 8 neft yatağı. Şimalda Xəzər.',
     pal: 'sand',
+    plan: true, // hazır plan: qayaların yeri dəyişmir
     gen: genKecid
   },
   {
@@ -69,6 +70,7 @@ export const MAPS = [
     n: 'Gecə Bakı limanı',
     d: 'Konteyner meydanları, anbarlar və kranlar. Üç əsas yol, 8 neft yatağı, şərqdə liman.',
     pal: 'port',
+    plan: true, // hazır plan: qayaların yeri dəyişmir
     gen: genLiman
   },
   {
@@ -76,6 +78,7 @@ export const MAPS = [
     n: 'Neft sənaye zonası',
     d: 'İki emal kompleksi, çən parkları və boru keçidləri. Dörd yol, 8 neft yatağı, mərkəzdə nəzarət nöqtəsi.',
     pal: 'sand',
+    plan: true, // hazır plan: qayaların yeri dəyişmir
     gen: genSenaye,
     nonav: true
   },
@@ -547,6 +550,7 @@ export function genNamed(id, seed) {
   S.FLARES = [];
   S.PTS = [];
   m.gen(seed);
+  tidyRocks(m.plan);
   return m;
 }
 export function mapPreview(id) {

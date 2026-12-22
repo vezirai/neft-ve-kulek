@@ -2,9 +2,29 @@
 
 import { B, SUPT, U } from './data/rules.js';
 import { S } from './state.js';
-import { CAP, I, MW, T, WH, WW, col, ctx, expl, fogC, inb, mctx, mini, res, res0, ter } from './core.js';
+import {
+  CAP,
+  I,
+  MH,
+  MW,
+  N,
+  T,
+  WH,
+  WW,
+  col,
+  ctx,
+  expl,
+  fogC,
+  inb,
+  mctx,
+  mini,
+  res,
+  res0,
+  ter
+} from './core.js';
 import { drawPts } from './points.js';
-import { canPlaceHere } from './production.js';
+import { deploySpot } from './ai.js';
+import { BUILD_GAP, canPlaceHere } from './production.js';
 import { seen } from './vision.js';
 import { drawBuildingSprite, drawFlame, drawProp, drawUnitSprite } from './sprites.js';
 import { baked, radial, stamp } from './glow.js';
@@ -1100,6 +1120,71 @@ function drawRanges(list, k = 1) {
   ctx.lineWidth = 1.2;
   ctx.stroke();
 }
+let zone = { key: '' };
+/**
+ * Tikinti sərhədi: yeni binanın bir hissəsi bu xəttin içində olmalıdır (canPlace: aralıq ≤ BUILD_GAP).
+ * rects = [[tx, ty, w, h], ...]; forma yalnız binalar dəyişəndə yenidən qurulur.
+ */
+function drawZone(rects) {
+  const key = rects.join(';');
+  if (zone.key !== key) {
+    const g = BUILD_GAP + 1,
+      ins = new Uint8Array(N),
+      at = (x, y) => inb(x, y) && ins[I(x, y)] === 1,
+      area = new Path2D(),
+      edge = new Path2D();
+    for (const [tx, ty, w, h] of rects)
+      for (let y = ty - g; y < ty + h + g; y++)
+        for (let x = tx - g; x < tx + w + g; x++) if (inb(x, y)) ins[I(x, y)] = 1;
+    // Üfüqi və şaquli kənarlar bütöv xətlərlə (hər xana ayrıca olsa, qırıq xətt pozulur).
+    for (let y = 0; y <= MH; y++)
+      for (let x = 0, s = -1; x <= MW; x++) {
+        const on = x < MW && at(x, y) !== at(x, y - 1);
+        if (on && s < 0) s = x;
+        if (!on && s >= 0) {
+          edge.moveTo(s * T, y * T);
+          edge.lineTo(x * T, y * T);
+          s = -1;
+        }
+      }
+    for (let x = 0; x <= MW; x++)
+      for (let y = 0, s = -1; y <= MH; y++) {
+        const on = y < MH && at(x, y) !== at(x - 1, y);
+        if (on && s < 0) s = y;
+        if (!on && s >= 0) {
+          edge.moveTo(x * T, s * T);
+          edge.lineTo(x * T, y * T);
+          s = -1;
+        }
+      }
+    for (let y = 0; y < MH; y++)
+      for (let x = 0, s = -1; x <= MW; x++) {
+        const on = x < MW && at(x, y);
+        if (on && s < 0) s = x;
+        if (!on && s >= 0) {
+          area.rect(s * T, y * T, (x - s) * T, T);
+          s = -1;
+        }
+      }
+    zone = { key, area, edge };
+  }
+  ctx.fillStyle = 'rgba(110,255,180,.06)';
+  ctx.fill(zone.area);
+  ctx.strokeStyle = 'rgba(8,40,28,.55)';
+  ctx.lineWidth = 5;
+  ctx.stroke(zone.edge);
+  ctx.strokeStyle = 'rgba(125,255,192,.85)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([14, 7]);
+  ctx.stroke(zone.edge);
+  ctx.setLineDash([]);
+}
+/** Binanın tutacağı xanalar: yaşıl — olar, qırmızı — olmaz. */
+function drawCells(tx, ty, w, h, ok) {
+  ctx.fillStyle = ok ? 'rgba(60,255,160,.3)' : 'rgba(255,70,60,.45)';
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) ctx.fillRect((tx + x) * T + 1, (ty + y) * T + 1, T - 2, T - 2);
+}
 const rangeR = e => {
   const d = e.cat === 'u' ? U[e.type] : B[e.type];
   if (!d || !d.range) return 0;
@@ -1140,6 +1225,19 @@ export function render(t) {
     ranged.map(e => [e.x, e.y, rangeR(e)]),
     ranged.length > 6 ? 0.45 : 1
   );
+  // Tikinti sərhədi: bina yerləşdiriləndə, Qərargah və ya Qərargah maşını seçiləndə.
+  const one = S.sel.length === 1 && S.sel[0].team === 0 && !S.sel[0].dead ? S.sel[0] : null,
+    spot = one && one.type === 'mcv' ? deploySpot(one) : null;
+  let own = null;
+  if (S.placing || spot || (one && one.type === 'hq')) {
+    own = S.ents
+      .filter(e => e.cat === 'b' && !e.dead && e.team === 0 && e.type !== 'mine')
+      .map(e => [e.tx, e.ty, e.w, e.h]);
+    if (spot) {
+      own.push([spot.tx, spot.ty, 3, 3]);
+      drawCells(spot.tx, spot.ty, 3, 3, spot.ok);
+    }
+  }
   const selSet = new Set(S.sel);
   // Dərinlik: izometrikdə arxada olan (x + y kiçik) əvvəl çəkilir.
   const depth = e => e.x + e.y;
@@ -1265,11 +1363,7 @@ export function render(t) {
     ctx.globalAlpha = 0.55;
     if (!drawBuildingSprite(ctx, ghost, t)) drawBuilding(ctx, ghost, t);
     ctx.globalAlpha = 1;
-    for (let y = 0; y < d.h; y++)
-      for (let x = 0; x < d.w; x++) {
-        ctx.fillStyle = ok ? 'rgba(60,255,160,.3)' : 'rgba(255,70,60,.45)';
-        ctx.fillRect((tx + x) * T + 1, (ty + y) * T + 1, T - 2, T - 2);
-      }
+    drawCells(tx, ty, d.w, d.h, ok);
   }
   if (S.targeting) {
     const r = S.fac[0] === 'green' ? 60 : 150;
@@ -1283,6 +1377,7 @@ export function render(t) {
   }
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(fogC, 0, 0, WW, WH);
+  if (own && own.length) drawZone(own); // dumanın üstündə: sərhəd bütöv görünsün
   ctx.strokeStyle = 'rgba(0,0,0,.6)';
   ctx.lineWidth = 4;
   ctx.strokeRect(0, 0, WW, WH);

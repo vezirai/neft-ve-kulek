@@ -4,7 +4,7 @@ import { B, DIFF, SUPT, U } from './data/rules.js';
 import { frand, rand } from './rng.js';
 import * as Voice from './voice.js';
 import { S } from './state.js';
-import { I, MW, T, byId, dist, inb, occ, pass, passW, popCap, popUsed, res, ter } from './core.js';
+import { I, MW, T, byId, dist, inb, nameOf, occ, pass, passW, popCap, popUsed, res, ter } from './core.js';
 import { nearWater } from './named-maps.js';
 import { aiPts } from './points.js';
 import { addB, addU, hasB, nearestFree, recalcPower, reqOk } from './entities.js';
@@ -93,7 +93,12 @@ export function aiThink() {
     pl.q.factory.push({ type: 'harv', p: 0 });
   }
   const reserve = S.AI.i < S.AI.order.length ? 350 : 0;
-  const capd = S.SKM && popUsed(1) >= popCap(1) * [1, 1.25, 1.5][Math.max(0, DIFF.indexOf(S.D))],
+  // Ordu həddi: Sərbəst döyüşdə Qərargahın səviyyəsinə görə, kampaniyada missiyanın öz həddi (campaign.js: cap +
+  // capG × dəqiqə). Hədd olmayanda düşmən 8 dəqiqəyə 100 bölmə yığırdı.
+  const cap = S.SKM
+      ? popCap(1) * [1, 1.25, 1.5][Math.max(0, DIFF.indexOf(S.D))]
+      : (S.AI.cap ?? Infinity) + ((S.AI.capG || 0) * S.time) / 60,
+    capd = popUsed(1) >= cap,
     saving =
       capd ||
       (!has('hq') && !S.AI.noBuild && has('factory')) ||
@@ -344,9 +349,13 @@ export function updSpecials(dt) {
   }
   S.specials = S.specials.filter(s => !s.dead);
 }
-export function deployMCV(u) {
+/** Qərargah maşınının dayandığı yerdə Qərargahın tutacağı sahə və orada qurula bilib-bilməyəcəyi. */
+export function deploySpot(u) {
   const tx = Math.round(u.x / T - 1.5),
     ty = Math.round(u.y / T - 1.5);
+  return { tx, ty, ok: canDeploy(u, tx, ty) };
+}
+function canDeploy(u, tx, ty) {
   for (let y = ty; y < ty + 3; y++)
     for (let x = tx; x < tx + 3; x++) {
       if (!inb(x, y) || ter[I(x, y)] >= 2 || occ[I(x, y)] || res[I(x, y)]) return false;
@@ -362,14 +371,25 @@ export function deployMCV(u) {
       e.y < (ty + 3) * T + 6
     )
       return false;
+  return true;
+}
+export function deployMCV(u) {
+  const { tx, ty, ok } = deploySpot(u);
+  if (!ok) return false;
+  const first = !S.P[u.team].hadHQ;
   u.dead = true;
   S.dirty = true;
   byId.delete(u.id);
   S.sel = S.sel.filter(x => x !== u);
-  addB(u.team, 'hq', tx, ty, true);
+  const hq = addB(u.team, 'hq', tx, ty, true);
   if (u.team === 0) {
-    toast('Qərargah yenidən quruldu!');
-    Voice.say('hq_online');
+    S.sel = [hq]; // tikinti sərhədi dərhal görünsün
+    toast(
+      first
+        ? 'Qərargah quruldu! Yaşıl xəttin içində tik: əvvəlcə ' + nameOf('power', 0) + ', sonra Emal zavodu.'
+        : 'Qərargah yenidən quruldu!'
+    );
+    Voice.say(first ? 'construction_complete' : 'hq_online');
     sfx('place');
   }
   return true;

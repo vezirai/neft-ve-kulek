@@ -1,4 +1,5 @@
-/* Kampaniya missiyaları: MISSIONS (Yaşıl Cəbhə), IRON (Dəmir Birlik). */
+/* Kampaniya missiyaları: MISSIONS (Yaşıl Cəbhə), IRON (Dəmir Birlik).
+   ai: next — ilk hücum (san), inc — gəlir əmsalı, spd — istehsal sürəti, cap/capG — ordu həddi və dəqiqədə artımı. */
 
 export const MISSIONS = [
   {
@@ -88,7 +89,7 @@ export const MISSIONS = [
       ['rifle', 4],
       ['rocket', 2]
     ],
-    ai: { next: 300 },
+    ai: { next: 300, inc: 0.6, spd: 0.8, cap: 10, capG: 1.2 },
     brief:
       'Dəmir Birlik ordusunu sahildəki neft emal zavodları ilə maliyyələşdirir. 12 dəqiqə ərzində onların bütün emal zavodlarını dağıt: pulsuz qalan düşmən zəifləyəcək.',
     obj: [{ t: 'destroyType', type: 'refinery', txt: 'Düşmənin bütün emal zavodlarını dağıt' }],
@@ -238,7 +239,7 @@ export const MISSIONS = [
       ['rifle', 4],
       ['tank', 1]
     ],
-    ai: { next: 200, vipFirst: true },
+    ai: { next: 200, vipFirst: true, inc: 0.8, spd: 0.95, cap: 15, capG: 2 },
     brief:
       'Şamaxı yaylasındakı külək turbinləri bütün regionu enerji ilə təmin edir. Yağış altında düşmən onları dağıtmağa gəlir. Ən azı 2 turbini qoru və düşmən bazasını məhv et.',
     obj: [
@@ -294,7 +295,7 @@ export const MISSIONS = [
       ['tank', 3],
       ['flame', 2]
     ],
-    ai: { next: 180 },
+    ai: { next: 180, inc: 0.85, spd: 1, cap: 20, capG: 2 },
     brief:
       'Hər şey Bakıda həll olunur. Dəmir Birlik Raket silosu ilə şəhəri hədəf alıb. Əvvəlcə silosu dağıt, sonra düşmənin bütün bazasını yerlə-yeksan et.',
     obj: [
@@ -405,7 +406,7 @@ export const IRON = [
       ['rocket', 2],
       ['drone', 2]
     ],
-    ai: { next: 320 },
+    ai: { next: 320, inc: 0.8, spd: 0.95, cap: 16, capG: 2 },
     brief:
       'Yaşıl Cəbhə şimal sahilində möhkəmlənib. Quru yolu qüllələrlə bağlıdır, amma dəniz açıqdır. Tərsanə tik, freqatlar hazırla və bazanı dənizdən bombala.',
     obj: [
@@ -559,7 +560,7 @@ export const IRON = [
       ['tank', 3],
       ['drone', 3]
     ],
-    ai: { next: 180 },
+    ai: { next: 180, cap: 30, capG: 3 },
     brief:
       'Yaşıl Cəbhənin son qalası Bakıdadır və Tornado generatoru şəhəri süpürməyə hazırdır. Generatoru dağıt, sonra bazanı yerlə-yeksan et.',
     obj: [

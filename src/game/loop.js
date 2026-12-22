@@ -35,7 +35,7 @@ import {
   ter,
   vis
 } from './core.js';
-import { carve, genMap, reach, renderTerrain } from './map.js';
+import { carve, genMap, reach, renderTerrain, tidyRocks } from './map.js';
 import { MAPS, deco, genNamed, mapPreview } from './named-maps.js';
 import { updPts } from './points.js';
 import { MODES, modeCheck, modeObjs, modeSetup, modeTick } from './modes.js';
@@ -45,7 +45,7 @@ import { pathTo } from './pathfinding.js';
 import { boom, hurt, kill, ping } from './combat.js';
 import { nearestOwn, separate, updProj, updTurret, updUnit } from './units.js';
 import { updProd } from './production.js';
-import { aiInit, aiTarget, aiThink, fireSuper, sellB, updSpecials } from './ai.js';
+import { aiInit, aiTarget, aiThink, deployMCV, fireSuper, sellB, updSpecials } from './ai.js';
 import { computeVis, seen } from './vision.js';
 import { drawUnit, render, renderMini, updFx } from './draw.js';
 import { DESC, buildUI, drawIcon, onBtn, placeCtx, refreshUI, toast } from './ui.js';
@@ -654,6 +654,7 @@ export function drawWeather(t) {
     for (const f of S.fx) if (f.k === 'fl' && !(f.w > 0)) hole(f.x, f.y, f.s * 3);
     for (const p of S.proj) hole(p.x, p.y, 26);
     for (const [x, y] of S.LAMPS) if (expl[I(x | 0, y | 0)]) hole(x * T, y * T, 110);
+    for (const p of S.PTS) if (p.own === 0) hole(p.x, p.y, p.r * 1.8); // tutulan nöqtə gecə də işıqlıdır
     ctx.drawImage(S.nightC, 0, 0, S.VW, S.VH);
     // Fənərlərin isti işığı (Bakı limanı): ekran koordinatında, toplama rejimində.
     if (S.LAMPS.length) {
@@ -943,6 +944,7 @@ function genMapData(seed) {
   S.PB = [48, 36];
   S.EB = [9, 7];
   genMap(seed || 1000 + ((frand() * 90000) | 0));
+  tidyRocks();
   return {
     t: Array.from(ter).join(''),
     r: Array.from(res)
@@ -952,6 +954,7 @@ function genMapData(seed) {
     eb: [9, 7]
   };
 }
+const SETUP_T = 40;
 function setup(M, custom, mapId) {
   // Hər matçın öz toxumu: eyni toxum = eyni oyun (təkrar və PvP üçün).
   loadSprites();
@@ -997,14 +1000,17 @@ function setup(M, custom, mapId) {
   deco.fill(0);
   if (custom) loadCustom(custom);
   else if (!M && mapId) genNamed(mapId === 'tut' ? 'abseron' : mapId, mapId === 'tut' ? 777 : seed);
-  else genMap(seed, M ? M.rock : 0.66);
+  else {
+    genMap(seed, M ? M.rock : 0.66);
+    tidyRocks();
+  }
   renderTerrain(seed);
   occ.fill(0);
   vis.fill(0);
   expl.fill(0);
   S.P = [mkPlayer(0, M ? M.credits : 2500), mkPlayer(1, M ? (M.ecredits ?? 2500) : 2500)];
   if (mapId === 'tut') {
-    addB(0, 'hq', S.PB[0], S.PB[1]);
+    addU(0, 'mcv', (S.PB[0] + 1.5) * T, (S.PB[1] + 1.5) * T);
     for (let i = 0; i < 3; i++) addU(0, 'rifle', (S.PB[0] + 1 + i * 0.8) * T, (S.PB[1] + 4.2) * T);
     addU(0, 'tank', (S.PB[0] + 4) * T, (S.PB[1] + 4.6) * T);
     S.P[0].credits = 3000;
@@ -1015,11 +1021,12 @@ function setup(M, custom, mapId) {
     for (let i = 0; i < 2; i++) spawnNear(1, 'rifle', ex + 1 + i, ey + 3);
     S.TUT_OUT = [ex, ey];
   } else if (!M) {
-    addB(0, 'hq', S.PB[0], S.PB[1]);
-    addB(0, 'power', S.PB[0] + 4, S.PB[1]);
-    addB(0, 'refinery', S.PB[0], S.PB[1] + 4);
-    for (let i = 0; i < 3; i++) addU(0, 'rifle', (S.PB[0] + 4 + i * 0.8) * T, (S.PB[1] + 3.5) * T);
-    addU(0, 'tank', (S.PB[0] + 5) * T, (S.PB[1] + 5) * T);
+    // Oyunçu Qərargah maşını ilə başlayır və bazanın yerini özü seçir. Düşmənin hazır stansiya və emal
+    // zavodunun əvəzinə onların pulu verilir.
+    addU(0, 'mcv', (S.PB[0] + 1.5) * T, (S.PB[1] + 1.5) * T);
+    for (let i = 0; i < 4; i++) addU(0, 'rifle', (S.PB[0] + 3.4 + i * 0.8) * T, (S.PB[1] + 3.5) * T);
+    addU(0, 'tank', (S.PB[0] + 4.4) * T, (S.PB[1] + 1.5) * T);
+    S.P[0].credits += B.power.cost + B.refinery.cost;
     // Müdafiə rejimində düşmən bazası yoxdur: ordu dalğalarla gəlir (modes.js).
     if (S.MODE !== 'waves') {
       addB(1, 'hq', S.EB[0], S.EB[1]);
@@ -1055,8 +1062,12 @@ function setup(M, custom, mapId) {
     if (mapId === 'tut') Object.assign(S.AI, { noBuild: true, noAttack: true, noTrain: true });
   }
   if (M) Object.assign(S.AI, M.ai || {});
-  if (S.SKM) modeSetup();
-  else S.WV = null;
+  if (S.SKM) {
+    modeSetup();
+    // Bazanın yerini seçib qurmağa vaxt: ilk hücum və ilk dalğa bir az gec gəlir.
+    S.AI.next += SETUP_T;
+    if (S.WV) S.WV.next += SETUP_T;
+  } else S.WV = null;
   computeVis();
 }
 export function theme(di) {
@@ -1082,6 +1093,9 @@ export function begin(M, custom, mapId) {
   const hq = S.ents.find(e => e.type === 'hq' && e.team === 0);
   if (hq) center(hq.x - 60, hq.y);
   else center((S.PB[0] + 2) * T, (S.PB[1] + 2) * T);
+  // Qərargah maşını seçilmiş başlayır: "Yerləşdir" düyməsi və tikinti sərhədi dərhal görünsün.
+  const mcv = !hq && S.ents.find(e => e.type === 'mcv' && e.team === 0);
+  if (mcv) S.sel = [mcv];
   S.running = true;
   S.redraw = true;
   S.last = performance.now();
@@ -1124,7 +1138,9 @@ function start(di, fi, mapId, mode) {
     }, 7000);
   setTimeout(() => {
     if (S.running && !S.MS && S.time < 10)
-      toast('Toplayıcı nefti emal zavoduna daşıyır. Kazarma tik, ordu qur.');
+      toast(
+        'Qərargah maşınını sərfəli yerə sür və "Yerləşdir" düyməsinə bas. Yaşıl xətt tikinti sərhədidir.'
+      );
   }, 3200);
 }
 function startCustom(map, di, fi, mode) {
@@ -1315,6 +1331,7 @@ export const api = {
       computeVis();
     },
     sellB,
+    deploy: () => deployMCV(S.ents.find(e => !e.dead && e.team === 0 && e.type === 'mcv')),
     voice: Voice.played
   }
 };
