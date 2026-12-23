@@ -113,11 +113,11 @@
   font: 700 11px var(--heading);
   letter-spacing: 1px;
 }
-/* Alçaq üfüqi ekran (telefon): Təlim menyudan alt zolağa keçir ki, sandıqların üstünə düşməsin. */
+/* Alçaq üfüqi ekran (telefon, kiçik planşet, noutbuk): Təlim menyudan alt zolağa keçir ki, sandıqların üstünə düşməsin. */
 #menuScr .shortOnly {
   display: none !important;
 }
-@media (max-height: 450px) and (orientation: landscape) {
+@media (max-height: 770px) and (orientation: landscape) {
   #menuScr .shortOnly {
     display: flex !important;
   }
@@ -125,6 +125,19 @@
   #menuScr .main-nav .nav-rule {
     display: none;
   }
+}
+@media (max-height: 520px) and (min-height: 451px) and (orientation: landscape) {
+  #menuScr .nav-item {
+    min-height: 38px;
+  }
+}
+/* Dar menyuda ikonla söz bir-birinə yaxındır: nişan sözün üstünə düşməsin. */
+@media (max-width: 1100px) and (min-height: 451px) and (orientation: landscape) {
+  #menuScr .dotN {
+    left: 27px;
+  }
+}
+@media (max-height: 450px) and (orientation: landscape) {
   /* Telefon: menyu, sandıqlar və döyüş düyməsi daha yığcam — bir-birinə dəymir. */
   #menuScr .nav-item {
     min-height: 34px;
