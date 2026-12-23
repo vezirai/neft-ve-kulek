@@ -43,6 +43,7 @@ function back() {
     ['edScr', '#edBack'],
     ['skScr', '#skScr [data-back]'],
     ['frScr', '#frBack'],
+    ['polScr', '#polBack'],
     ['setScr', '#setScr [data-back]']
   ];
   for (const [scr, btn] of subs) if (shown(scr) && click(btn)) return;

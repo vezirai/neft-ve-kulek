@@ -1297,9 +1297,12 @@ svg.cur {
 }
 #objs .ob.oil {
   display: grid;
-  grid-template-columns: 88px 1fr;
+  grid-template-columns: 102px 1fr;
   align-items: center;
   gap: 8px;
+}
+#objs .ob.oil span {
+  white-space: nowrap;
 }
 #objs .mbar {
   display: block;
@@ -1403,4 +1406,18 @@ svg.cur {
     width: 28px;
     height: 28px;
   }
+}
+
+/* Məxfilik siyasəti: mətn öz səhifəsindədir (mexfilik.html), burada çərçivə içində açılır. */
+.pnl.polp {
+  display: flex;
+  flex-direction: column;
+  height: min(86vh, 640px);
+}
+#polFr {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 1px solid var(--line);
+  background: #0d1719;
 }

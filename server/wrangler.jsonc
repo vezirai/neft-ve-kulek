@@ -8,5 +8,6 @@
   // Pulsuz planda yalnız SQLite yaddaşlı Durable Object var.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
   "vars": { "ORIGINS": "https://vezirai.github.io,https://localhost" },
-  "observability": { "enabled": true }
+  // Yalnız xətalar yazılır: bağlantı qeydlərində oyunçunun IP ünvanı olardı (məxfilik siyasəti: saxlamırıq).
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
 }

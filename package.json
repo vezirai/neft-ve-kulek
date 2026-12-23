@@ -14,7 +14,9 @@
     "test:sim": "node tests/sim-golden.mjs",
     "test:room": "npm --prefix server test",
     "test:net": "node tests/net.mjs",
-    "apk": "node tools/android/apk.mjs"
+    "apk": "node tools/android/apk.mjs",
+    "aab": "node tools/android/apk.mjs --bundle",
+    "key": "node tools/android/key.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.1.0",

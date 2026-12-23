@@ -10,7 +10,7 @@ import { initOnline, leaveOnline } from './online.js';
     faction = 0,
     mode = localStorage.getItem('neft-mode') || 'pts';
   const show = id => {
-    for (const k of ['titleScr', 'menuScr', 'skScr', 'frScr', 'setScr', 'campScr', 'edScr'])
+    for (const k of ['titleScr', 'menuScr', 'skScr', 'frScr', 'setScr', 'polScr', 'campScr', 'edScr'])
       $(k).hidden = k !== id;
   };
   document.querySelectorAll('.fac button').forEach(
@@ -59,7 +59,7 @@ import { initOnline, leaveOnline } from './online.js';
   }
   // Bu ekranlar fonu tam örtür: altındakı başlanğıc səhnəsi görünmür, ona görə çəkilmir.
   {
-    const cover = ['menuScr', 'skScr', 'frScr', 'setScr', 'campScr', 'edScr'].map($),
+    const cover = ['menuScr', 'skScr', 'frScr', 'setScr', 'polScr', 'campScr', 'edScr'].map($),
       sync = () => Intro.cover(cover.some(s => !s.hidden)),
       mo = new MutationObserver(sync);
     for (const s of cover) mo.observe(s, { attributes: true, attributeFilter: ['hidden'] });
@@ -133,6 +133,11 @@ import { initOnline, leaveOnline } from './online.js';
     }
   };
   $('bSet').onclick = () => show('setScr');
+  $('bPol').onclick = () => {
+    if (!$('polFr').src) $('polFr').src = 'mexfilik.html';
+    show('polScr');
+  };
+  $('polBack').onclick = () => show('setScr');
   document.querySelectorAll('[data-back]').forEach(b => (b.onclick = () => toMenu()));
   $('bStart').onclick = () => {
     const v = $('skMap').value;

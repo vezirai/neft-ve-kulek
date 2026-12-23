@@ -7,14 +7,24 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Versiya bir yerdədir: package.json. Play hər yükləmədə daha böyük versionCode istəyir: 1.2.3 → 10203.
+def pkg = new groovy.json.JsonSlurper().parse(new File(rootDir, '../package.json'), 'UTF-8')
+def ver = pkg.version.tokenize('.')*.toInteger()
+
+// İmza açarı layihədən KƏNARDADIR (standart: C:/Dev/neft-acar), repoya düşə bilməz: npm run key yaradır.
+def keyDir = new File(System.getenv('NEFT_KEY_DIR') ?: new File(rootDir, '../../neft-acar').canonicalPath)
+def keyProps = new Properties()
+def keyFile = new File(keyDir, 'keystore.properties')
+if (keyFile.exists()) keyFile.withReader('UTF-8') { keyProps.load(it) }
+
 android {
     namespace = "az.vezirai.neftvekulek"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "az.vezirai.neftvekulek"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode ver[0] * 10000 + ver[1] * 100 + ver[2]
+        versionName pkg.version
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,8 +32,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (keyProps.storePassword) {
+                storeFile new File(keyDir, keyProps.storeFile)
+                storePassword keyProps.storePassword
+                keyAlias keyProps.keyAlias
+                keyPassword keyProps.storePassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keyProps.storePassword) signingConfig signingConfigs.release
+            // Telefonda yoxlama: -PidSuffix=.yoxla ayrı tətbiq kimi quraşdırılır, əsas oyunun yaddaşına toxunmur.
+            if (project.hasProperty('idSuffix')) applicationIdSuffix project.property('idSuffix')
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

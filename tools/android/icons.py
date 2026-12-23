@@ -5,7 +5,7 @@
 
 Adaptiv ikon (Android 8+): ön plan — emblem təhlükəsiz zonada (kətanın ~56%-i), fon — közərən tünd qradiyent.
 Köhnə ikonlar: dairəvi və yumru künclü kvadrat. Başlanğıc ekranı: tünd fon, ortada emblem.
-Sayt: favicon/PWA ikonları (şəffaf), maskable və apple-touch (fonlu).
+Sayt: favicon/PWA ikonları (şəffaf), maskable və apple-touch (fonlu). Play Store: store/icon-512.png.
 """
 import os
 
@@ -91,4 +91,7 @@ compose(192, 192, 1.0, bg=False, glow=False).save(os.path.join(WEB, 'icon-192.pn
 compose(512, 512, 1.0, bg=False, glow=False).save(os.path.join(WEB, 'icon-512.png'))
 compose(512, 512, 0.62).save(os.path.join(WEB, 'icon-maskable-512.png'))
 compose(180, 180, 0.82).convert('RGB').save(os.path.join(WEB, 'apple-touch-icon.png'))
+# Play Store ikonu: 512×512, künclər düz (Google özü yumrulayır), 32-bit PNG, ən çoxu 1 MB.
+os.makedirs(os.path.join(ROOT, 'store'), exist_ok=True)
+compose(512, 512, 0.80).save(os.path.join(ROOT, 'store', 'icon-512.png'), optimize=True)
 print('ok')

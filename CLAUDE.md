@@ -22,6 +22,8 @@ npm run server    # "Dostla oyna" serveri (yerli, hesabsız; dev server /net-i o
 npm run test:room # serverin otaq məntiqi (Node, saniyələr)
 npm run test:net  # iki brauzerlə onlayn döyüş (dev + server açıq olmalıdır); -- det | room: yalnız bir hissə
 npm run apk       # Android debug APK (Capacitor); -- --install: USB ilə qoşulu telefona quraşdırıb açır
+npm run key       # Play imza açarını yaradır (yalnız istifadəçi özü, terminalda; C:\Dev\neft-acar)
+npm run aab       # Play üçün imzalı AAB (açar və məxfilik səhifəsindəki əlaqə e-poçtu olmalıdır)
 ```
 
 ## Quruluş
@@ -61,9 +63,9 @@ npm run apk       # Android debug APK (Capacitor); -- --install: USB ilə qoşul
    4. **Xəritələr**: böyük xəritələr, relyef keçidləri (autotile), qaya/körpü/yüksəklik, JSON format, yeni redaktor.
    5. **Oynanış**: qruplar (Ctrl+1..9), marşrut (Shift), düzülüş, güclü AI (tikinti planı, kəşfiyyat), yaddaş.
    6. **Səs**: effektlər CC0 kitabxanalardan; Azərbaycan dilində komanda səsləri ElevenLabs (v3, audio taglar) ilə.
-4. Capacitor ilə Android: tam ekran, landscape, geri düyməsi, səs — debug APK hazırdır; qalıb: imzalı AAB.
+4. Capacitor ilə Android: tam ekran, landscape, geri düyməsi, səs — bitib (debug APK və imzalı AAB).
 5. Server: hesablar, bulud yaddaşı, reytinq. Real pul alışı olarsa iqtisadiyyat (qızıl, sandıqlar) **serverdə** hesablanmalıdır — indi hamısı `localStorage`-dadır.
-6. Play Store: imzalı AAB, məxfilik siyasəti, Data safety, yaş reytinqi; yeni şəxsi hesablarda bağlı test (12 tester, 14 gün).
+6. Play Store: hazırlıq `store/`-dadır (mətn, şəkil, təlimat); qalıb: istifadəçinin Play Console addımları və bağlı test (12 tester, 14 gün).
 7. Onlayn PvP: "Dostla oyna" (otaq kodu) hazırdır, server hələ dərc olunmayıb. Təsadüfi rəqib və reytinq — sonra.
 
 ## Qərarlar
@@ -204,7 +206,15 @@ npm run apk       # Android debug APK (Capacitor); -- --install: USB ilə qoşul
   bilir; manifestdə `sensorLandscape`. Geri düyməsi `src/native.js` (pəncərə → brifinq → döyüşdə fasilə → alt ekran →
   anqarda tətbiq arxa plana). Loqo Odlar Yurdu emblemidir (`tools/android/logo.png`, istifadəçinin seçimi):
   `python tools/android/icons.py` ikonları, başlanğıc ekranını və saytın ikonlarını yaradır. Java 21 lazımdır: skript
-  Android Studio-nun `jbr`-ini işlədir (sistemin JAVA_HOME-u 17-dir). Play üçün imzalı AAB hələ qurulmayıb.
+  Android Studio-nun `jbr`-ini işlədir (sistemin JAVA_HOME-u 17-dir).
+- **Play Store** (`store/`): `play-console.md` — istifadəçi üçün addım-addım təlimat (Data safety, yaş anketi, bağlı test),
+  `az|en/` — mətnlər və reklam şəkli, `shots/` — ekran şəkilləri, `icon-512.png`. Şəkillər oyundan çəkilir:
+  `node tools/store/shots.mjs [ad]`, `node tools/store/feature.mjs` (dev server açıq). Görünüş dəyişəndə yenidən çək.
+  Versiya yalnız `package.json`-dadır (`versionCode` ondan hesablanır), hər yükləmədən əvvəl artır. İmza açarı repodan
+  kənardadır (`NEFT_KEY_DIR` və ya `C:\Dev\neft-acar`), şifrəni yalnız istifadəçi bilir. Buraxılış yığımını telefonda
+  yoxlamaq: `npm run apk -- --release --suffix=.yoxla --install` (yanına qurulur, istifadəçinin oyununu silmir).
+  Məxfilik siyasəti `public/mexfilik.html` (AZ + EN, oyunda Parametrlər → Məxfilik siyasəti): məlumatla bağlı hər
+  dəyişiklikdə (hesab, statistika, onlayn, ödəniş) həm bu səhifəni, həm Data safety cavabını yenilə.
 - **GitHub**: `vezirai/neft-ve-kulek` (remote URL-də `vezirai@` var — Git Credential Manager başqa hesab seçmir).
   `main`-ə hər push `.github/workflows/pages.yml` ilə build edib `vezirai.github.io/neft-ve-kulek`-ə yayır.
   Repo ayarında Pages → Source **"GitHub Actions"** olmalıdır: "Deploy from a branch" olanda GitHub xam faylları da
