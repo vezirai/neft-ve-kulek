@@ -8,7 +8,7 @@ Cavablar oyunun **indiki** versiyası üçündür: hesab yoxdur, reklam yoxdur, 
 1. **İmza açarı.** VS Code terminalında `npm run key`. Şifrəni özün seçib yazırsan (ən azı 10 işarə, yazanda görünmür).
    Açar `C:\Dev\neft-acar` qovluğuna düşür. Bu qovluğun surətini fləş yaddaşa və ya öz buluduna qoy, GitHub-a yox.
    İtsə, Play Console-dan yenisini istəmək olur, amma bu bir neçə gün çəkir.
-2. **Əlaqə e-poçtu.** Məxfilik səhifəsində və mağazada hamıya görünəcək.
+2. **Əlaqə e-poçtu:** dastanstudiommc@gmail.com. Məxfilik səhifəsində və mağazada hamıya görünür. Mağazada da eyni ünvanı yaz.
 3. **Məxfilik səhifəsi saytda açılmalıdır:** `https://vezirai.github.io/neft-ve-kulek/mexfilik.html`
 4. **Yükləniləcək fayl:** `npm run aab` → `android/app/build/outputs/bundle/release/app-release.aab`
 
